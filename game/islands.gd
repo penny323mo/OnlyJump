@@ -16,6 +16,7 @@ const ROUTE := [
 const Branches = preload("res://game/branch_routes.gd")
 var branches := Branches.new()
 var pickups := preload("res://game/pickups.gd").new()
+var lost_property := preload("res://game/lost_property.gd").new()
 var street_life := preload("res://game/street_life.gd").new()
 var aerial: MeshInstance3D
 var keys:=preload("res://game/playable_keyboard.gd").new()
@@ -105,6 +106,7 @@ func _ready() -> void:
 			24: laundry.parasol(body)
 	branches.build(self,ROUTE)
 	pickups.build(self,branches.bodies)
+	lost_property.build(self,branches.bodies)
 	add_child(street_life)
 	city()
 	crane()

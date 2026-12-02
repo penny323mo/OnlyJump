@@ -52,6 +52,9 @@ jobs:
           godot --headless --fixed-fps 60 --quit-after 2500 --script tests/practice_ghost.gd | tee "$RUNNER_TEMP/practice-ghost.log"
           grep -Fxq 'PASS course cues, persistent practice unlocks, safe retries and optional personal ghost' "$RUNNER_TEMP/practice-ghost.log"
           grep -Fxq 'PASS independent fastest and clean practice records survive reopening' "$RUNNER_TEMP/practice-ghost.log"
+          godot --headless --fixed-fps 60 --quit-after 650 --script tests/lost_property.gd 2>&1 | tee "$RUNNER_TEMP/lost-property.log"
+          if grep -qE '^(SCRIPT ERROR|ERROR):' "$RUNNER_TEMP/lost-property.log"; then exit 1; fi
+          grep -Fxq 'PASS lost property placements, practice isolation and persistent collection' "$RUNNER_TEMP/lost-property.log"
           godot --headless --fixed-fps 60 --quit-after 2800 --script tests/foley_net_resume.gd | tee "$RUNNER_TEMP/foley-net-resume.log"
           grep -Fxq 'PASS footsteps and hand contacts, cargo net recovery and independent ascent resume' "$RUNNER_TEMP/foley-net-resume.log"
           godot --headless --fixed-fps 60 --quit-after 1700 --script tests/stance.gd | tee "$RUNNER_TEMP/stance.log"

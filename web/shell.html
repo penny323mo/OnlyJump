@@ -121,11 +121,16 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #hintOptions label{display:inline-flex;gap:6px;align-items:center;padding:7px 8px 7px 0}
 #hintOptions input{width:18px;height:18px;accent-color:var(--ink)}
 .intro-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#practicePanel{max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 24px);max-height:calc(100dvh - 24px);color:var(--ink)}
-#practicePanel::backdrop{background:#1d2e2abb}
+#practicePanel,#lostPropertyBook{max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 24px);max-height:calc(100dvh - 24px);color:var(--ink)}
+#practicePanel::backdrop,#lostPropertyBook::backdrop{background:#1d2e2abb}
 #practiceChoices{display:grid;gap:8px;margin-top:14px}
 #practiceChoices button{display:grid;gap:4px;text-align:left;margin:0}
 .practice-record{font:600 11px/1.35 system-ui;color:#475a51;font-variant-numeric:tabular-nums}
+#lostPropertyItems{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:8px}
+#lostPropertyItems li{padding:9px 10px;border:1px solid var(--line);border-radius:5px}
+#lostPropertyItems li[data-found]{border-color:#759982;background:#e1ead3}
+.lost-item-heading{display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between}
+.lost-item-heading small,.lost-item-place{font-size:12px;color:#475a51}
 #branch{pointer-events:auto;border:0;background:#244e50;color:#fff3d9;padding:5px 9px;border-radius:4px;font-weight:700}
 .destination{display:flex;align-items:center;gap:7px;min-height:24px}
 #hud[data-branch] #notice{max-width:min(18em,calc(40vw - var(--gut-left)));line-height:1.35}
@@ -215,7 +220,7 @@ $GODOT_HEAD_INCLUDE
 <p class="summary" id="introGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</p>
 <p class="summary" id="error" role="status" hidden></p>
 <button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button>
-<div class="intro-actions"><button class="secondary" id="resumeAscent" hidden>繼續上次攀登</button><button class="secondary" id="practiceMenu" hidden>區段練習</button></div></div></main>
+<div class="intro-actions"><button class="secondary" id="resumeAscent" hidden>繼續上次攀登</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
 <section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><span id="notice" role="status" hidden></span></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
@@ -244,7 +249,7 @@ $GODOT_HEAD_INCLUDE
 <p id="ghostTip" hidden>完成一次途經錄音帶同電子琴嘅攀登，就會有影子。</p>
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
-<button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
+<button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
 <dialog id="cast" aria-labelledby="castTitle"><div class="cast-header"><h2 id="castTitle">揀角色</h2><button class="secondary" id="closeCast">返回</button></div><div class="cast-grid" id="castList"></div></dialog>
 <dialog class="panel" id="practicePanel" aria-labelledby="practiceTitle">
 <div class="cast-header"><h2 id="practiceTitle">區段練習</h2><button class="secondary" id="closePractice">返回</button></div>
@@ -254,6 +259,11 @@ $GODOT_HEAD_INCLUDE
 <button class="secondary" data-stop="12" hidden><span>玩具跑車 → 失物招領枱</span><small class="practice-record"></small></button>
 <button class="secondary" data-stop="18" hidden><span>失物招領枱 → 太陽傘</span><small class="practice-record"></small></button>
 </div></dialog>
+<dialog class="panel" id="lostPropertyBook" aria-labelledby="lostPropertyTitle">
+<div class="cast-header"><h2 id="lostPropertyTitle">失物簿</h2><button class="secondary" id="closeLostProperty">返回</button></div>
+<p>正式攀登時行近失物即可尋回。</p>
+<ul id="lostPropertyItems"></ul>
+</dialog>
 <dialog class="panel" id="graphicsRecovery" aria-labelledby="graphicsTitle"><h2 id="graphicsTitle">3D 畫面中斷</h2><p>重新開局會返回天台起點。輕量模式會降低解像度，並關閉陰影同油畫效果。</p><button class="primary" id="recoverGraphics">以輕量模式重開</button></dialog>
 <noscript>請開啟 JavaScript 載入遊戲。</noscript>
 <script>
@@ -359,6 +369,32 @@ for (const choice of practiceChoices) choice.onclick=()=>{
   el('practicePanel').close();
   send('practice',Number(choice.dataset.stop));
 };
+const openLostProperty=()=>el('lostPropertyBook').showModal();
+el('openLostProperty').onclick=openLostProperty;
+el('pauseLostProperty').onclick=openLostProperty;
+el('closeLostProperty').onclick=()=>el('lostPropertyBook').close();
+let shownCollection='';
+function updateLostProperty(collection) {
+  if(!collection || collection===shownCollection)return;
+  shownCollection=collection;
+  const cards=JSON.parse(collection).map(([name,place,found])=>{
+    const item=document.createElement('li');
+    const heading=document.createElement('div');
+    const title=document.createElement('strong');
+    const status=document.createElement('small');
+    const hint=document.createElement('div');
+    item.toggleAttribute('data-found',found);
+    heading.className='lost-item-heading';
+    hint.className='lost-item-place';
+    title.textContent=name;
+    status.textContent=found?'已尋回':'未尋回';
+    hint.textContent=place;
+    heading.append(title,status);
+    item.append(heading,hint);
+    return item;
+  });
+  el('lostPropertyItems').replaceChildren(...cards);
+}
 el('branch').onclick=()=>{send('branch');restoreFocus()};
 function setText(id,value) {
   const node=el(id);
@@ -448,9 +484,10 @@ window.OnlyJumpUI = {
     send = callback;
     clearTimeout(bootTimer);
     el('pickCast').disabled = el('mute').disabled = false;
+    el('openLostProperty').disabled=false;
     setStartState('ready','開始攀登',temporarySaves?'今局使用暫存，離開後唔會儲存今局紀錄。':'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}") {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="") {
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -466,8 +503,10 @@ window.OnlyJumpUI = {
       el('overlay').hidden=!(won || next==='paused');
       el('hintOptions').hidden=next!=='paused';
       el('controlGuide').hidden=next!=='paused';
+      el('pauseLostProperty').hidden=next!=='paused';
       if(next!=='paused') el('controlGuide').open=false;
     }
+    if(intro || next==='paused') updateLostProperty(collection);
     if(intro){
       setHidden('practiceMenu',!practiceUnlocks);
       setHidden('resumeAscent',!resumeName);
@@ -575,6 +614,7 @@ function interrupt() {
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
 for (const event of ['blur','pagehide','orientationchange']) window.addEventListener(event,interrupt);
 document.addEventListener('keydown',e=>{
+  if(el('lostPropertyBook').open)return;
   if ((mode==='paused' || mode==='interrupted') && (e.code==='Escape'||e.code==='KeyP') && e.target!==canvas) { e.preventDefault(); if(!e.repeat)send('pause'); }
   else if(mode==='paused' && e.code==='KeyR' && e.target!==canvas) {e.preventDefault();send('restart');}
   else if (e.code==='Tab' && !el('overlay').hidden) {

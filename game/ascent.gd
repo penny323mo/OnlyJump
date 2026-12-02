@@ -163,6 +163,7 @@ func _ready() -> void:
 				practice_unlocks |= 1<<id
 		segment_ghost.load_trace(data.get_value("run","segment_ghost",{}))
 		segment_ghost.enabled=bool(data.get_value("controls","segment_ghost",true))
+		art.lost_property.load_collected(data.get_value("discovery","lost_property",0))
 		player.costumes.select(str(data.get_value("controls","character","courier")))
 		show_route_ring = data.get_value("controls","route_ring",false)
 		show_landing_guide = data.get_value("controls","landing_guide",true)
@@ -204,6 +205,7 @@ func save_record() -> void:
 	if not summit_times.best.is_empty():
 		data.set_value("run","fastest_ascent",summit_times.best)
 	data.set_value("run","practice_unlocks",practice_unlocks)
+	if art.lost_property.collected: data.set_value("discovery","lost_property",art.lost_property.collected)
 	if not practice_times.records.is_empty(): data.set_value("practice","times",practice_times.records)
 	var trace := segment_ghost.trace()
 	if not trace.is_empty(): data.set_value("run","segment_ghost",trace)
@@ -619,6 +621,12 @@ func _physics_process(delta: float) -> void:
 			player.equip(found)
 			notice="執到"+str(art.pickups.ITEMS[found][0])
 			play_sound(JUMP_SOUND,1.55)
+		if not practice_start and player.is_on_floor():
+			var item := art.lost_property.collect(player.grounded_ledge,player.position)
+			if not item.is_empty():
+				notice="尋回失物 · "+item
+				play_sound(JUMP_SOUND,1.68)
+				save_record()
 		bookmark_clock+=delta
 		if bookmark_clock>=2.:
 			bookmark_clock=0.
@@ -865,11 +873,12 @@ func update_hud() -> void:
 		if phase=="intro":
 			for id: int in PRACTICE_STOPS:
 				practice_lines[str(id)]=practice_times.record_line(id)
+		var collection := JSON.stringify(art.lost_property.cards()) if phase in ["intro","paused"] else ""
 		var message := notice if rider_hint.is_empty() else rider_hint
 		if not approach.is_empty(): message=approach
 		if player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
 		var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
-		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "")
+		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection)
 		var show_pickups:=phase=="playing" and not player.spring_pad and not player.grab.active and player.hook.time_left<=0 and not tracking_aerial()
 		var hint: Node3D=art.pickups.visible_hint(camera,player) if show_pickups else null
 		if hint:
@@ -906,6 +915,9 @@ func update_hud() -> void:
 		elif resumed_ascent: native_label.text+="\n續玩攀登"
 		if phase in ["paused","won"]: native_label.text+="\nBackspace · 主畫面"
 		if phase=="paused": native_label.text+="\n4 · 個人影子 "+("開" if segment_ghost.enabled else "關")
+		if phase in ["intro","paused"]:
+			for card: Array in art.lost_property.cards():
+				native_label.text+="\n%s · %s" % ["已尋回 "+card[0] if card[2] else card[0],card[1]]
 		if phase!="intro" and not checkpoint_name.is_empty():native_label.text+="\nCheckpoint · "+checkpoint_name
 		if hook_hint!="" and phase=="playing": native_label.text+="\n飛爪 · "+hook_hint
 		if grip_action!="" and phase=="playing": native_label.text+="\n"+("Space · 撐上　沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else grip_action)
