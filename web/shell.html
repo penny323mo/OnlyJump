@@ -124,7 +124,8 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #practicePanel{max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 24px);max-height:calc(100dvh - 24px);color:var(--ink)}
 #practicePanel::backdrop{background:#1d2e2abb}
 #practiceChoices{display:grid;gap:8px;margin-top:14px}
-#practiceChoices button{text-align:left;margin:0}
+#practiceChoices button{display:grid;gap:4px;text-align:left;margin:0}
+.practice-record{font:600 11px/1.35 system-ui;color:#475a51;font-variant-numeric:tabular-nums}
 #branch{pointer-events:auto;border:0;background:#244e50;color:#fff3d9;padding:5px 9px;border-radius:4px;font-weight:700}
 .destination{display:flex;align-items:center;gap:7px;min-height:24px}
 #hud[data-branch] #notice{max-width:min(18em,calc(40vw - var(--gut-left)));line-height:1.35}
@@ -249,9 +250,9 @@ $GODOT_HEAD_INCLUDE
 <div class="cast-header"><h2 id="practiceTitle">區段練習</h2><button class="secondary" id="closePractice">返回</button></div>
 <p>由到過嘅 Checkpoint 開始。練習成績獨立計算。</p>
 <div id="practiceChoices">
-<button class="secondary" data-stop="6" hidden>錄音帶 → 玩具跑車</button>
-<button class="secondary" data-stop="12" hidden>玩具跑車 → 失物招領枱</button>
-<button class="secondary" data-stop="18" hidden>失物招領枱 → 太陽傘</button>
+<button class="secondary" data-stop="6" hidden><span>錄音帶 → 玩具跑車</span><small class="practice-record"></small></button>
+<button class="secondary" data-stop="12" hidden><span>玩具跑車 → 失物招領枱</span><small class="practice-record"></small></button>
+<button class="secondary" data-stop="18" hidden><span>失物招領枱 → 太陽傘</span><small class="practice-record"></small></button>
 </div></dialog>
 <dialog class="panel" id="graphicsRecovery" aria-labelledby="graphicsTitle"><h2 id="graphicsTitle">3D 畫面中斷</h2><p>重新開局會返回天台起點。輕量模式會降低解像度，並關閉陰影同油畫效果。</p><button class="primary" id="recoverGraphics">以輕量模式重開</button></dialog>
 <noscript>請開啟 JavaScript 載入遊戲。</noscript>
@@ -449,7 +450,7 @@ window.OnlyJumpUI = {
     el('pickCast').disabled = el('mute').disabled = false;
     setStartState('ready','開始攀登',temporarySaves?'今局使用暫存，離開後唔會儲存今局紀錄。':'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false) {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}") {
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -471,7 +472,11 @@ window.OnlyJumpUI = {
       setHidden('practiceMenu',!practiceUnlocks);
       setHidden('resumeAscent',!resumeName);
       el('resumeAscent').title=resumeName;
-      for (const choice of practiceChoices) choice.hidden=!(practiceUnlocks & (1<<Number(choice.dataset.stop)));
+      const times = JSON.parse(practiceTimes || '{}');
+      for (const choice of practiceChoices) {
+        choice.hidden=!(practiceUnlocks & (1<<Number(choice.dataset.stop)));
+        choice.querySelector('.practice-record').textContent=times[choice.dataset.stop] || '未有紀錄';
+      }
     }
     const powers={double:'二段跳',jet:'噴射器',glide:'滑翔襪'};
     setHidden('power',!ability);

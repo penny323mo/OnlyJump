@@ -32,6 +32,7 @@ var practice_unlocks := 0
 var practice_start := 0
 var practice_goal := 0
 var practice_best := 0.
+var practice_times := preload("res://game/practice_times.gd").new()
 var resume_point := {}
 var bookmark_clock := 0.
 var resumed_ascent := false
@@ -152,6 +153,7 @@ func _ready() -> void:
 	var data := ConfigFile.new()
 	if data.load(record_path) == OK:
 		summit_times.load_best(data.get_value("run","fastest_ascent",{}))
+		practice_times.load_records(data.get_value("practice","times",{}),PRACTICE_STOPS)
 		var unlocked: Variant = data.get_value("run","practice_unlocks",0)
 		var splits: Dictionary = summit_times.best.get("splits",{})
 		for id: int in PRACTICE_STOPS:
@@ -200,6 +202,7 @@ func save_record() -> void:
 	if not summit_times.best.is_empty():
 		data.set_value("run","fastest_ascent",summit_times.best)
 	data.set_value("run","practice_unlocks",practice_unlocks)
+	if not practice_times.records.is_empty(): data.set_value("practice","times",practice_times.records)
 	var trace := segment_ghost.trace()
 	if not trace.is_empty(): data.set_value("run","segment_ghost",trace)
 	data.set_value("controls","character",player.costumes.key)
@@ -367,6 +370,7 @@ func start_run(from_checkpoint := 0, restore := false) -> void:
 	practice_start=from_checkpoint
 	practice_goal=Islands.CHECKPOINTS[Islands.CHECKPOINTS.find(from_checkpoint)+1] if practice_start else 0
 	practice_best=art.stop_position(from_checkpoint).y
+	practice_times.finish_summary=""
 	resumed_ascent=restore
 	resumed_summary=""
 	bookmark_clock=0.
@@ -542,6 +546,7 @@ func on_landing(index: int, strength: float) -> void:
 		phase = "won"
 		landing_guide.hide()
 		segment_ghost.hide()
+		if practice_times.finish(practice_start,elapsed,falls): save_record()
 		play_sound(SUMMIT_SOUND)
 	elif index == Islands.ROUTE.size()-1:
 		phase = "won"
@@ -837,16 +842,24 @@ func update_hud() -> void:
 	if art.aerial.material_override!=brass: art.aerial.material_override=brass
 	var pace:=summit_times.pace_at(ledge,elapsed) if phase=="playing" and practice_start==0 and not resumed_ascent else ""
 	var result: String = (summit_times.finish_summary if phase=="won" else summit_times.best_summary) if practice_start==0 else ""
+	if practice_start:
+		var section_record := practice_times.record_line(practice_start)
+		if phase=="won": result=practice_times.finish_summary
+		else: pace=section_record
 	if resumed_ascent: result=resumed_summary
 	var shown_best := practice_best if practice_start or resumed_ascent else best
 	var practice_name := art.stop_name(practice_start) if practice_start else ""
 	var resume_name := art.stop_name(resume_point.ledge) if not resume_point.is_empty() else ""
 	if web:
+		var practice_lines := {}
+		if phase=="intro":
+			for id: int in PRACTICE_STOPS:
+				practice_lines[str(id)]=practice_times.record_line(id)
 		var message := notice if rider_hint.is_empty() else rider_hint
 		if not approach.is_empty(): message=approach
 		if player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
 		var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
-		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent)
+		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "")
 		var show_pickups:=phase=="playing" and not player.spring_pad and not player.grab.active and player.hook.time_left<=0 and not tracking_aerial()
 		var hint: Node3D=art.pickups.visible_hint(camera,player) if show_pickups else null
 		if hint:
@@ -874,7 +887,9 @@ func update_hud() -> void:
 			if not resume_name.is_empty(): native_label.text+="\nC   繼續上次攀登 · "+resume_name
 			for i in PRACTICE_STOPS.size():
 				var id: int = PRACTICE_STOPS[i]
-				if practice_unlocks & (1<<id): native_label.text+="\n%d  練習 · %s" % [i+6,art.stop_name(id)]
+				if practice_unlocks & (1<<id):
+					var record := practice_times.record_line(id)
+					native_label.text+="\n%d  練習 · %s%s" % [i+6,art.stop_name(id)," · "+record if not record.is_empty() else ""]
 		elif practice_start:
 			if phase=="won": native_label.text="練習完成 · Enter 再練一次"
 			native_label.text+="\n區段練習 · "+practice_name
