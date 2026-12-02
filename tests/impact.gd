@@ -17,6 +17,43 @@ func torso_height() -> float:
 	var torso: MeshInstance3D=p.costumes.parts["Torso"]
 	return torso.to_global(torso.get_aabb().get_center()).y-p.position.y
 
+func check_buffered_rebound(ability: String) -> bool:
+	game.start_run()
+	var p := game.player
+	await frames(15)
+	p.equip(ability)
+	game.web_command(["jump"])
+	for tick in 60:
+		await frames(1)
+		if p.velocity.y<0. and p.position.y<.28:break
+	if not check(not p.is_on_floor() and p.position.y>.12 and p.velocity.y<-4.,
+		"tap while the soles are still in the air"):return false
+	game.web_command(["jump"])
+	var touched_down := false
+	for tick in 12:
+		await frames(1)
+		if p.is_on_floor():
+			touched_down = true
+		if p.jump_count==2:break
+	if not check(touched_down and p.jump_count==2 and not p.is_on_floor() and p.velocity.y>4.,
+		"a late tap rebounds after touching down with "+ability):return false
+	return check(p.ability==ability and p.hook.time_left==0. and p.stunt_time==0. and
+		(ability!="double" or p.double_charges==p.MAX_DOUBLE_CHARGES),
+		"only a ground jump fires, leaving the equipped power untouched")
+
+func check_double_jump_beyond_the_rim() -> bool:
+	game.start_run()
+	var p := game.player
+	p.reset_at(Land.ROUTE[0]+Vector3(5.00,.42,0.))
+	p.equip("double")
+	await frames(10)
+	if not check(not p.is_on_floor() and p.position.y>0. and p.position.y<.28 and p.velocity.y<0.,
+		"near roof height but outside the roof footprint"):return false
+	game.web_command(["jump"])
+	await frames(2)
+	return check(p.jump_count==1 and p.double_charges==p.MAX_DOUBLE_CHARGES-1 and p.velocity.y>5.,
+		"late double jump still saves a fall beyond the rim")
+
 func run() -> void:
 	game=Game.new()
 	var fixture:="user://onlyjump-impact-%s.cfg"%OS.get_process_id()
@@ -54,6 +91,10 @@ func run() -> void:
 	game.web_command(["mute"])
 	if not await drop(2,2.):return
 	if not check(not game.footfall.playing and game.footfall.stream==preload("res://audio/land-fabric.wav") and game.player.stance.compression>0,"mute silences landing audio and keeps the pose"):return
+	for ability in ["","double","hook"]:
+		if not await check_buffered_rebound(ability):return
+	if not await check_double_jump_beyond_the_rim():return
+	print("PASS buffered landing rebound keeps the double jump and unused hook charges")
 	print("PASS surface sounds, impact strength, planted landing compression and immediate rebound")
 	game.free()
 	DirAccess.remove_absolute(fixture)

@@ -49,6 +49,8 @@ jobs:
           grep -Fxq 'PASS course mesh placement, lift travel and collapsing props' "$RUNNER_TEMP/layout.log"
           godot --headless --fixed-fps 60 --quit-after 14000 --script tests/opening.gd | tee "$RUNNER_TEMP/opening.log"
           grep -Fxq 'PASS nine forgiving walk jumps and a continuous ordinary climb to the camera' "$RUNNER_TEMP/opening.log"
+          godot --headless --fixed-fps 60 --quit-after 2500 --script tests/practice_ghost.gd | tee "$RUNNER_TEMP/practice-ghost.log"
+          grep -Fxq 'PASS course cues, persistent practice unlocks, safe retries and optional personal ghost' "$RUNNER_TEMP/practice-ghost.log"
           godot --headless --fixed-fps 60 --quit-after 1700 --script tests/stance.gd | tee "$RUNNER_TEMP/stance.log"
           grep -Fxq 'PASS planted soles, connected ankles, one-foot edges, takeoff and moving strides' "$RUNNER_TEMP/stance.log"
           godot --headless --max-fps 60 --quit-after 1000 --script tests/impact.gd | tee "$RUNNER_TEMP/impact.log"

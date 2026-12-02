@@ -14,6 +14,8 @@ var entry: Vector3
 var exit_dock: Vector3
 var phase := 0.
 var plate := AnimatableBody3D.new()
+var step_nosing := StandardMaterial3D.new()
+var step_ready := false
 
 func build(art: Props, end: Vector3) -> void:
 	entry=position
@@ -36,9 +38,11 @@ func build(art: Props, end: Vector3) -> void:
 	plate.position=HINGE
 	art.solid(plate,Vector3(0,-.043,-PLATE_LENGTH*.5),Vector3(PLATE_WIDTH,.086,PLATE_LENGTH),"407e80",.035)
 	art.tube(plate,Vector3(-.32,0,0),Vector3(.32,0,0),.055,"b48845")
+	step_nosing.albedo_color=Color("a16e3a")
+	step_nosing.emission=Color("ffdf79")
 	for side: float in [-1.,1.]:
-		# A yellow nosing on both faces reads when the gate is open or stowed.
-		art.box(plate,Vector3(0,-.043+side*.045,-PLATE_LENGTH+.085),Vector3(PLATE_WIDTH-.01,.012,.14),"ffbd46",.005)
+		var strip := art.box(plate,Vector3(0,-.043+side*.045,-PLATE_LENGTH+.085),Vector3(PLATE_WIDTH-.01,.012,.14),"ffbd46",.005)
+		strip.material_override=step_nosing
 	for tread: float in [.26,.48,.70]:
 		art.box(plate,Vector3(0,.004,-tread),Vector3(.47,.012,.045),"b7d0bf",.005)
 	advance(0.)
@@ -47,6 +51,13 @@ func advance(clock: float) -> void:
 	phase=clock
 	position=position_at(clock)
 	plate.rotation.x=step_angle_at(clock)
+	var docked := position.distance_squared_to(entry)<.045 or position.distance_squared_to(exit_dock)<.045
+	var ready_to_board := docked and absf(plate.rotation.x)<.045
+	if ready_to_board!=step_ready:
+		step_ready=ready_to_board
+		step_nosing.albedo_color=Color("ffe082") if step_ready else Color("a16e3a")
+		step_nosing.emission_enabled=step_ready
+		step_nosing.emission_energy_multiplier=.65
 
 func position_at(time: float) -> Vector3:
 	var clock:=fposmod(time,PERIOD)

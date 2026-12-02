@@ -120,6 +120,11 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #controlGuide dd{margin:0}
 #hintOptions label{display:inline-flex;gap:6px;align-items:center;padding:7px 8px 7px 0}
 #hintOptions input{width:18px;height:18px;accent-color:var(--ink)}
+#practiceMenu{display:block;margin-top:8px}
+#practicePanel{max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 24px);max-height:calc(100dvh - 24px);color:var(--ink)}
+#practicePanel::backdrop{background:#1d2e2abb}
+#practiceChoices{display:grid;gap:8px;margin-top:14px}
+#practiceChoices button{text-align:left;margin:0}
 #branch{pointer-events:auto;border:0;background:#244e50;color:#fff3d9;padding:5px 9px;border-radius:4px;font-weight:700}
 .destination{display:flex;align-items:center;gap:7px;min-height:24px}
 #hud[data-branch] #notice{max-width:min(18em,calc(40vw - var(--gut-left)));line-height:1.35}
@@ -208,9 +213,10 @@ $GODOT_HEAD_INCLUDE
 <main id="intro"><div class="intro-content"><div class="route">失物天台</div><h1 lang="en"><span>Only</span><span>Jump<b>.</b></span></h1>
 <p class="summary" id="introGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</p>
 <p class="summary" id="error" role="status" hidden></p>
-<button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div></main>
+<button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button>
+<button class="secondary" id="practiceMenu" hidden>區段練習</button></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit">距頂 <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><span id="notice" role="status" hidden></span></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><span id="notice" role="status" hidden></span></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
 <section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><p id="report"></p>
@@ -224,6 +230,7 @@ $GODOT_HEAD_INCLUDE
 <dl>
 <dt>移動</dt><dd><span class="touch-copy">喺左半屏落指再拖動，放手回中。推住方向撳「跳躍」，角色就向嗰邊跳。</span><span class="key-copy">用 WASD 或方向鍵移動，撳空白鍵跳。</span></dd>
 <dt>助跑跳</dt><dd><span class="touch-copy">按住「加速」，同一隻手指滑落「跳躍」起跳。滑返上再滑落，就可以再跳。</span><span class="key-copy">推住方向兼按住 Shift 助跑，再撳空白鍵起跳。</span></dd>
+<dt>空中收勢</dt><dd><span class="touch-copy">跳過龍就將搖桿反方向推盡收勢，留意落點十字點樣移。</span><span class="key-copy">跳過龍就按反方向鍵收勢，留意落點十字點樣移。</span></dd>
 <dt>鏡頭</dt><dd><span class="touch-copy">右半屏空位拖動轉鏡。喺畫面空位用兩指張開拉近、合埋拉遠。撳「對準目標」望向下一站。</span><span class="key-copy">拖曳滑鼠或按 Q、E 轉鏡，按 F 望向下一站。</span></dd>
 <dt>落腳位</dt><dd>青白十字係預計落點。見到黃箭嘴，就向箭嘴方向移入物件。分岔位撳「揀路」可以睇捷徑。</dd>
 <dt>跌落去</dt><dd>跌到下層物件，可以就地再爬。跌到街面先會返起點。</dd>
@@ -232,10 +239,20 @@ $GODOT_HEAD_INCLUDE
 <fieldset id="artStyles"><legend>畫風</legend><label><input type="radio" name="artStyle" value="normal" checked>一般</label><label><input type="radio" name="artStyle" value="oil">油畫</label></fieldset>
 <label><input type="checkbox" id="routeRing">下一站橙圈</label>
 <label><input type="checkbox" id="landingGuide" checked>預計落點</label>
+<label><input type="checkbox" id="segmentGhost" checked>個人影子 · 錄音帶至電子琴</label>
+<p id="ghostTip" hidden>完成一次途經錄音帶同電子琴嘅攀登，就會有影子。</p>
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
 <button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
 <dialog id="cast" aria-labelledby="castTitle"><div class="cast-header"><h2 id="castTitle">揀角色</h2><button class="secondary" id="closeCast">返回</button></div><div class="cast-grid" id="castList"></div></dialog>
+<dialog class="panel" id="practicePanel" aria-labelledby="practiceTitle">
+<div class="cast-header"><h2 id="practiceTitle">區段練習</h2><button class="secondary" id="closePractice">返回</button></div>
+<p>由到過嘅 Checkpoint 開始。練習成績獨立計算。</p>
+<div id="practiceChoices">
+<button class="secondary" data-stop="6" hidden>錄音帶 → 玩具跑車</button>
+<button class="secondary" data-stop="12" hidden>玩具跑車 → 失物招領枱</button>
+<button class="secondary" data-stop="18" hidden>失物招領枱 → 太陽傘</button>
+</div></dialog>
 <dialog class="panel" id="graphicsRecovery" aria-labelledby="graphicsTitle"><h2 id="graphicsTitle">3D 畫面中斷</h2><p>重新開局會返回天台起點。輕量模式會降低解像度，並關閉陰影同油畫效果。</p><button class="primary" id="recoverGraphics">以輕量模式重開</button></dialog>
 <noscript>請開啟 JavaScript 載入遊戲。</noscript>
 <script>
@@ -333,6 +350,13 @@ const castButtons = cast.map(([id,name],i)=>{
 let selectedCast;
 el('pickCast').onclick=()=>{el('cast').showModal();castButtons[Math.max(0,cast.findIndex(([id])=>id===selectedCast))].focus()};
 el('closeCast').onclick=()=>el('cast').close();
+const practiceChoices = [...el('practiceChoices').querySelectorAll('button')];
+el('practiceMenu').onclick=()=>el('practicePanel').showModal();
+el('closePractice').onclick=()=>el('practicePanel').close();
+for (const choice of practiceChoices) choice.onclick=()=>{
+  el('practicePanel').close();
+  send('practice',Number(choice.dataset.stop));
+};
 el('branch').onclick=()=>{send('branch');restoreFocus()};
 function setText(id,value) {
   const node=el(id);
@@ -424,7 +448,7 @@ window.OnlyJumpUI = {
     el('pickCast').disabled = el('mute').disabled = false;
     setStartState('ready','開始攀登',temporarySaves?'今局使用暫存，離開後唔會儲存今局紀錄。':'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false) {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false) {
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -442,6 +466,10 @@ window.OnlyJumpUI = {
       el('controlGuide').hidden=next!=='paused';
       if(next!=='paused') el('controlGuide').open=false;
     }
+    if(intro){
+      setHidden('practiceMenu',!practiceUnlocks);
+      for (const choice of practiceChoices) choice.hidden=!(practiceUnlocks & (1<<Number(choice.dataset.stop)));
+    }
     const powers={double:'二段跳',jet:'噴射器',glide:'滑翔襪'};
     setHidden('power',!ability);
     if(ability==='hook')setText('power','飛爪 · '+hookHint);
@@ -449,7 +477,7 @@ window.OnlyJumpUI = {
     setHidden('branch',!playing || !fork);
     setText('branchLabel',alternate?'返主線':'揀路');
     el('hud').toggleAttribute('data-branch',alternate);
-    setText('sectionName',interrupted?'已暫停':(laundry?'天台晾衣場':'失物天台'));
+    setText('sectionName',interrupted?'已暫停':(practiceName?'練習 · '+practiceName:(laundry?'天台晾衣場':'失物天台')));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
@@ -462,11 +490,14 @@ window.OnlyJumpUI = {
       for (const radio of artChoices) radio.checked=radio.value===artStyle;
       el('routeRing').checked=routeRing;
       el('landingGuide').checked=landingGuide;
+      el('segmentGhost').checked=ghostEnabled;
+      setHidden('ghostTip',ghostReady);
     }
     setPressed('mute',muted);
     setText('soundLabel',muted?'音效關':'音效開');
     setText('height',height.toFixed(1));
     const remainingText=Number.isFinite(remaining)?remaining.toFixed(1):'—';
+    setText('distanceLabel',practiceName?'距段尾':'距頂');
     setText('remainingHeight',remainingText);
     const checkpointText=checkpoint?'Checkpoint · '+checkpoint:'';
     setText('checkpoint',checkpointText);
@@ -488,11 +519,12 @@ window.OnlyJumpUI = {
     setText('notice',message);
     setHidden('notice',!message);
     if(won || next==='paused'){
-      setText('panelTitle',won?'登上太陽傘':'已暫停');
+      setText('panelTitle',won?(practiceName?'練習完成':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
-      setText('report',(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。距頂 '+remainingText+' m。'+checkpointText);
-      setText('continue',won?'再攀一次 ↗':'繼續攀登 ↗');
+      setText('report',(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
+      setText('continue',won?(practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
+      setText('reset',practiceName?'重練今段':'重新開始');
       setHidden('reset',won);
     }
     if (changed) {
@@ -509,6 +541,7 @@ el('artStyles').hidden=lightweight;
 el('artStyles').onchange=e=>send('art_style',e.target.value);
 el('routeRing').onchange=e=>send('route_ring',e.target.checked);
 el('landingGuide').onchange=e=>send('landing_guide',e.target.checked);
+el('segmentGhost').onchange=e=>send('segment_ghost',e.target.checked);
 el('start').onclick=()=>{
   if(send) send('start');
   else if(el('start').dataset.state==='compatibility') restartGraphics(true,true);

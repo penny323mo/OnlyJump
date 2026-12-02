@@ -14,10 +14,12 @@ const TIMER_EPSILON := .00001
 const GROUND_ACCEL := 25.0
 const STANDING_PUSH := 2.85
 const AIR_STEER := 2.8
+const AIR_BRAKE := 9.0
 const FOOT_RADIUS := 0.285
 const BODY_HEIGHT := 1.18
 const COYOTE_TIME := 0.12
 const BUFFER_TIME := 0.13
+const REBOUND_TICKS := 4
 const ABILITY_SECONDS := {"double":15,"jet":3,"glide":6}
 const MAX_DOUBLE_CHARGES := 3
 
@@ -47,6 +49,8 @@ var jump_count := 0
 var jump_buffer := 0.0
 var grace := 0.0
 var tap_direction := Vector2.ZERO
+var rebound_query := PhysicsTestMotionParameters3D.new()
+var rebound_contact := PhysicsTestMotionResult3D.new()
 var air_speed := 0.0
 var runup_time := 0.0
 var model := Node3D.new()
@@ -184,11 +188,44 @@ func fall_speed(vertical: float, gliding: bool, delta: float) -> float:
 	var next:=vertical-GRAVITY*delta
 	return maxf(next,-GLIDE_FALL_SPEED) if gliding else next
 
+func air_brake_amount(horizontal: Vector2, move: Vector2) -> float:
+	var input_strength := move.length()
+	if input_strength <= .58 or horizontal.dot(move) >= 0.: return 0.
+	var opposition := -horizontal.normalized().dot(move / input_strength)
+	return smoothstep(.58,.95,input_strength)*smoothstep(.45,.9,opposition)
+
 func steer_in_air(horizontal: Vector2, move: Vector2, speed: float, delta: float, gliding_down: bool) -> Vector2:
 	if not move.is_zero_approx():
+		# Deliberate counter-steering takes speed away. Only ordinary air
+		# steering can add speed in a new direction after coming to a stop.
+		var brake := air_brake_amount(horizontal,move)
+		horizontal=horizontal.move_toward(Vector2.ZERO,AIR_BRAKE*brake*delta)
 		var target := move.normalized()*maxf(speed,1.05)
 		horizontal=horizontal.move_toward(target,AIR_STEER*move.length()*delta)
 	return horizontal.limit_length(WALK_SPEED) if gliding_down else horizontal
+
+func landing_before_air_action(horizontal: Vector2, move: Vector2, delta: float) -> bool:
+	if velocity.y >= 0.: return false
+	# Sweep the whole sole so a narrow rim counts when it can support the
+	# runner. Side hits and empty space leave the airborne power available.
+	var ticks := mini(REBOUND_TICKS,floori(jump_buffer/delta))
+	var vertical := velocity.y
+	rebound_query.from = global_transform
+	rebound_query.margin = safe_margin
+	rebound_query.max_collisions = 4
+	var floor_y := cos(floor_max_angle)
+	for tick in ticks:
+		vertical = fall_speed(vertical,false,delta)
+		horizontal = steer_in_air(horizontal,move,air_speed,delta,false)
+		rebound_query.motion = Vector3(horizontal.x,vertical,horizontal.y)*delta
+		if PhysicsServer3D.body_test_motion(get_rid(),rebound_query,rebound_contact):
+			for i in rebound_contact.get_collision_count():
+				var collider := rebound_contact.get_collider(i)
+				if collider and collider.has_meta("ledge") and rebound_contact.get_collision_normal(i).y>=floor_y:
+					return true
+			return false # The first collision is a wall or underside.
+		rebound_query.from.origin += rebound_query.motion
+	return false
 
 func settle_on_platform(body: Node3D) -> void:
 	if body!=standing_platform:
@@ -233,12 +270,15 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 	if move.length_squared() > .016: aim = move.normalized()
 	var boosted := spring_pad!=null and not spring_pad.loading
 	var sliding := false
-	var air_jump := ability=="double" and extra_jump and not on_floor_before and grace<=0
-	if ability=="hook" and jump_buffer>0 and not on_floor_before and grace<=0:
-		jump_buffer=0
+	var air_action_pending := jump_buffer>0. and not on_floor_before and grace<=0.
+	var air_jump := ability=="double" and extra_jump and air_action_pending and not landing_before_air_action(horizontal,move,delta)
+	if ability=="hook" and air_action_pending:
 		if hook.time_left<=0 and hook.can_attach(self,camera):
+			jump_buffer=0.
 			hook.attach()
 			grab.attempt=LedgeGrab.Attempt.NONE
+		elif hook.time_left>0. or not landing_before_air_action(horizontal,move,delta):
+			jump_buffer=0.
 	if hook.time_left>0 and not hook.clear_line(self): equip("")
 	var pulling := hook.time_left>0
 	if jump_buffer>0 and jet_armed:
@@ -314,9 +354,10 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 	else:
 		var gliding:=ability=="glide"
 		velocity.y=fall_speed(velocity.y,gliding,delta)
-		# Keep launch momentum when the stick or sprint finger is released.
-		# In-air input steers gently, within the launch-speed envelope.
+		# Releasing the stick keeps the current momentum. Strong reverse
+		# input sheds speed while small adjustments steer the arc.
 		horizontal = steer_in_air(horizontal,move,air_speed,delta,gliding and velocity.y<0.)
+		if horizontal.length_squared()>.36: aim=horizontal.normalized()
 	velocity.x = horizontal.x
 	velocity.z = horizontal.y
 	jump_buffer = maxf(0,jump_buffer-delta)
@@ -450,8 +491,11 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 	# The lean only poses the model; the feet and the landing guide use physics.
 	var lean := 0.
 	if not is_on_floor() and hook.time_left<=0. and not jet_armed and stunt_time<=0.:
-		var speed := Vector2(velocity.x,velocity.z).length()
+		var horizontal := Vector2(velocity.x,velocity.z)
+		var speed := horizontal.length()
 		lean = -.14*smoothstep(0.,RUN_SPEED,speed)*smoothstep(-1.8,4.8,velocity.y)
+		if ability!="jet":
+			lean += .23*air_brake_amount(horizontal,move)*smoothstep(.6,2.2,speed)
 	model.rotation.x = lerpf(model.rotation.x,lean,1.-exp(-20.*delta))
 	var hit := ground_at(global_position,10)
 	if spring_pad:

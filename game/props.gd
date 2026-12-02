@@ -263,7 +263,13 @@ func speaker(b: StaticBody3D, top: Vector3) -> void:
 
 func turntable(b: StaticBody3D) -> void:
 	deck(b,Vector3(3.65,0.42,2.85),"a4513e",0.11)
-	box(b,Vector3(0,-0.04,0),Vector3(3.5,0.11,2.67),"d1b994")
+	surface_scan(box(b,Vector3(0,-0.04,0),Vector3(3.50,.11,2.67),"b89060"),
+		preload("res://assets/surfaces/walnut.webp"),3.2,.76,.32)
+	# Brass inlay stays with the fixed cabinet while the circular tracks spin.
+	for z: float in [-.72,0.,.72]:
+		trim_box(b,Vector3(-1.69,.020,z),Vector3(.10,.009,.36),"dfba6b")
+		trim_box(b,Vector3(1.07,.020,z),Vector3(.11,.009,.36),"dfba6b")
+	batch_static_trim(b)
 	tube(b,Vector3(1.40,.23,-0.91),Vector3(1.32,.24,0.52),.047,"b7c5c0")
 	tube(b,Vector3(1.32,.24,0.52),Vector3(0.78,.18,0.77),.05,"bcc7c1")
 	box(b,Vector3(.77,.16,.77),Vector3(.22,.12,.16),"403e3f")

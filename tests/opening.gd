@@ -58,6 +58,44 @@ func walk_to_suitcase_centre() -> void:
 	game.web_command(["stick",0,0])
 	await frames(6)
 
+func check_roof_braking(braking: bool) -> bool:
+	game.start_run()
+	var player := game.player
+	player.reset_at(Land.ROUTE[0]+Vector3.RIGHT*.25)
+	await frames(15)
+	game.web_command(["stick",1,0])
+	game.web_command(["sprint",true])
+	await frames(14)
+	game.web_command(["jump"])
+	await frames(1)
+	var takeoff_speed := player.velocity.x
+	game.web_command(["sprint",false])
+	game.web_command(["stick",0,0])
+	await frames(17)
+	if not check(not player.is_on_floor() and is_equal_approx(takeoff_speed,player.velocity.x),
+		"letting go preserves running takeoff momentum"):return false
+	if not braking:
+		for tick in 125:
+			await frames(1)
+			if game.falls>0: return true
+		return check(false,"uncorrected sprint jump overshoots the starter roof")
+
+	game.web_command(["stick",-1,0])
+	game.landing_guide.refresh(player,game.world_move(),1./60.)
+	if not check(game.landing_guide.visible,"counter-steering finds the starter roof again"):return false
+	var forecast := game.landing_guide.global_position
+	await frames(8)
+	if not check(player.velocity.x>0. and player.velocity.x<takeoff_speed-1.3 and player.aim.x>.9 and player.model.rotation.x>.04,
+		"full reverse input slows the jump and leans back while facing travel"):return false
+	for tick in 60:
+		await frames(1)
+		if player.is_on_floor():break
+	if not check(player.is_on_floor() and game.ledge==0 and game.falls==0 and game.player.jump_count==1,
+		"counter-steering recovers the same sprint jump"):return false
+	var error := forecast.distance_to(player.position)
+	print("Air brake landing prediction error: %.3f m" % error)
+	return check(error<.10,"counter-steering lands where the guide predicted")
+
 func run() -> void:
 	game=Game.new()
 	game.record_path=course_test_save
@@ -65,6 +103,8 @@ func run() -> void:
 	game.muted=true
 	game.best=100
 	if not check_opening_spacing():return
+	if not await check_roof_braking(false):return
+	if not await check_roof_braking(true):return
 	# Releasing the stick between the tap and the physics tick still uses the
 	# tap direction. A short approach should be as responsive as a standing tap.
 	for strength: float in [.45,1.]:
