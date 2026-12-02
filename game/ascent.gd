@@ -23,6 +23,7 @@ var segment_ghost := preload("res://game/segment_ghost.gd").new()
 var audio := AudioStreamPlayer.new()
 var footfall := AudioStreamPlayer.new()
 var stride_audio := AudioStreamPlayer.new()
+var rooftop_ambience := preload("res://game/rooftop_ambience.gd").new()
 var phase := "intro"
 var elapsed := 0.0
 var falls := 0
@@ -139,6 +140,7 @@ func _ready() -> void:
 	add_child(footfall)
 	stride_audio.max_polyphony=2
 	add_child(stride_audio)
+	add_child(rooftop_ambience)
 	var paint_layer:=CanvasLayer.new()
 	paint_layer.layer=1
 	paint_layer.visible=not lightweight
@@ -240,6 +242,7 @@ func web_command(args: Array) -> void:
 				audio.stop()
 				footfall.stop()
 				stride_audio.stop()
+				rooftop_ambience.silence()
 				art.keys.silence()
 			save_record()
 		"stick":
@@ -294,6 +297,7 @@ func clear_controls() -> void:
 func show_intro() -> void:
 	if phase in ["playing","paused","interrupted"]: remember_foothold()
 	phase = "intro"
+	rooftop_ambience.silence()
 	practice_start=0
 	practice_goal=0
 	resumed_ascent=false
@@ -367,6 +371,7 @@ func restore_foothold() -> void:
 
 func start_run(from_checkpoint := 0, restore := false) -> void:
 	if from_checkpoint!=0 and (from_checkpoint not in PRACTICE_STOPS or (practice_unlocks & (1<<from_checkpoint))==0): return
+	rooftop_ambience.silence()
 	practice_start=from_checkpoint
 	practice_goal=Islands.CHECKPOINTS[Islands.CHECKPOINTS.find(from_checkpoint)+1] if practice_start else 0
 	practice_best=art.stop_position(from_checkpoint).y
@@ -406,6 +411,7 @@ func toggle_pause() -> void:
 		phase = "paused"
 		art.keys.silence()
 		stride_audio.stop()
+		rooftop_ambience.silence()
 		clear_controls()
 	elif phase == "paused":
 		resume_run()
@@ -418,6 +424,7 @@ func interrupt_run() -> void:
 	phase="interrupted" if touch_web else "paused"
 	art.keys.silence()
 	stride_audio.stop()
+	rooftop_ambience.silence()
 	clear_controls()
 	update_hud()
 
@@ -544,12 +551,14 @@ func on_landing(index: int, strength: float) -> void:
 		Islands.Branches.AWNING: notice="布篷接住咗你，跳返木茶几"
 	if practice_start and art.stage(index)>=practice_goal:
 		phase = "won"
+		rooftop_ambience.silence()
 		landing_guide.hide()
 		segment_ghost.hide()
 		if practice_times.finish(practice_start,elapsed,falls): save_record()
 		play_sound(SUMMIT_SOUND)
 	elif index == Islands.ROUTE.size()-1:
 		phase = "won"
+		rooftop_ambience.silence()
 		landing_guide.hide()
 		resume_point={}
 		if resumed_ascent:
@@ -631,6 +640,7 @@ func _physics_process(delta: float) -> void:
 		game_camera(delta,true)
 	else:
 		game_camera(delta)
+	if phase=="playing" and not muted: rooftop_ambience.blend(player.position.y,delta)
 	hud_clock += delta
 	if player.grab.active or (player.is_on_floor() and move.is_zero_approx() and not player.coasting()): landing_guide.hide()
 	if hud_clock >= 0.06:

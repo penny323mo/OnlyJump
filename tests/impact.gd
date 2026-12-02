@@ -54,6 +54,37 @@ func check_double_jump_beyond_the_rim() -> bool:
 	return check(p.jump_count==1 and p.double_charges==p.MAX_DOUBLE_CHARGES-1 and p.velocity.y>5.,
 		"late double jump still saves a fall beyond the rim")
 
+func check_rooftop_ambience() -> bool:
+	var ambience := game.rooftop_ambience
+	game.muted=false
+	game.start_run()
+	await frames(6)
+	if not check(ambience.active and ambience.street.volume_db>ambience.wind.volume_db+15.,
+		"street sound leads at the starter roof"):return false
+	for voice in [ambience.street,ambience.wind]:
+		var loop := voice.stream as AudioStreamWAV
+		if not check(loop.loop_mode==AudioStreamWAV.LOOP_FORWARD and loop.loop_end>0 and absf(loop.get_length()-14.)<.03,
+			"both beds use a whole fourteen-second loop"):return false
+	game.player.reset_at(game.art.stop_position(23))
+	await frames(2)
+	if not check(ambience.wind_mix>0. and ambience.wind_mix<.4,"rising into the wind eases rather than cuts"):return false
+	await frames(95)
+	if not check(ambience.wind.volume_db>ambience.street.volume_db+10.,"wind leads near the summit"):return false
+	game.toggle_pause()
+	if not check(not ambience.active,"pause stops both beds"):return false
+	game.toggle_pause()
+	await frames(3)
+	if not check(ambience.active,"resume starts the local mix"):return false
+	game.web_command(["mute"])
+	await frames(2)
+	if not check(not ambience.active,"mute keeps both tracks silent during play"):return false
+	game.web_command(["mute"])
+	await frames(2)
+	game.interrupt_run()
+	if not check(not ambience.active,"tab interruption silences both beds"):return false
+	game.show_intro()
+	return check(not ambience.active,"the menu keeps the beds stopped")
+
 func run() -> void:
 	game=Game.new()
 	var fixture:="user://onlyjump-impact-%s.cfg"%OS.get_process_id()
@@ -94,6 +125,8 @@ func run() -> void:
 	for ability in ["","double","hook"]:
 		if not await check_buffered_rebound(ability):return
 	if not await check_double_jump_beyond_the_rim():return
+	if not await check_rooftop_ambience():return
+	print("PASS rooftop ambience follows height, mute, pause and interruption")
 	print("PASS buffered landing rebound keeps the double jump and unused hook charges")
 	print("PASS surface sounds, impact strength, planted landing compression and immediate rebound")
 	game.free()
