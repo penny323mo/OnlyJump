@@ -118,9 +118,9 @@ func stop_name(id: int) -> String:
 
 func landing_sound(id: int) -> AudioStream:
 	match id:
-		1,4,5,19,24,Branches.BED,Branches.AWNING,Branches.SHEET:
+		1,4,5,19,24,Branches.BED,Branches.AWNING,Branches.SHEET,Branches.CARGO_NET:
 			return preload("res://audio/land-fabric.wav")
-		2,11,18,20,Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.CLOCK_CASE:
+		2,11,18,20,Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.CLOCK_CASE,Branches.CARGO_PALLET:
 			return preload("res://audio/land-wood.wav")
 		12,13,14,16,21,22,23,Branches.FAN,Branches.POLE,Branches.COIL,Branches.PENDULUM,Branches.LEVEL,Branches.TAPE:
 			return preload("res://audio/land-metal.wav")

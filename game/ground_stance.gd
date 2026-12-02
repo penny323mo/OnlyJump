@@ -12,6 +12,7 @@ class Leg:
 	var shin: Transform3D
 	var shoe: Transform3D
 	var calf: Vector3
+	var step_ready := false
 
 var legs: Array[Leg]=[]
 var body: int
@@ -23,6 +24,7 @@ var landing_time:=0.
 var landing_depth:=0.
 var compression:=0.
 const LANDING_DURATION := .24
+signal stepped(ledge: int, running: bool)
 
 func land(strength: float) -> void:
 	landing_time=LANDING_DURATION
@@ -56,6 +58,7 @@ func release() -> void:
 	for leg in legs:
 		leg.offset=Vector3.ZERO
 		leg.up=Vector3.UP
+		leg.step_ready=false
 
 func support_at(player, point: Vector3) -> Dictionary:
 	var probe:=Vector3(point.x,player.global_position.y+.08,point.z)
@@ -70,6 +73,7 @@ func sample_floor(player, contact: KinematicCollision3D, below: Dictionary, delt
 		release()
 		return
 	if not player.is_on_floor():
+		for leg in legs: leg.step_ready=false
 		support=null
 		landing_time=0.
 		compression=0.
@@ -123,6 +127,8 @@ func sample_floor(player, contact: KinematicCollision3D, below: Dictionary, delt
 	var lowest:=0.
 	for hit in hits:
 		if not hit.is_empty(): lowest=minf(lowest,hit.position.y-player.global_position.y)
+	var running: bool = player.pose=="Running"
+	var striding: bool = (running or player.pose=="Walking") and Vector2(player.velocity.x,player.velocity.z).length_squared()>.49
 	var weight:=1.-exp(-24.*delta)
 	var balance:=Vector3.ZERO
 	if hits[0].is_empty() or hits[1].is_empty():
@@ -132,6 +138,16 @@ func sample_floor(player, contact: KinematicCollision3D, below: Dictionary, delt
 	var needed:=compression>.0001
 	for i in legs.size():
 		var leg:=legs[i]
+		# A shoe must lift before it can make another step. Use clip height
+		# for the swing and the same support probe as the planted boot.
+		var clearance: float = points[i].y-player.global_position.y
+		if not striding:
+			leg.step_ready=false
+		elif clearance>.070:
+			leg.step_ready=true
+		elif leg.step_ready and clearance<.040 and not hits[i].is_empty():
+			leg.step_ready=false
+			stepped.emit(player.grounded_ledge,running)
 		var offset:=Vector3.UP*(lowest+.025)
 		var up:=Vector3.UP
 		if not hits[i].is_empty():

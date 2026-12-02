@@ -120,7 +120,7 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #controlGuide dd{margin:0}
 #hintOptions label{display:inline-flex;gap:6px;align-items:center;padding:7px 8px 7px 0}
 #hintOptions input{width:18px;height:18px;accent-color:var(--ink)}
-#practiceMenu{display:block;margin-top:8px}
+.intro-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #practicePanel{max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 24px);max-height:calc(100dvh - 24px);color:var(--ink)}
 #practicePanel::backdrop{background:#1d2e2abb}
 #practiceChoices{display:grid;gap:8px;margin-top:14px}
@@ -214,7 +214,7 @@ $GODOT_HEAD_INCLUDE
 <p class="summary" id="introGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</p>
 <p class="summary" id="error" role="status" hidden></p>
 <button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button>
-<button class="secondary" id="practiceMenu" hidden>區段練習</button></div></main>
+<div class="intro-actions"><button class="secondary" id="resumeAscent" hidden>繼續上次攀登</button><button class="secondary" id="practiceMenu" hidden>區段練習</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
 <section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><span id="notice" role="status" hidden></span></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
@@ -351,6 +351,7 @@ let selectedCast;
 el('pickCast').onclick=()=>{el('cast').showModal();castButtons[Math.max(0,cast.findIndex(([id])=>id===selectedCast))].focus()};
 el('closeCast').onclick=()=>el('cast').close();
 const practiceChoices = [...el('practiceChoices').querySelectorAll('button')];
+el('resumeAscent').onclick=()=>send('continue_ascent');
 el('practiceMenu').onclick=()=>el('practicePanel').showModal();
 el('closePractice').onclick=()=>el('practicePanel').close();
 for (const choice of practiceChoices) choice.onclick=()=>{
@@ -448,7 +449,7 @@ window.OnlyJumpUI = {
     el('pickCast').disabled = el('mute').disabled = false;
     setStartState('ready','開始攀登',temporarySaves?'今局使用暫存，離開後唔會儲存今局紀錄。':'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false) {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false) {
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -468,6 +469,8 @@ window.OnlyJumpUI = {
     }
     if(intro){
       setHidden('practiceMenu',!practiceUnlocks);
+      setHidden('resumeAscent',!resumeName);
+      el('resumeAscent').title=resumeName;
       for (const choice of practiceChoices) choice.hidden=!(practiceUnlocks & (1<<Number(choice.dataset.stop)));
     }
     const powers={double:'二段跳',jet:'噴射器',glide:'滑翔襪'};
@@ -477,7 +480,7 @@ window.OnlyJumpUI = {
     setHidden('branch',!playing || !fork);
     setText('branchLabel',alternate?'返主線':'揀路');
     el('hud').toggleAttribute('data-branch',alternate);
-    setText('sectionName',interrupted?'已暫停':(practiceName?'練習 · '+practiceName:(laundry?'天台晾衣場':'失物天台')));
+    setText('sectionName',interrupted?'已暫停':(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
@@ -519,7 +522,7 @@ window.OnlyJumpUI = {
     setText('notice',message);
     setHidden('notice',!message);
     if(won || next==='paused'){
-      setText('panelTitle',won?(practiceName?'練習完成':'登上太陽傘'):'已暫停');
+      setText('panelTitle',won?(practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
       setText('report',(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);

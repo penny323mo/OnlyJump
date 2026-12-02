@@ -23,8 +23,12 @@ const CLOCK_CASE := 110
 const LEVEL := 111
 const TAPE := 112
 const TRACK := 113
+const CARGO_NET := 114
+const CARGO_PALLET := 115
 # Each branch lists its position, equivalent main-route stage and next stop.
 const STOPS := {
+	CARGO_NET: ["吊貨網",Vector3(9.92,11.34,-15.30),14,15],
+	CARGO_PALLET: ["吊貨棧板",Vector3(8.26,11.30,-18.08),13,14],
 	TRACK: ["玩具飛車滑道",Vector3(6.05,8.95,-25.30),10,11],
 	TAPE: ["發條捲尺",Vector3(.04,5.49,-7.80),7,9],
 	FAN: ["天台大風扇",Vector3(-.75,7.32,-21.55),9,10],
@@ -40,8 +44,9 @@ const STOPS := {
 	SHEET: ["接人被單",Vector3(-6.94,17.32,-7.04),20,21],
 	COIL: ["斜頭彈簧",Vector3(-4.35,18.02,-5.58),21,23],
 }
-const FORKS := {0:BED,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD}
+const FORKS := {0:BED,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
 const APPROACH_HINTS := {
+	CARGO_PALLET: "向木棧板跳，再返%s",
 	BED: "踩中細金圈，彈上%s",
 	DRAWER: "抽屜會滑走，趁早跳去%s",
 	TAPE: "踩銀色尺頭，見紅段就跳去%s",
@@ -106,6 +111,15 @@ func build(art: Props, main: Array) -> void:
 		art.add_child(b)
 		b.position=STOPS[id][1]
 		match id:
+			CARGO_NET:
+				build_cargo_net(art,b)
+			CARGO_PALLET:
+				art.deck(b,Vector3(1.32,.15,1.55),"a47b52",.035)
+				for x: float in [-.47,-.23,0.,.23,.47]:
+					art.box(b,Vector3(x,-.006,0),Vector3(.205,.028,1.53),"c39b67",.012)
+				for z: float in [-.62,.62]:
+					art.box(b,Vector3(0,-.18,z),Vector3(1.28,.13,.18),"805e45")
+				art.batch_static_trim(b)
 			TRACK:
 				(b as ToyTrack).build(art)
 			TAPE:
@@ -144,6 +158,33 @@ func build(art: Props, main: Array) -> void:
 					art.box(b,Vector3(side*1.19,.003,0),Vector3(.085,.012,2.71),"e5d8bd")
 	(bodies[BOARD] as CollapsingProp).catch_surface=bodies[SHEET]
 	pendulum.build(art,bodies[CLOCK_CASE])
+
+func build_cargo_net(art: Props, body: StaticBody3D) -> void:
+	const WIDTH := 3.16
+	const LENGTH := 2.84
+	body.rotation.x=deg_to_rad(29.)
+	var shape := BoxShape3D.new()
+	shape.size=Vector3(WIDTH,.07,LENGTH)
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape=shape
+	floor_shape.position.y=-.035
+	body.add_child(floor_shape)
+	# The load-bearing net is one continuous slope with small woven openings.
+	for i in 15:
+		var x := lerpf(-WIDTH*.5,WIDTH*.5,float(i)/14.)
+		art.tube(body,Vector3(x,-.024,-LENGTH*.5),Vector3(x,-.024,LENGTH*.5),.022,"4d7164")
+	for i in 11:
+		var z := lerpf(-LENGTH*.5,LENGTH*.5,float(i)/10.)
+		art.tube(body,Vector3(-WIDTH*.5,-.024,z),Vector3(WIDTH*.5,-.024,z),.026,"4d7164")
+	for x: float in [-WIDTH*.5,WIDTH*.5]:
+		art.tube(body,Vector3(x,0.,-LENGTH*.5),Vector3(x,0.,LENGTH*.5),.047,"d6a450")
+		for z: float in [-LENGTH*.5,LENGTH*.5]:
+			var corner := Vector3(x,0.,z)
+			var anchor := Vector3(9.92+x*.87,12.60,-14.90)
+			art.tube(body,corner,body.to_local(anchor),.024,"ad884c")
+	for z: float in [-LENGTH*.5,LENGTH*.5]:
+		art.tube(body,Vector3(-WIDTH*.5,0.,z),Vector3(WIDTH*.5,0.,z),.047,"d6a450")
+	art.batch_static_trim(body)
 
 func build_awning(art: Props, body: StaticBody3D) -> void:
 	const WIDTH := 2.98

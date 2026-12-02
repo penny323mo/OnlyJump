@@ -67,6 +67,19 @@ func reset() -> void:
 	time=0
 	for obj: Node3D in items.values(): obj.show()
 
+func taken() -> PackedStringArray:
+	var keys := PackedStringArray()
+	for key: String in items:
+		if not items[key].visible: keys.append(key)
+	return keys
+
+func restore_taken(keys: PackedStringArray) -> void:
+	reset()
+	for key in keys:
+		if items.has(key) and items[key].visible:
+			items[key].hide()
+			count+=1
+
 func frame_bounds(camera: Camera3D, item: Node3D) -> Rect2:
 	var bounds:=Rect2(camera.unproject_position(item.global_position),Vector2.ZERO)
 	for tip: Vector3 in FRAME_TIPS:

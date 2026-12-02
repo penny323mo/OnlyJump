@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal palms_set(ledge: int)
+
 const CHANCE := .70
 const REACH := .57
 const SETTLE_TIME := .10
@@ -119,6 +121,7 @@ func try_catch(player: CharacterBody3D, approach: Vector2, last_ledge: int, foot
 	elapsed=0
 	climb_start=HANG_TIME
 	active=true
+	palms_set.emit(int(support_body.get_meta("ledge")))
 	return true
 
 func can_pull_up() -> bool:
@@ -177,6 +180,7 @@ func advance(player: CharacterBody3D, delta: float, move: Vector2, foot_radius: 
 	var next:=start.lerp(hold.hang,smoothstep(0,SETTLE_TIME,elapsed))
 	for i in hands.size():hands[i]=frame*hold.palms[i]
 	if next_hold:
+		var previous := step_elapsed/STEP_TIME
 		step_elapsed+=delta
 		var step:=minf(step_elapsed/STEP_TIME,1.)
 		next=hold.hang.lerp(next_hold.hang,smoothstep(0,1,step))
@@ -184,6 +188,8 @@ func advance(player: CharacterBody3D, delta: float, move: Vector2, foot_radius: 
 			# Seat the leading palm before the trailing hand lets go.
 			var reach:=smoothstep(0,.46,step) if i==leading_hand else smoothstep(.54,1.,step)
 			hands[i]=frame*hold.palms[i].lerp(next_hold.palms[i],reach)+Vector3.UP*(sin(reach*PI)*.025)
+		if previous<.46 and step>=.46:
+			palms_set.emit(int(support_body.get_meta("ledge")))
 		if step>=1.:
 			hold=next_hold
 			next_hold=null
