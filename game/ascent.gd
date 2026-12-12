@@ -143,8 +143,10 @@ func _ready() -> void:
 	var column := BoxShape3D.new()
 	column.size = Vector3(.30,player.BODY_HEIGHT+.06,.30)
 	camera_sweep.shape = column
-	camera_sweep.exclude = [player.get_rid()]
-	camera_ray.exclude = camera_sweep.exclude
+	camera_ray.exclude = [player.get_rid()]
+	# Sweeping a box through every triangle of a scanned prop can stall an
+	# entire Web frame. Keep these bodies in the sight lines and player physics.
+	camera_sweep.exclude = camera_ray.exclude + art.detailed_props
 	player.landed.connect(on_landing)
 	player.jumped.connect(on_jump)
 	player.stance.stepped.connect(on_step)
@@ -890,7 +892,7 @@ func boom_clearance(back: Vector3) -> float:
 	# can still see through an overhead girder, so check the actual sight lines.
 	var distance:=swept_distance
 	camera_ray.to=player.position+Vector3.UP*1.08+back*swept_distance
-	for h: float in [.06,.65,player.BODY_HEIGHT+.10]:
+	for h: float in [.06,.12,.38,.65,.90,1.12,player.BODY_HEIGHT+.10]:
 		camera_ray.from=player.position+Vector3.UP*h
 		var hit:=space.intersect_ray(camera_ray)
 		if not hit.is_empty():

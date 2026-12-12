@@ -153,6 +153,8 @@ node --test tests/touch-controls.cjs
 
 執行 `node tests/replay-web.cjs http://127.0.0.1:8137/` 會用本機暫存模式，驗證重播、旋轉畫面、解碼影片、返回暫停畫面同再跳。可設 `OJ_BROWSER=chromium` 改用 Chromium。設定 `SHOT` 指向測試輸出目錄時會一併下載影片同儲存截圖。
 
+執行 `node tests/weekly-camera.cjs` 會喺本機暫存模式重現士多布篷委託，量度波鞋擋住鏡頭時嘅畫面更新間距，再起跳同暫停核對次數。預設用 Chromium，可設 `OJ_BROWSER=webkit` 改用 WebKit。
+
 執行 `node tests/scenery-motion.cjs` 可以重播外屏同內屏嘅慢速轉鏡。測試會先確認六個街景取樣區喺定鏡時冇變化，再逐幀量度轉鏡時嘅像素跳變。
 
 執行 `node tests/startup.cjs` 可以分別模擬四種遊戲檔案下載失敗、斷線同慢網絡，驗證撳「重新載入」或繼續等之後入到場並完成第一跳。

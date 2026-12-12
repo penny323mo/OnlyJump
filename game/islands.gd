@@ -31,6 +31,7 @@ const SHOE = preload("res://assets/props/sneaker.glb")
 const STEREO = preload("res://assets/props/boombox.glb")
 const CAMERA = preload("res://assets/props/camera.glb")
 const CAR = preload("res://assets/props/car.glb")
+var detailed_props: Array[RID] = []
 const CITY := [preload("res://assets/city/building-small-a.glb"),preload("res://assets/city/building-small-c.glb"),preload("res://assets/city/building-small-d.glb"),preload("res://assets/city/building-garage.glb")]
 const ROAD = preload("res://assets/city/road-straight-lightposts.glb")
 const CROSSING = preload("res://assets/city/road-intersection.glb")
@@ -191,6 +192,7 @@ func model_prop(body: StaticBody3D, scene: PackedScene, span: float, angles: Vec
 	var hit := CollisionShape3D.new()
 	hit.shape = shape
 	body.add_child(hit)
+	detailed_props.append(body.get_rid())
 
 func rooftop(b: StaticBody3D) -> void:
 	var roof := solid(b,Vector3.DOWN*.18,Vector3(7.65,.36,5.36),"91a49b")
