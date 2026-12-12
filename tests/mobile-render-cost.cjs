@@ -84,7 +84,7 @@ async function run() {
       return draws.sort((a, b) => a - b)[Math.floor(draws.length / 2)];
     });
     console.log('Shoe to cassette, median WebGL draws per rendered frame:', shoeDraws);
-    assert(shoeDraws < 1100, 'Mobile cassette approach exceeded its draw budget');
+    assert(shoeDraws <= 765, 'Cassette approach must improve at least 15% from 900 draws');
   } finally {
     await browser.close();
   }

@@ -144,8 +144,10 @@ func parasol(body: StaticBody3D) -> void:
 	for stripe in 2:
 		var cloth := SurfaceTool.new()
 		cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var fabric := art.material("f04934" if stripe==0 else "fff0be").duplicate() as StandardMaterial3D
-		fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
+		var fabric:=ShaderMaterial.new()
+		fabric.shader=preload("res://game/parasol_canvas.gdshader")
+		fabric.set_shader_parameter("linen",preload("res://assets/surfaces/linen.webp"))
+		fabric.set_shader_parameter("dye",Color("df4e38" if stripe==0 else "f7e7bc"))
 		cloth.set_material(fabric)
 		for sector in range(stripe,8,2):
 			for half in 2:

@@ -253,7 +253,8 @@ func suitcase(b: StaticBody3D) -> void:
 
 func cassette(b: StaticBody3D) -> void:
 	deck(b,Vector3(3.80,0.31,2.22),"343940",0.13)
-	box(b,Vector3(0,0.016,-0.10),Vector3(3.30,0.037,1.66),"e7d7ac")
+	var insert:=box(b,Vector3(0,0.016,-0.10),Vector3(3.30,0.037,1.66),"dfc698")
+	surface_scan(insert,preload("res://assets/surfaces/linen.webp"),1.35,.82,.13)
 	box(b,Vector3(0,0.045,-0.56),Vector3(3.23,0.023,0.29),"cb664c")
 	box(b,Vector3(0,0.044,0.08),Vector3(2.53,0.03,0.68),"4e5350",0.08)
 	for x in [-0.88,0.88]:

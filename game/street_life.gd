@@ -4,7 +4,11 @@ extends Node3D
 var paint := StandardMaterial3D.new()
 var box_mesh := BoxMesh.new()
 var route := Curve3D.new()
+var markets: Array[Transform3D]=[]
+var drying_roofs: Array[Vector3]=[]
+var wind:=ShaderMaterial.new()
 var buses: MultiMesh
+var optional_detail: Array[MultiMesh]=[]
 var water_towers: Array[Transform3D] = []
 var roof_gardens: Array[Transform3D] = []
 
@@ -68,10 +72,10 @@ func roof_sign(roof: Vector3, hotel: bool) -> void:
 	var panel := QuadMesh.new()
 	panel.size = size
 	face.mesh = panel
-	var enamel := StandardMaterial3D.new()
-	enamel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	enamel.albedo_texture = preload("res://assets/city/hotel-blade.svg") if hotel else preload("res://assets/city/tea-house.svg")
-	enamel.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var enamel:=ShaderMaterial.new()
+	enamel.shader=preload("res://game/old_enamel.gdshader")
+	enamel.set_shader_parameter("sign_face",preload("res://assets/city/hotel-blade.svg") if hotel else preload("res://assets/city/tea-house.svg"))
+	enamel.set_shader_parameter("plaster",preload("res://assets/surfaces/render.webp"))
 	face.material_override = enamel
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	dock.add_child(face)
@@ -148,6 +152,7 @@ func build_buses() -> void:
 	advance(0.)
 
 func advance(time: float) -> void:
+	if wind.shader: wind.set_shader_parameter("wind_clock",time)
 	var length := route.get_baked_length()
 	for i in buses.instance_count:
 		var at := fposmod(10.+time*2.4+i*length/3.,length)
@@ -163,7 +168,70 @@ func roof_detail(roof: Vector3, address: Vector2i) -> void:
 	elif kind<6:
 		roof_gardens.append(pose)
 
+# Market pavilions use the actual neighbouring roof heights. One batched
+# surface includes the supports, alternating canvas, counter and crates.
+func market_stalls() -> void:
+	var surface:=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var iron:=Color("384453")
+	for x: float in [-2.12,2.12]:
+		for z: float in [-1.2,1.2]:
+			add_box(surface,Vector3(x,.94,z),Vector3(.105,2.42,.105),iron)
+		add_box(surface,Vector3(x,2.10,0),Vector3(.10,.11,3.1),iron)
+	add_box(surface,Vector3(0,.35,1.08),Vector3(4.42,.73,.70),Color("2b665f"))
+	for i in 11:
+		var x:=(i-5)*.43
+		var tint:=Color("a44731") if i%2==0 else Color("bd9b72")
+		for side: float in [-1.,1.]:
+			add_box(surface,Vector3(x,2.36,.82*side),Vector3(.43,.065,1.72),tint,side*.27)
+			add_box(surface,Vector3(x,2.0,1.63*side),Vector3(.43,.26,.05),tint)
+			add_box(surface,Vector3(x,1.94,1.66*side),Vector3(.43,.036,.018),Color("c68c54"))
+		if i%2==1:
+			add_box(surface,Vector3(x,.79,1.14),Vector3(.80,.16,.65),Color("944b2f"))
+			add_box(surface,Vector3(x,.94,1.14),Vector3(.73,.19,.53),Color("ed9825") if i%4==1 else Color("6ba042"))
+	instances(surface,markets)
+
+func laundry_lines() -> void:
+	var posts:=SurfaceTool.new()
+	var fabric:=SurfaceTool.new()
+	posts.begin(Mesh.PRIMITIVE_TRIANGLES)
+	fabric.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var colours:=[Color("f9edd0"),Color("078986"),Color("ffc242"),Color("e35038"),Color("a6d8dd")]
+	for anchor: Vector3 in drying_roofs:
+		var top:=anchor+Vector3.UP*3.35
+		for end: float in [-2.55,2.55]:
+			add_box(posts,top+Vector3(end,-1.91,0),Vector3(.092,4.12,.092),Color("3e5059"))
+		add_box(posts,top,Vector3(5.2,.045,.045),Color("44494f"))
+		for index in 5:
+			var x:=(index-2)*.96
+			var drop:=1.10+.29*(index%3)
+			var centre:=top+Vector3(x,0,.015)
+			for side: float in [-.32,.32]:
+				add_box(posts,centre+Vector3(side,0,.01),Vector3(.055,.17,.08),Color("de9844"))
+			# Strips have intermediate vertices so the free edge can bend.
+			for column in 8:
+				for row in 4:
+					for corner: Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.ZERO,Vector2.ONE,Vector2.DOWN]:
+						var uv:=(Vector2(column,row)+corner)/Vector2(8,4)
+						fabric.set_uv(uv)
+						fabric.set_color(colours[index])
+						fabric.set_normal(Vector3.BACK)
+						fabric.add_vertex(centre+Vector3((uv.x-.5)*.85,-uv.y*drop,.045*sin(uv.x*13.)))
+	instances(posts,[Transform3D.IDENTITY])
+	fabric.index()
+	var sheets:=MeshInstance3D.new()
+	sheets.name="LaundryLines"
+	sheets.mesh=fabric.commit()
+	sheets.extra_cull_margin=.75
+	sheets.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wind.shader=preload("res://game/harbour_cloth.gdshader")
+	wind.set_shader_parameter("linen",preload("res://assets/surfaces/linen.webp"))
+	sheets.material_override=wind
+	add_child(sheets)
+
 func finish_roofs() -> void:
+	market_stalls()
+	laundry_lines()
 	var steel := Color("324555")
 	var tank := SurfaceTool.new()
 	tank.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -176,7 +244,7 @@ func finish_roofs() -> void:
 		add_box(tank,Vector3(0,y,0),Vector3(1.68,.14,1.68),Color("b9856a"))
 	add_box(tank,Vector3(0,2.48,0),Vector3(1.84,.12,1.84),Color("375666"))
 	add_box(tank,Vector3(.9,1.22,.12),Vector3(.1,2.65,.1),steel)
-	instances(tank,water_towers)
+	optional_detail.append(instances(tank,water_towers))
 
 	var garden := SurfaceTool.new()
 	garden.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -190,7 +258,12 @@ func finish_roofs() -> void:
 	add_box(garden,Vector3(0,.04,.76),Vector3(3.,.7,.65),Color("b86949"))
 	for i in 5:
 		add_box(garden,Vector3((i-2)*.58,.46,.76),Vector3(.53,.45+.25*(i%2),.52),Color("2e7867"))
-	instances(garden,roof_gardens)
+	optional_detail.append(instances(garden,roof_gardens))
+
+func detail_level(level: int) -> void:
+	# Remove whole optional roof installations, never playable scenery.
+	for group in optional_detail:
+		group.visible_instance_count=roundi(group.instance_count*(1.-.33*level))
 
 # The harbour crossing is one static mesh, with no physics or shadow pass.
 func harbour_bridge() -> void:

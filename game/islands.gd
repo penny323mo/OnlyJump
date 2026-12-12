@@ -115,6 +115,18 @@ func _ready() -> void:
 	crane()
 	skyline()
 
+# Keep the deck and character silhouettes. Rivets, labels and small loose
+# fittings still receive shadows, without a separate light pass for each.
+func mobile_shadows() -> void:
+	for part: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
+		if not part.mesh: continue
+		var span:=part.get_aabb().size*part.global_basis.get_scale().abs()
+		var longest:=span[span.max_axis_index()]
+		if longest<1.1 or (longest<2.4 and span[span.min_axis_index()]<.10):
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for label_3d: Label3D in find_children("*","Label3D",true,false):
+		label_3d.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func stage(id: int) -> int:
 	return Branches.STOPS[id][2] if Branches.STOPS.has(id) else id
 
@@ -237,6 +249,10 @@ func streetscape(scene: PackedScene, instances: Array[Transform3D]) -> void:
 				var roof := placement.origin + Vector3.UP*placement.basis.y.length()*part.mesh.get_aabb().end.y
 				if address in [Vector2i(2,-3),Vector2i(-1,-3),Vector2i(-3,2)]:
 					street_life.roof_sign(roof,address.x==2)
+				elif address in [Vector2i(-1,-1),Vector2i(2,-1),Vector2i(0,-4),Vector2i(-3,0),Vector2i(2,2)]:
+					street_life.markets.append(Transform3D(Basis(Vector3.UP,address.x*.18),roof))
+				elif address in [Vector2i(-3,-3),Vector2i(3,-3),Vector2i(3,2),Vector2i(-1,2),Vector2i(2,-4),Vector2i(-3,-1),Vector2i(2,0)]:
+					street_life.drying_roofs.append(roof)
 				elif roof.distance_to(Vector3(0,0,-10))<45. and (abs(address.x)>2 or address.y < -5 or address.y>0):
 					street_life.roof_detail(roof,address)
 		var street_material: Material

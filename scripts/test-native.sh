@@ -31,17 +31,31 @@ run_suite() {
 run_suite route fixed 6500 route \
   'PASS mobile parkour: 24 landings, instant jump, sprint, orbit, edge hold, recovery'
 run_suite course_layout fixed 100 course_layout \
+  'PASS delivery van, balloon, billboard and deployed toast clear surrounding geometry' \
   'PASS course mesh placement, lift travel and collapsing props'
 run_suite opening fixed 14000 opening \
   'PASS nine forgiving walk jumps and a continuous ordinary climb to the camera'
 run_suite practice_review fixed 90 practice_review \
   'PASS practice miss direction, moving target and two-second limit'
+run_suite district fixed 180 district \
+  'PASS harbour district has wind-driven cloth, frozen pause and no extra collision'
+run_suite render_policy fixed 180 render_policy \
+  'PASS render policy, sustained load, cooldown and manual lock'
+run_suite highlights fixed 1800 highlights \
+  'PASS eight-second highlights, half speed, preserved physics, saved launch and clean restart'
+run_suite arcade fixed 1400 arcade \
+  'PASS toy car detour, staggered toast and fizzy launch' \
+  'PASS billboard, bowling strike, secret room and girder return'
+run_suite delivery_rescue fixed 1400 delivery_rescue \
+  'PASS milk van fall, suspension, balloon lift, dryer flight and timed reset'
+run_suite weekly fixed 2200 weekly \
+  'PASS weekly dispatch, retry, stamps, independent clocks and bookmark isolation'
 run_suite grip_window fixed 900 skill_routes \
   'PASS practice grip window, deterministic pull, timeout, pause and release'
 run_suite rescue fixed 2000 skill_routes \
   'PASS four forecast rescues, main route directions, no-hit and independent switch'
 run_suite preview fixed 90 skill_routes \
-  'PASS eleven branch previews, exits, live collapse timing and unavailable surfaces'
+  'PASS twelve branch previews, exits, live collapse timing and unavailable surfaces'
 run_suite section_shadows fixed 900 section_shadows \
   'PASS three practice sections, fastest and clean playback, split deltas and invalid traces'
 run_suite practice_ghost fixed 2500 practice_ghost \

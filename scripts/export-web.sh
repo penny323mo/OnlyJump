@@ -9,7 +9,7 @@ touch build/.gdignore
 mkdir -p build/web/fonts
 cp web/fonts/BarlowCondensed-ExtraBoldItalic.ttf web/fonts/OFL.txt build/web/fonts/
 cp web/apple-touch-icon.png build/web/
-cp web/controls.js web/save.js web/credits.txt web/ledge-grab.mp4 web/duo-pull-up.mp4 web/girder-recovery.mp4 web/girder-traverse.mp4 web/awning-grapple.mp4 web/pendulum-clock.mp4 web/spirit-level.mp4 web/laundry-lift.mp4 web/tape-measure.mp4 web/toy-track.mp4 web/turntable.mp4 web/polytone.mp4 web/characters.webp web/slope-stance.webp web/landing-marks.webp build/web/
+cp web/controls.js web/save.js web/replay.js web/credits.txt web/ledge-grab.mp4 web/duo-pull-up.mp4 web/girder-recovery.mp4 web/girder-traverse.mp4 web/awning-grapple.mp4 web/pendulum-clock.mp4 web/spirit-level.mp4 web/laundry-lift.mp4 web/tape-measure.mp4 web/toy-track.mp4 web/turntable.mp4 web/polytone.mp4 web/characters.webp web/slope-stance.webp web/landing-marks.webp build/web/
 # Pages caches subresources independently of HTML. A new shell must load
 # the matching input bridge and game pack even if Safari cached the old ones.
 python3 - <<'PYTHON'
@@ -38,7 +38,7 @@ for before, after in [
         raise SystemExit('Recheck Godot download error handling for this template')
     js = js.replace(before, after)
 loader.write_text(js)
-for name in ('index.pck', 'index.js', 'controls.js', 'save.js', 'characters.webp'):
+for name in ('index.pck', 'index.js', 'controls.js', 'save.js', 'replay.js', 'characters.webp'):
     source = out / name
     digest = sha256(source.read_bytes()).hexdigest()[:12]
     versioned = source.with_name(f'{source.stem}-{digest}{source.suffix}')

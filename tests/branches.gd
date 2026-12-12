@@ -4,7 +4,7 @@ const B = Land.Branches
 func start_on(id: int) -> void:
 	game.start_run()
 	game.player.grab.rng.seed=2
-	game.player.reset_at(game.art.stop_position(id))
+	game.player.reset_at(game.practice_spawn(id))
 	await frames(6)
 
 func check_fork_hints() -> bool:

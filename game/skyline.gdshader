@@ -25,6 +25,13 @@ void fragment() {
 	float reflection=smoothstep(-7.,20.,location.y);
 	vec3 glass=mix(vec3(.10,.23,.33),vec3(.43,.63,.74),reflection);
 	glass=mix(glass,vec3(.98,.61,.40),sun*reflection);
+	// A reflected headland and low sun sweep across the glass as the view turns.
+	vec3 reflected=reflect(normalize(location-CAMERA_POSITION_WORLD),facing);
+	float bank=.045+.085*sin(reflected.x*11.+reflected.z*4.)+.04*sin(reflected.z*17.);
+	vec3 bay=mix(vec3(.055,.20,.32),vec3(1.,.59,.34),smoothstep(bank-.055,bank+.05,reflected.y));
+	bay=mix(bay,vec3(.25,.66,.79),smoothstep(.05,.48,reflected.y));
+	float glint=pow(max(dot(reflected,normalize(vec3(-.36,.207,-.91))),0.),28.);
+	glass=mix(glass,bay,curtain?.73:.42)+vec3(.79,.44,.14)*glint;
 	glass=mix(glass,vec3(1.,.76,.43),smoothstep(.78,.91,light)*.86);
 	vec3 facade=mix(wall,glass,coverage.x*coverage.y*detail*(1.-abs(facing.y)));
 	ALBEDO=mix(facade,vec3(.55,.44,.55),.36*(1.-reflection));

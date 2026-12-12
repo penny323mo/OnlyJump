@@ -66,8 +66,19 @@ func run() -> void:
 	var samples:=0
 	var failures:=0
 	for id: int in range(Land.ROUTE.size())+B.STOPS.keys():
-		await start_on(id)
-		if not check(game.player.is_on_floor(),"camera fixture has support"):return
+		if id in [B.Arcade.TOAST,B.Arcade.BUTTER,B.Arcade.SIGN,B.Arcade.ROOM]:
+			# Stage the switch and strike before placing the camera on a deployed deck.
+			game.start_run()
+			var course:=game.art.branches
+			course.land(B.Arcade.TOASTER)
+			course.land(B.Arcade.SWITCH)
+			course.advance(.9,-1,Vector3.ZERO)
+			course.advance(1.4,B.Arcade.LANE,course.arcade.ball.global_position)
+			game.player.reset_at(game.art.stop_position(id))
+			await frames(6)
+		else:
+			await start_on(id)
+		if not check(game.player.is_on_floor(),"camera fixture has support "+str(id)):return
 		for pitch: float in [9.,10.,24.,48.,72.]:
 			for heading in 24:
 				game.camera_pitch=deg_to_rad(pitch)

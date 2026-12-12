@@ -121,6 +121,6 @@ func run() -> void:
 				if not check(branches.approach_hint(id,exit_name).contains("餘"),"loaded prop uses remaining time"):return
 				branches.bodies[id].collision_layer=0
 				if not check(branches.approach_hint(id,exit_name).contains("返位"),"spent prop asks to wait"):return
-		if not check(B.FORKS.size()==11 and not game.show_route_ring,"all forks with default ring hidden"):return
-		print("PASS eleven branch previews, exits, live collapse timing and unavailable surfaces")
+		if not check(B.FORKS.size()==12 and B.FORKS.get(12)==B.Arcade.TOASTER and not game.show_route_ring,"all forks with default ring hidden"):return
+		print("PASS twelve branch previews, exits, live collapse timing and unavailable surfaces")
 	quit(0)

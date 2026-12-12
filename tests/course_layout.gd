@@ -71,6 +71,23 @@ func run() -> void:
 		for j in range(i):
 			if all[i].owner!=all[j].owner and not clear_pair(all[i],all[j]):return
 
+	# Sample the entire truck journey, including the outer edge of the existing
+	# orange track. Check the two deployed slices as well as the folded sign.
+	var breakfast:=branches.arcade
+	breakfast.land(breakfast.TOASTER)
+	breakfast.land(breakfast.SWITCH)
+	breakfast.land(breakfast.BALLOON)
+	for tick in 241:
+		breakfast.advance(1./30.,-1,Vector3.ZERO)
+		for id: int in [breakfast.VAN,breakfast.BALLOON,breakfast.SIGN,breakfast.TOAST,breakfast.BUTTER]:
+			var subject: Part=parts[branches.bodies[id]]
+			if id in [breakfast.TOAST,breakfast.BUTTER] and not subject.node.get("collision_layer"):continue
+			for other in all:
+				if subject==other:continue
+				if other.node in [branches.bodies[breakfast.TOAST],branches.bodies[breakfast.BUTTER]] and not other.node.get("collision_layer"):continue
+				if not clear_pair(subject,other):return
+	branches.reset()
+	print("PASS delivery van, balloon, billboard and deployed toast clear surrounding geometry")
 	# Loaded boards and a lift run on independent clocks. Sweep both lift
 	# directions at physics ticks, with the board resting and fully strained.
 	var board:=branches.bodies[Land.Branches.BOARD] as Land.Branches.CollapsingProp

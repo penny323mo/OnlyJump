@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Arcade = preload("res://game/breakfast_route.gd")
+var arcade := Arcade.new()
 const Props = preload("res://game/props.gd")
 const SpringPad = preload("res://game/spring_pad.gd")
 const PendulumClock = preload("res://game/pendulum_clock.gd")
@@ -27,6 +29,17 @@ const CARGO_NET := 114
 const CARGO_PALLET := 115
 # Each branch lists its position, equivalent main-route stage and next stop.
 const STOPS := {
+	Arcade.VAN: ["牛奶貨車",Vector3(5.5,8.12,-29.82),11,Arcade.BALLOON],
+	Arcade.BALLOON: ["氣球吊環",Vector3(12.57,8.83,-28.35),12,Arcade.DRYER],
+	Arcade.DRYER: ["巨型風筒",Vector3(12.38,11.05,-24.54),13,14],
+	Arcade.TOASTER: ["雙槽多士爐",Vector3(3.62,10.55,-25.77),12,Arcade.TOAST],
+	Arcade.TOAST: ["果醬多士",Vector3(5.55,11.06,-28.67),12,Arcade.BUTTER],
+	Arcade.BUTTER: ["牛油多士",Vector3(8.08,11.55,-28.98),13,Arcade.SODA],
+	Arcade.SODA: ["薄荷汽水",Vector3(10.62,11.86,-26.78),13,Arcade.SWITCH],
+	Arcade.SWITCH: ["霓虹開關",Vector3(14.89,12.46,-25.28),14,Arcade.SIGN],
+	Arcade.SIGN: ["翻轉霓虹招牌",Vector3(16.27,12.82,-22.63),14,Arcade.LANE],
+	Arcade.LANE: ["迷你保齡球道",Vector3(16.17,13.23,-19.46),15,Arcade.ROOM],
+	Arcade.ROOM: ["金鴨放映室",Vector3(13.34,13.37,-16.91),15,16],
 	CARGO_NET: ["吊貨網",Vector3(9.92,11.34,-15.30),14,15],
 	CARGO_PALLET: ["吊貨棧板",Vector3(8.26,11.30,-18.08),13,14],
 	TRACK: ["玩具飛車滑道",Vector3(6.05,8.95,-25.30),10,11],
@@ -44,9 +57,10 @@ const STOPS := {
 	SHEET: ["接人被單",Vector3(-6.94,17.32,-7.04),20,21],
 	COIL: ["斜頭彈簧",Vector3(-4.35,18.02,-5.58),21,23],
 }
-const FORKS := {0:BED,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
-const RESCUES := [CARGO_NET,TRACK,SHEET,AWNING]
+const FORKS := {0:BED,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,12:Arcade.TOASTER,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
+const RESCUES := [CARGO_NET,TRACK,SHEET,AWNING,Arcade.VAN]
 const APPROACH_HINTS := {
+	Arcade.TOASTER: "踩爐彈出兩塊多士 · 跳去%s",
 	CARGO_PALLET: "繞低一層 · 經窄木棧板返%s",
 	BED: "跳過兩站 · 踩中細金圈，彈上%s",
 	TAPE: "跳過兩站 · 踩銀色尺頭，見紅段跳去%s",
@@ -85,7 +99,9 @@ func approach_hint(id: int, exit_name: String) -> String:
 func build(art: Props, main: Array) -> void:
 	for id: int in STOPS:
 		var b: StaticBody3D
-		if id in [BED,COIL]:
+		if id in [Arcade.VAN,Arcade.BALLOON]:
+			b=AnimatableBody3D.new()
+		elif id in [BED,COIL,Arcade.SODA,Arcade.DRYER]:
 			b=SpringPad.new()
 		elif id in DROP_AFTER:
 			b=CollapsingProp.new()
@@ -108,6 +124,7 @@ func build(art: Props, main: Array) -> void:
 			b=fan
 		else:
 			b=StaticBody3D.new()
+		if id in [Arcade.SODA,Arcade.DRYER]: springs.append(b as SpringPad)
 		if b is AnimatableBody3D:
 			b.sync_to_physics=false
 			b.set_meta("mobile_surface",true)
@@ -163,6 +180,7 @@ func build(art: Props, main: Array) -> void:
 					art.box(b,Vector3(side*1.19,.003,0),Vector3(.085,.012,2.71),"e5d8bd")
 	(bodies[BOARD] as CollapsingProp).catch_surface=bodies[SHEET]
 	pendulum.build(art,bodies[CLOCK_CASE])
+	arcade.build(art,bodies,main[14])
 
 func build_cargo_net(art: Props, body: StaticBody3D) -> void:
 	const WIDTH := 3.16
@@ -245,6 +263,7 @@ func target(id: int) -> Vector3:
 	return body.position
 
 func reset() -> void:
+	arcade.reset()
 	tape.reset()
 	pendulum.reset()
 	level.reset()
@@ -257,9 +276,11 @@ func reset() -> void:
 	lift.advance(0.)
 
 func land(id: int) -> void:
+	arcade.land(id)
 	if DROP_AFTER.has(id) and not timers.has(id): timers[id]=0.
 
 func advance(delta: float, occupied: int, foot: Vector3) -> void:
+	arcade.advance(delta,occupied,foot)
 	tape.advance(delta,occupied==TAPE,foot)
 	pendulum.advance(delta)
 	level.advance(delta,occupied==LEVEL,foot)

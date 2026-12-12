@@ -1,0 +1,35 @@
+extends "res://tests/route.gd"
+
+func run() -> void:
+	game=Game.new()
+	game.record_path=course_test_save
+	root.add_child(game)
+	game.start_run()
+	game.toggle_pause()
+	game.web_command(["quality","economy"])
+	var cfg:=ConfigFile.new()
+	if not check(cfg.load(course_test_save)==OK and cfg.get_value("display","quality","")=="economy","manual render lock saved independently"):return
+	game.free()
+	game=Game.new()
+	game.record_path=course_test_save
+	root.add_child(game)
+	var policy:=game.quality
+	if not check(policy.level==2 and policy.mode=="economy","manual quality survives reopen"):return
+	for i in 800:policy.sample(.016)
+	if not check(policy.level==2,"fast frames cannot override lock"):return
+	policy.select("auto")
+	for i in 48:policy.sample(.04)
+	policy.sample(2.)
+	for i in 52:policy.sample(.04)
+	if not check(policy.level==0,"a background gap resets incomplete pressure"):return
+	for i in 26:policy.sample(.04)
+	if not check(policy.level==1,"sustained slow frames lower resolution once"):return
+	for i in 160:policy.sample(.04)
+	if not check(policy.level==1,"cooldown avoids immediate second resize"):return
+	for i in 1260:policy.sample(.016)
+	if not check(policy.level==0,"sustained recovery restores quality"):return
+	policy.select("full")
+	for i in 600:policy.sample(.045)
+	if not check(policy.level==0,"locked detail ignores automatic pressure"):return
+	print("PASS render policy, sustained load, cooldown and manual lock")
+	quit(0)

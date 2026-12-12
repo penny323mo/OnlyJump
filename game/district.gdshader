@@ -44,7 +44,10 @@ void fragment() {
 		if (stripe >= 8.0 || (stripe == 3.0 && UV.y < .75)) {
 			paint = facade * (.63+.42*value);
 		} else if (stripe == 1.0) {
-			paint = mix(vec3(.07,.21,.31),vec3(.48,.72,.80),value);
+			vec3 mirrored=reflect(normalize(world-CAMERA_POSITION_WORLD),wall_normal);
+			float sky=smoothstep(-.55,.04,mirrored.y+.06*sin(mirrored.x*13.));
+			paint=mix(vec3(.04,.17,.25),vec3(.32,.77,.83),sky)*(.74+.46*value);
+			paint+=vec3(.96,.52,.21)*pow(max(0.,dot(mirrored,normalize(vec3(-.36,.207,-.91)))),14.);
 		} else {
 			paint = mix(vec3(.16,.25,.35),vec3(.92,.88,.75),value);
 		}
@@ -71,7 +74,7 @@ void fragment() {
 		}
 		// Distant sills are often thinner than one phone pixel. Ease their
 		// contrast against the neighbourhood palette as they recede.
-		float distant = smoothstep(8.,38.,distance(CAMERA_POSITION_WORLD,world));
+		float distant = smoothstep(8.,37.,distance(CAMERA_POSITION_WORLD,world));
 		// Compress contrast *after* lighting. Otherwise a subpixel sill can
 		// alternate between a lit top and shaded underside on adjacent frames.
 		float bounce = smoothstep(0.0,4.0,height_above_street);
@@ -81,7 +84,16 @@ void fragment() {
 		paint = mix(paint, mix(vec3(.27,.39,.43),vec3(.71,.63,.52),skin),roof*.52);
 		paint *= .81+.19*smoothstep(-.68,-.05,wall_normal.y);
 		vec3 address_tone = mix(facade*vec3(.65,.73,.82),vec3(.33,.46,.59),.53);
-		paint = mix(paint,address_tone,.19+.46*distant);
+		paint = mix(paint,address_tone,.18+.49*distant);
+		// Laundry balconies shade the wall below the projecting rails.
+		float bay=floor(world.x/7.+.5)+floor(world.z/7.+.5);
+		if(vertical && mod(bay,3.)==0.){
+			vec2 laundry=vec2((plane.x+.31*plane.y)/1.16,plane.y/3.45);
+			vec2 blur=max(fwidth(laundry),vec2(.002));
+			vec2 folds=abs(fract(laundry)-.5);
+			vec2 shade=1.-smoothstep(vec2(.37,.19)-blur,vec2(.37,.19)+blur,folds);
+			paint*=1.-.21*shade.x*shade.y*(1.-distant);
+		}
 	}
 	ALBEDO = paint;
 }

@@ -674,6 +674,48 @@ async function practiceRescues(browser) {
   } finally { await context.close(); }
 }
 
+async function weeklyAndQuality(browser) {
+  const context=await newContext(browser);
+  try{
+    await seedLegacy(context,legacyText.replace('[controls]','[discovery]\nlost_property=7\n\n[controls]'));
+    const page=await open(context);
+    await page.setViewportSize({width:844,height:390});
+    const book=page.locator('#openLostProperty');
+    await book.click();
+    assert.equal(await page.locator('#lostPropertyItems [data-found]').count(),3);
+    const job=await page.locator('#jobRoute').innerText();
+    const destination={'錄音帶':6,'失物招領枱':18,'天台太陽傘':24}[job.split(' → ')[1]];
+    assert(destination,'weekly route names a playable destination');
+    await page.locator('#startJob').click();
+    await page.locator('#sectionName').filter({hasText:'委託'}).waitFor({timeout:6000});
+    await page.locator('#pause').click();
+    await page.locator('#hintOptions summary').click();
+    const initial=await page.locator('#canvas').evaluate(c=>c.width);
+    await page.locator('#quality').selectOption('economy');
+    await page.waitForFunction(width=>document.querySelector('#canvas').width<width*.8,initial,{timeout:6000});
+    await page.locator('#continue').click();
+    await drive(page,'qa_land',destination);
+    await page.locator('body[data-mode=won]').waitFor({timeout:7000});
+    assert.match(await page.locator('#timing').innerText(),/新貼紙/);
+    await state(page,'saved');
+    const save=await inspectSave(page);
+    for(const key of ['[weekly]','quality="economy"','lost_property=7','foothold={','best_cs=7200','"ascent_cs": 6500','"fastest": 2100'])assert(save.current.includes(key),key);
+    await page.reload();
+    await ready(page);
+    await book.click();
+    await page.locator('#stamps [data-current][data-earned]').waitFor({timeout:5000});
+    assert.match(await page.locator('#jobRecord').innerText(),/最快/);
+    await page.locator('#startJob').click();
+    await page.locator('#pause').click();
+    await page.locator('#hintOptions summary').click();
+    assert.equal(await page.locator('#quality').inputValue(),'economy');
+    await page.locator('#quality').selectOption('full');
+    await page.waitForFunction(width=>document.querySelector('#canvas').width===width,initial,{timeout:6000});
+    assert.deepEqual(page.qaErrors,[]);
+    console.log('PASS weekly job with full collection, isolated stamps, quality lock and reopen');
+  } finally { await context.close(); }
+}
+
 async function main() {
   const browser=await browserType.launch({executablePath:process.env.OJ_BROWSER_BIN});
   try {
@@ -687,6 +729,7 @@ async function main() {
       await practiceReview(browser);
       await practiceRoutes(browser);
       await practiceRescues(browser);
+      await weeklyAndQuality(browser);
       await recoveryAndModes(browser);
       await faultCases(browser);
       await incompatibleAndCorrupt(browser);

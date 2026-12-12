@@ -126,6 +126,34 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #practiceChoices{display:grid;gap:8px;margin-top:14px}
 #practiceChoices button{display:grid;gap:4px;text-align:left;margin:0}
 .practice-record{font:600 11px/1.35 system-ui;color:#475a51;font-variant-numeric:tabular-nums}
+#openLostProperty::after{content:'本週';font-size:10px;padding:1px 4px;background:var(--gold);color:#112c43;border-radius:4px}
+@media(max-width:715px),(max-height:360px){#openLostProperty::after{display:none}}
+#lostPropertyBook{padding:20px;width:min(425px,92vw)}
+#dispatch{padding:15px 16px;border-radius:12px;background:linear-gradient(117deg,#12364c 62%,#19465c);color:#fff5dd;position:relative}
+#dispatch .route{color:#90f2d0;font-size:12px}
+#dispatch h3{font-size:23px;letter-spacing:.02em;margin:7px 0 4px}
+#dispatch small{display:block;font-size:12px;line-height:1.6}
+#dispatch #jobRoute{font-size:14px;font-weight:700}
+#dispatch #jobRecord{color:#ffda82;font-variant-numeric:tabular-nums}
+#startJob{background:#ffca57;color:#102c43;border:0;min-height:41px;font-size:15px;font-weight:800;border-radius:9px;width:100%;margin-top:12px}
+#stamps{display:flex;gap:4px;margin-top:12px;padding-top:11px;border-top:1px dashed #fff5dd5c}
+#stamps span{flex:1;text-align:center;border:1px dashed #95aeae;color:#cfdddf;border-radius:5px;font-size:11px;line-height:23px}
+#stamps span[data-current]{border-color:#ffda82;color:#ffda82}
+#stamps span[data-earned]{color:#153742;background:#94f0ca;border:1px solid #fff2c7;transform:rotate(-3deg);font-weight:800}
+#dispatch>svg{position:absolute;right:15px;top:14px;width:58px;transform:rotate(10deg)}
+#lostPropertyBook>p{font-size:13px;margin:12px 0 6px}
+@media(min-width:620px) and (orientation:landscape) and (max-height:550px){
+  #lostPropertyBook{width:min(740px,94vw);padding:12px 16px}
+  #lostPropertyBook[open]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;gap:5px 14px}
+  #lostPropertyBook .cast-header{grid-column:1/-1;margin:0}
+  #lostPropertyBook h2{font-size:22px;margin:0}
+  #lostPropertyBook>p{margin:0}
+  #dispatch{grid-row:2/4;padding:10px 13px}
+  #dispatch h3{margin:4px 0}
+  #dispatch .route{display:block}
+  #dispatch>svg{width:47px}
+  #lostPropertyItems li{padding:5px 9px}
+}
 #lostPropertyItems{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:8px}
 #lostPropertyItems li{padding:9px 10px;border:1px solid var(--line);border-radius:5px}
 #lostPropertyItems li[data-found]{border-color:#759982;background:#e1ead3}
@@ -194,6 +222,8 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #start .arrow{display:grid;place-items:center;width:33px;height:33px;border-radius:50%;background:linear-gradient(155deg,#edfff2,#abdfc9);box-shadow:inset 0 1px 1px white,0 1px 3px #123e3666}
 #start .arrow::after{content:"";width:11px;height:12px;margin-left:2px;background:#14594d;clip-path:polygon(8% 0,100% 50%,8% 100%)}
 #start:is([data-state=retry],[data-state=stalled]) .arrow::after{content:"↻";width:auto;height:auto;margin:0;clip-path:none;background:none;color:#14594d;font:700 22px/1 system-ui}
+#quality{font:inherit;padding:6px;border:1px solid #1a4c59aa;background:#fff8e6;color:#133149;border-radius:8px}
+#qualityStatus{color:#196154}
 #artStyles{margin:0 0 4px;padding:0;border:0}
 #artStyles legend{font-weight:700;font-size:13px}
 #artStyles label{min-height:40px;padding:0 15px 0 0}
@@ -253,6 +283,28 @@ header .brand{letter-spacing:.025em;text-shadow:0 2px 8px #0e29365c}
 #intro #start:has(#resumeAscent:not([hidden])){gap:3px;padding-left:13px}
 #intro #start:has(#resumeAscent:not([hidden])) .arrow{flex:0 0 27px;height:27px}
 #abandon{color:var(--ink);max-height:90dvh}
+#openFilm{margin:7px 0 0;padding:8px 14px;border:0;border-radius:10px;background:#c3eddb;color:#103547;font-weight:800;min-height:39px}
+#filmPanel{inset:0;margin:0;border:0;background:#091d2b;color:#fffae8;width:100%;height:100%;max-width:none;max-height:none;padding:max(9px,var(--safe-top)) max(12px,var(--safe-right)) max(10px,var(--safe-bottom)) max(12px,var(--safe-left));overflow:auto}
+#filmPanel[open]{display:flex;justify-content:center;align-items:center;gap:clamp(12px,4vw,50px)}
+#filmPanel::backdrop{background:#091d2b}
+#filmPreview{display:block;max-width:46%;max-height:100%;width:auto;height:100%;object-fit:contain;border-radius:10px}
+#filmTools{width:min(390px,48%);max-height:100%;overflow:auto}
+#filmTools h2{font-weight:850;font-size:clamp(18px,4vh,28px);margin:0 0 .35em}
+#filmTools button,#filmTools select,#filmTools a{border:0;padding:9px 12px;border-radius:10px;color:#12384a;background:#fff4dc;font:700 14px/1.25 system-ui;text-decoration:none;min-height:40px}
+#filmTools label{display:inline-flex;align-items:center;gap:4px;font-size:14px;min-height:38px}
+#filmTools input{width:18px;height:18px;accent-color:#95e5cc}
+#filmTools progress{display:block;width:100%;height:7px;accent-color:#74e0bf;margin:8px 0}
+#filmTools .filmRow{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px}
+#filmTools #filmExport,#filmTools #filmDownload{background:#ffcf68}
+#filmTools #filmClose{background:#16425a;color:white}
+#filmTools #filmPlay{background:#9ce6cc}
+#filmStatus{display:block;color:#bbd8de;margin:9px 0;font-size:12px;min-height:18px}
+@media(orientation:portrait){
+ #filmPanel[open]{flex-direction:column;gap:12px}
+ #filmPreview{height:auto;min-height:100px;max-height:calc(100% - 241px);max-width:100%}
+ #filmTools{width:min(390px,100%);max-height:52%;flex-shrink:0}
+ #filmTools h2{font-size:20px}
+}
 #reviewJump{background:var(--sea);color:var(--ink);border:0;border-radius:8px;display:block;margin-top:5px;padding:7px 12px;font-size:12px;font-weight:800;pointer-events:auto}
 #reviewPanel{width:min(405px,94vw);max-height:92dvh;padding:17px 21px;color:var(--ink);overflow:auto}
 #reviewPanel h2{font-size:22px;margin:0 0 9px}
@@ -453,6 +505,7 @@ $GODOT_HEAD_INCLUDE
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
 <section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><p id="report"></p>
 <button class="primary" id="continue"></button>
+<button id="openFilm" hidden>▶ 精彩重播</button>
 <fieldset id="buttonSizes"><legend>右手按掣大小</legend>
 <label><input type="radio" name="buttonSize" value="compact"><span>細</span></label>
 <label><input type="radio" name="buttonSize" value="standard" checked><span>標準</span></label>
@@ -468,6 +521,9 @@ $GODOT_HEAD_INCLUDE
 <dt>跌落去</dt><dd>跌到下層物件，可以就地再爬。跌到街面先會返起點。</dd>
 </dl></details>
 <details id="hintOptions"><summary>遊戲選項</summary>
+<label id="qualityRow" hidden>手機畫質
+<select id="quality"><option value="auto">自動調節</option><option value="full">鎖定精細</option><option value="economy">鎖定省電</option></select>
+<small id="qualityStatus"></small></label>
 <fieldset id="artStyles"><legend>畫風</legend><label><input type="radio" name="artStyle" value="normal" checked>一般</label><label><input type="radio" name="artStyle" value="oil">油畫</label></fieldset>
 <label><input type="checkbox" id="routeRing">下一站橙圈</label>
 <label><input type="checkbox" id="landingGuide" checked>預計落點</label>
@@ -478,6 +534,16 @@ $GODOT_HEAD_INCLUDE
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
 <button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
+<dialog id="filmPanel" aria-labelledby="filmTitle">
+<canvas id="filmPreview" width="540" height="960" aria-label="直屏重播"></canvas>
+<div id="filmTools">
+<h2 id="filmTitle">精彩重播</h2>
+<div class="filmRow"><select id="filmPick" aria-label="片段"><option value="recent">最近 8 秒</option><option id="filmMoment" value="highlight">精彩一刻</option></select>
+<label><input type="checkbox" id="filmSlow">半速</label><label><input type="checkbox" id="filmCinema" checked>電影鏡頭</label></div>
+<progress id="filmProgress" value="0" max="1"></progress>
+<small id="filmStatus" role="status">影片只會喺裝置上製作</small>
+<div class="filmRow"><button id="filmPlay">再播</button><button id="filmExport">製作直屏片</button><a id="filmDownload" hidden>儲存影片 ↓</a><button id="filmClose" autofocus>返回</button></div>
+</div></dialog>
 <dialog class="panel" id="reviewPanel" aria-labelledby="reviewTitle">
 <h2 id="reviewTitle"></h2>
 <div id="reviewChart"><canvas id="reviewMap" width="600" height="296" aria-label="俯視重播，目標方向朝上"></canvas>
@@ -508,6 +574,14 @@ $GODOT_HEAD_INCLUDE
 <p id="shadowHelp"></p></dialog>
 <dialog class="panel" id="lostPropertyBook" aria-labelledby="lostPropertyTitle">
 <div class="cast-header"><h2 id="lostPropertyTitle">失物簿</h2><button class="secondary" id="closeLostProperty">返回</button></div>
+<section id="dispatch" aria-label="每週委託">
+<svg viewBox="0 0 72 78" aria-hidden="true"><path d="M8 16 26 2h20l18 14v58H8Z" fill="#ffd16c" stroke="#fff3cf" stroke-width="3"/><circle cx="36" cy="12" r="5" fill="#12364c"/><path d="M21 45h30m-15 12V27m-11 9 11-10 11 10" fill="none" stroke="#16394b" stroke-width="5"/><path d="M18 65h36" stroke="#16394b" stroke-width="5" stroke-dasharray="3 2 1 2"/></svg>
+<div class="route">每週委託　/　逢週一換單</div>
+<h3 id="jobName"></h3><small id="jobRoute"></small><small id="jobRecord"></small>
+<div id="stamps" aria-label="行李貼紙"><span>電車票</span><span>銅鎖匙</span><span>明信片</span></div>
+<button id="startJob">接單出發 ↗</button>
+<small>完成攞貼紙，零跌另計。保留原本續玩位置。</small>
+</section>
 <p>正式攀登時行近失物即可尋回。</p>
 <ul id="lostPropertyItems"></ul>
 </dialog>
@@ -539,10 +613,11 @@ async function restartGraphics(lite,temporary=temporarySaves) {
   if(address.href===location.href) location.reload();
   else location.assign(address.href);
 }
+let renderScale=1;
 function sizeGameCanvas() {
   const w=canvas.clientWidth, h=canvas.clientHeight;
   if(!w || !h) return;
-  const scale=Math.min(devicePixelRatio, lightweight?1:1.5, Math.sqrt((lightweight?550000:1100000)/(w*h)));
+  const scale=renderScale*Math.min(devicePixelRatio, lightweight?1:1.5, Math.sqrt((lightweight?550000:1100000)/(w*h)));
   const width=Math.max(1,Math.floor(w*scale)), height=Math.max(1,Math.floor(h*scale));
   if(canvas.width!==width) canvas.width=width;
   if(canvas.height!==height) canvas.height=height;
@@ -663,7 +738,11 @@ for (const choice of practiceChoices) choice.onclick=()=>{
   el('practicePanel').close();
   send('practice',Number(choice.dataset.stop),shadowChoice());
 };
-const openLostProperty=()=>el('lostPropertyBook').showModal();
+const openLostProperty=()=>{
+  if(mode==='intro') send('weekly_preview');
+  el('lostPropertyBook').showModal();
+};
+el('startJob').onclick=()=>{el('lostPropertyBook').close();send('weekly')};
 el('openLostProperty').onclick=openLostProperty;
 el('pauseLostProperty').onclick=openLostProperty;
 el('closeLostProperty').onclick=()=>el('lostPropertyBook').close();
@@ -779,6 +858,27 @@ el('closeReview').onclick=()=>{
 };
 el('reviewPanel').onclose=()=>cancelAnimationFrame(reviewFrame);
 window.OnlyJumpUI = {
+  filmReady(ready,moment){window.OnlyJumpReel?.ready(ready,moment)},
+  filmFrame(time,duration,title){window.OnlyJumpReel?.draw(time,duration,title)},
+  renderQuality(preference,level){
+    if(!touchGraphics || lightweight)return;
+    el('qualityRow').hidden=false;
+    el('quality').value=preference;
+    renderScale=[1,.85,.7][level];
+    setText('qualityStatus','渲染 '+Math.round(renderScale*100)+'%');
+    sizeGameCanvas();
+  },
+  delivery(name,from,to,record,stamps,stamp) {
+    setText('jobName',name);
+    setText('jobRoute',from+' → '+to);
+    setText('jobRecord',record);
+    [...el('stamps').children].forEach((tag,i)=>{
+      const earned=Boolean(stamps & (1<<i));
+      tag.toggleAttribute('data-earned',earned);
+      tag.setAttribute('aria-label',tag.textContent+(earned?'已取得':'未取得'));
+      tag.toggleAttribute('data-current',i===stamp);
+    });
+  },
   practiceMiss(text) {
     lastMiss=text?JSON.parse(text):null;
     setHidden('reviewJump',!lastMiss);
@@ -842,7 +942,7 @@ window.OnlyJumpUI = {
     el('openLostProperty').disabled=false;
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true) {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false) {
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -862,7 +962,10 @@ window.OnlyJumpUI = {
       if(next!=='paused') el('controlGuide').open=false;
     }
     hasFoothold=Boolean(resumeName) && !practiceName;
-    if(intro || next==='paused') updateLostProperty(collection);
+    if(intro || next==='paused'){
+      updateLostProperty(collection);
+      setHidden('startJob',!intro);
+    }
     if(intro){
       setHidden('practiceMenu',!practiceUnlocks);
       coaching=best<2 && !practiceUnlocks;
@@ -898,7 +1001,7 @@ window.OnlyJumpUI = {
       setText('coach',(ledge+1)+'/3 · '+lesson);
       el('coach').setAttribute('aria-label',lesson+'，撳一下略過教學');
     }
-    setText('sectionName',interrupted?'已暫停':(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
+    setText('sectionName',interrupted?'已暫停':delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
@@ -949,12 +1052,12 @@ window.OnlyJumpUI = {
     setText('notice',message);
     setHidden('notice',!message || catching);
     if(won || next==='paused'){
-      setText('panelTitle',won?(practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
+      setText('panelTitle',won?(delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
       setText('report',(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
-      setText('continue',won?(practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
-      setText('reset',practiceName?'重練今段':'重新開始');
+      setText('continue',won?(delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
+      setText('reset',delivery?'重新送件':practiceName?'重練今段':'重新開始');
       setHidden('reset',won);
     }
     if (changed) {
@@ -968,6 +1071,7 @@ window.OnlyJumpUI = {
 };
 const artChoices=Array.from(el('artStyles').querySelectorAll('input'));
 el('artStyles').hidden=lightweight;
+el('quality').onchange=e=>send('quality',e.target.value);
 el('artStyles').onchange=e=>send('art_style',e.target.value);
 el('routeRing').onchange=e=>send('route_ring',e.target.checked);
 el('landingGuide').onchange=e=>send('landing_guide',e.target.checked);
@@ -1081,6 +1185,7 @@ function showSaveStatus(state) {
 }
 </script>
 <script src="./controls.js" defer></script>
+<script src="./replay.js" defer></script>
 <script src="./save.js" defer></script>
 <script src="$GODOT_URL" defer></script>
 <script>
