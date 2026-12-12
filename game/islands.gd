@@ -104,6 +104,9 @@ func _ready() -> void:
 				body.rotation.y=deg_to_rad(-30)
 				laundry.folding_ladder(body)
 			24: laundry.parasol(body)
+		# Group only immobile trim, never the keyboard, turntable or carriers.
+		if index in [1,7,11,13,15,16,19,20,21,22,23,24]:
+			batch_static_trim(body)
 	branches.build(self,ROUTE)
 	pickups.build(self,branches.bodies)
 	lost_property.build(self,branches.bodies)
@@ -209,7 +212,7 @@ func rooftop(b: StaticBody3D) -> void:
 	batch_static_trim(b)
 
 func finish_counter(b: StaticBody3D) -> void:
-	deck(b,Vector3(3.55,.27,2.45),"a46f49")
+	surface_scan(deck(b,Vector3(3.55,.27,2.45),"b07446"),preload("res://assets/surfaces/walnut.webp"),2.35,.61,.56)
 	box(b,Vector3(0,-.84,0),Vector3(3.27,1.49,2.18),"2f6264")
 	box(b,Vector3(0,-.81,1.103),Vector3(2.60,.72,.08),"e0c99e")
 	label(b,Vector3(0,-.81,1.151),"LOST & FOUND",.30,"30595a")
@@ -231,9 +234,11 @@ func streetscape(scene: PackedScene, instances: Array[Transform3D]) -> void:
 		if scene in CITY:
 			for placement in instances:
 				var address := Vector2i(roundi(placement.origin.x/7.),roundi(placement.origin.z/7.))
+				var roof := placement.origin + Vector3.UP*placement.basis.y.length()*part.mesh.get_aabb().end.y
 				if address in [Vector2i(2,-3),Vector2i(-1,-3),Vector2i(-3,2)]:
-					var roof := placement.origin + Vector3.UP*placement.basis.y.length()*part.mesh.get_aabb().end.y
 					street_life.roof_sign(roof,address.x==2)
+				elif roof.distance_to(Vector3(0,0,-10))<45. and (abs(address.x)>2 or address.y < -5 or address.y>0):
+					street_life.roof_detail(roof,address)
 		var street_material: Material
 		var source := part.mesh.surface_get_material(0) as StandardMaterial3D
 		if source and part.mesh.get_surface_count()==1:
@@ -302,6 +307,7 @@ func city() -> void:
 		var transforms: Array[Transform3D]=[]
 		transforms.assign(blocks[i])
 		streetscape(CITY[i],transforms)
+	street_life.finish_roofs()
 
 func crane() -> void:
 	var p := Vector3(22,-10,-35)
@@ -352,8 +358,15 @@ func skyline() -> void:
 		var z := sin(angle)*radius-12
 		var h := rng.randf_range(8,29)
 		var width := rng.randf_range(3.2,6.3)
+		# Keep the channel open beyond the quay. The bridge is visible through
+		# this gap from both the start and the laundry rooftops.
+		if z < -52. and x > -66. and x < 37.: continue
+		h *= .75 + .32*sin(angle*5.) + .25*sin(angle*3.)
 		towers.append(Transform3D(Basis().scaled(Vector3(width,h,width*.83)),Vector3(x,h/2-11.9,z)))
-		if i%3==0: towers.append(Transform3D(Basis().scaled(Vector3(width*.7,3.1,width*.62)),Vector3(x,h-10.4,z)))
+		if i%3==0:
+			towers.append(Transform3D(Basis().scaled(Vector3(width*.7,3.1,width*.62)),Vector3(x,h-10.4,z)))
+			if i%2==0:
+				towers.append(Transform3D(Basis().scaled(Vector3(.26,4.3,.26)),Vector3(x,h-6.8,z)))
 	var batch := MultiMesh.new()
 	batch.transform_format=MultiMesh.TRANSFORM_3D
 	batch.mesh=BoxMesh.new()

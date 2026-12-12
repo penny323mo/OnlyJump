@@ -1,0 +1,6 @@
+PASS 19px drag inside the lower-left circle only steers, right-side drag orbits
+Rendered colours in menu/game 162 160
+Rendered colours in menu/game 125 128
+PASS context loss -> lightweight reload -> visible jump; portrait / lightweight / rotated buffers [ 589, 1090 ] [ 393, 727 ] [ 727, 393 ]
+Rendered colours in menu/game 165 161
+PASS locked save never blocks play and old data survives reopening

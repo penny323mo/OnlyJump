@@ -1,0 +1,209 @@
+extends "res://tests/route.gd"
+
+var slot: String
+var batch: String
+
+func reopen() -> void:
+	if is_instance_valid(game): game.free()
+	game=Game.new()
+	game.record_path=slot
+	root.add_child(game)
+
+func required(ok: bool, message: String) -> bool:
+	if not ok:
+		printerr("FAIL ",message)
+		quit(1)
+	return ok
+
+func bookmark() -> Dictionary:
+	return {"version":1,"ledge":6,"foot":Land.ROUTE[6],"aim":Vector2.UP,"yaw":0.,"pitch":.4,"reach":6.8,
+		"alternate":false,"elapsed":30.,"falls":1,"jumps":8,"checkpoint":6,"picked":PackedStringArray(),
+		"ability":"","seconds":0.,"charges":0}
+
+func historical() -> ConfigFile:
+	var fixture:=ConfigFile.new()
+	fixture.set_value("run","best_height",13.7)
+	fixture.set_value("run","fastest_ascent",{"splits":{6:3000,12:4200,24:6000},"jumps":25,"falls":3})
+	fixture.set_value("run","practice_unlocks",(1<<6)|(1<<12)|(1<<18))
+	fixture.set_value("run","segment_ghost",{"version":1,"ascent_cs":6500,"samples":PackedVector4Array([Vector4(0,4,0,0),Vector4(1,5,0,1)])})
+	fixture.set_value("run","muted",true)
+	fixture.set_value("practice","times",{6:{"fastest":2100,"clean":2600},12:{"fastest":1900,"clean":0},18:{"fastest":750,"clean":810}})
+	fixture.set_value("controls","character","dino")
+	fixture.set_value("controls","route_ring",true)
+	fixture.set_value("controls","landing_guide",false)
+	fixture.set_value("controls","segment_ghost",false)
+	fixture.set_value("display","art_style","oil")
+	fixture.set_value("resume","foothold",bookmark())
+	fixture.set_value("resume","best_cs",7200)
+	return fixture
+
+func read_save() -> ConfigFile:
+	var data:=ConfigFile.new()
+	data.load(slot)
+	return data
+
+func same_domains(before: ConfigFile, exceptions := []) -> bool:
+	var current:=read_save()
+	for section in before.get_sections():
+		for key in before.get_section_keys(section):
+			if "%s/%s" % [section,key] in exceptions: continue
+			if not required(current.get_value(section,key,null)==before.get_value(section,key),"preserve "+section+"/"+key): return false
+	return true
+
+func legacy() -> bool:
+	for mode in ["best","best_ledge"]:
+		slot=batch.path_join(mode+".cfg")
+		var fixture:=ConfigFile.new()
+		fixture.set_value("run",mode,Land.PREVIOUS_HEIGHTS[7] if mode=="best" else 7)
+		fixture.set_value("controls","character","dino")
+		fixture.set_value("run","muted",true)
+		if not required(fixture.save(slot)==OK,"write historical fixture"): return false
+		for cycle in 3:
+			reopen()
+			if not required(is_equal_approx(game.best,Land.ROUTE[7].y) and game.muted and game.player.costumes.key=="dino","legacy landmark and settings"): return false
+			game.save_record()
+	return true
+
+func cross_domains() -> bool:
+	var before:=historical()
+	if not required(before.save(slot)==OK,"seed pre-collection schema"): return false
+	reopen()
+	if not required(game.art.lost_property.collected==0,"missing collection starts empty"): return false
+	game.save_record()
+	if not same_domains(before): return false
+	game.start_run(0,true)
+	game.player.reset_at(game.art.lost_property.markers[0].global_position+Vector3.UP*.25)
+	await frames(22)
+	if not required(game.art.lost_property.collected==1 and game.resumed_ascent,"collect on resumed route"): return false
+	game.player.reset_at(game.player.position+Vector3.UP)
+	game.interrupt_run()
+	reopen()
+	if not required(game.art.lost_property.collected==1 and not game.resume_point.is_empty(),"permanent bit and safe foothold survive interruption"): return false
+	if not same_domains(before,["resume/foothold"]): return false
+	var saved:=game.resume_point.duplicate(true)
+	for id: int in [6,12,18]:
+		game.start_run(id)
+		game.player.reset_at(game.art.lost_property.markers[1].global_position+Vector3.UP*.25)
+		await frames(18)
+		game.player.reset_at(Vector3.DOWN*10.)
+		await frames(4)
+		game.start_run(id)
+		game.toggle_pause()
+		game.web_command(["segment_ghost",true])
+		game.toggle_pause()
+		game.elapsed=5.
+		game.on_landing(game.practice_goal,0.)
+		reopen()
+		if not required(game.resume_point==saved and game.art.lost_property.collected==1 and
+			game.practice_times.records[id]=={"fastest":500,"clean":500},"practice cannot change the ascent"): return false
+		if not same_domains(before,["resume/foothold","practice/times","controls/segment_ghost"]): return false
+	game.web_command(["mute"])
+	reopen()
+	if not required(not game.muted and game.resume_point==saved and game.art.lost_property.collected==1,"settings preserves save"): return false
+	game.start_run()
+	reopen()
+	return required(game.resume_point.is_empty() and game.art.lost_property.collected==1,"restart clears bookmark only")
+
+func completion() -> bool:
+	for i in 6:
+		reopen()
+		var existing:=game.summit_times.best.duplicate(true)
+		var old_trace:=game.segment_ghost.trace()
+		game.start_run()
+		game.resume_point=bookmark()
+		game.save_record()
+		if i in [0,3]:
+			game.segment_ghost.enter_segment(5.,Land.ROUTE[6],true)
+			game.segment_ghost.exit_segment(6.,Land.ROUTE[9])
+		game.elapsed=[65.,64.,62.,63.,62.,70.][i]
+		game.player.jump_count=30+i
+		game.falls=i
+		game.player.reset_at(Land.ROUTE[24])
+		game.on_landing(24,0.)
+		var expected:=game.summit_times.best.duplicate(true)
+		var trace:=game.segment_ghost.trace()
+		var height:=game.best
+		reopen()
+		if not required(game.summit_times.best==expected and game.resume_point.is_empty() and game.segment_ghost.trace()==trace,
+			"immediate reopen after official finish "+str(i)): return false
+		if i==0 and not required(is_equal_approx(height,20.7) and is_equal_approx(game.best,height),"official height is in completion"): return false
+		if i in [3,4,5] and not required(expected==existing,"slower/tied finish preserves best"): return false
+		if i==3 and not required(trace.ascent_cs==6300 and trace!=old_trace,"slower official can improve eligible ghost"): return false
+		if i in [1,2,4,5] and not required(trace==old_trace,"faster no-trace and other noneligible finishes preserve ghost"): return false
+	var official:=game.summit_times.best.duplicate(true)
+	var saved_ghost:=game.segment_ghost.trace()
+	game.resume_point=bookmark()
+	game.save_record()
+	game.start_run(0,true)
+	game.elapsed=55.
+	game.on_landing(24,0.)
+	reopen()
+	return required(game.resume_point.is_empty() and game.resumed_best_cs==5500 and
+		game.summit_times.best==official and game.segment_ghost.trace()==saved_ghost,"resumed finish is independent")
+
+func invalid_data() -> bool:
+	var fixture:=historical()
+	fixture.set_value("run","best_height","broken")
+	fixture.set_value("run","best_ledge",7)
+	fixture.set_value("run","fastest_ascent",{"splits":{24:1000000001},"jumps":4,"falls":0})
+	fixture.set_value("controls","route_ring","true")
+	fixture.set_value("discovery","lost_property",-1)
+	fixture.set_value("run","segment_ghost",{"version":1,"ascent_cs":8000,"samples":PackedVector4Array([Vector4.ZERO,Vector4(NAN,0,0,1)])})
+	fixture.set_value("practice","times",{6:{"fastest":100,"clean":50},12:{"fastest":"bad"}})
+	var bad:=bookmark()
+	bad.elapsed=INF
+	fixture.set_value("resume","foothold",bad)
+	fixture.save(slot)
+	reopen()
+	if not required(is_equal_approx(game.best,Land.ROUTE[7].y) and not game.show_route_ring and game.muted and
+		game.player.costumes.key=="dino" and game.resume_point.is_empty() and game.segment_ghost.trace().is_empty() and
+		game.summit_times.best.is_empty() and game.art.lost_property.collected==0 and
+		game.practice_times.records=={6:{"fastest":100,"clean":0}} and game.resumed_best_cs==7200,"validate malformed domains independently"): return false
+	var future:=historical()
+	future.set_value("save","version",99)
+	future.save(slot)
+	var raw:=FileAccess.get_file_as_bytes(slot)
+	reopen()
+	game.web_command(["mute"])
+	return required(FileAccess.get_file_as_bytes(slot)==raw,"future snapshot is untouched")
+
+func stable_bits() -> bool:
+	for mask in 8:
+		var fixture:=historical()
+		fixture.set_value("discovery","lost_property",mask|(1<<21))
+		fixture.save(slot)
+		reopen()
+		var cards:=game.art.lost_property.cards()
+		if not required(cards[0][2]==bool(mask&1) and cards[1][2]==bool(mask&2) and cards[2][2]==bool(mask&4),"legacy identities for "+str(mask)): return false
+		game.save_record()
+		if not required(read_save().get_value("discovery","lost_property",0)==(mask|(1<<21)),"retain unknown future bit"): return false
+	return true
+
+func failed_write() -> bool:
+	slot=batch.path_join("missing/save.cfg")
+	reopen()
+	game.muted=true
+	game.save_record()
+	if not required(not FileAccess.file_exists(slot),"missing parent exercises write failure"): return false
+	if not required(DirAccess.make_dir_recursive_absolute(slot.get_base_dir())==OK,"restore the filesystem"): return false
+	game.interrupt_run()
+	return required(read_save().get_value("run","muted",false),"retry pending mutation on interruption")
+
+func run() -> void:
+	var args:=OS.get_cmdline_user_args()
+	if not required(args.size()==2 and args[1].is_absolute_path(),"pass scenario and an absolute isolated folder"): return
+	batch=args[1]
+	if not required(DirAccess.make_dir_recursive_absolute(batch)==OK,"make isolated folder"): return
+	slot=batch.path_join("summit.cfg")
+	var ok:=false
+	match args[0]:
+		"legacy": ok=legacy()
+		"cross": ok=await cross_domains()
+		"completion": ok=completion()
+		"invalid": ok=invalid_data()
+		"identity": ok=stable_bits()
+		"retry": ok=failed_write()
+	if not ok: quit(1); return
+	print("PASS save integrity ",args[0])
+	if is_instance_valid(game): game.free()
+	quit()

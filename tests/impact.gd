@@ -87,8 +87,7 @@ func check_rooftop_ambience() -> bool:
 
 func run() -> void:
 	game=Game.new()
-	var fixture:="user://onlyjump-impact-%s.cfg"%OS.get_process_id()
-	game.record_path=fixture
+	game.record_path=course_test_save
 	root.add_child(game)
 	game.best=100
 	game.muted=false
@@ -130,5 +129,5 @@ func run() -> void:
 	print("PASS buffered landing rebound keeps the double jump and unused hook charges")
 	print("PASS surface sounds, impact strength, planted landing compression and immediate rebound")
 	game.free()
-	DirAccess.remove_absolute(fixture)
+	DirAccess.remove_absolute(course_test_save)
 	quit()

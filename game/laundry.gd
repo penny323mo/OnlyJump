@@ -87,6 +87,14 @@ func clothes_peg(body: StaticBody3D) -> void:
 
 func washer(body: StaticBody3D) -> void:
 	art.deck(body,Vector3(2.72,2.63,2.34),"e4dbbe",.12)
+	# Folded enamel panels and inset side vents are visible on the approach.
+	for side: float in [-1.,1.]:
+		art.trim_box(body,Vector3(side*1.355,-1.35,0),Vector3(.025,2.08,1.86),"b2c6bf")
+		for row in 5:
+			art.trim_box(body,Vector3(side*1.375,-1.76-.095*row,-.32),Vector3(.023,.041,.74),"4e605d")
+	art.trim_box(body,Vector3(0,-1.28,-1.17),Vector3(2.16,2.15,.024),"b2c6bf")
+	for i in 5:
+		art.trim_box(body,Vector3(0,-.53-i*.13,-1.197),Vector3(1.45,.052,.04),"4e605d")
 	var front := 1.19
 	var door := Vector3(0,-1.45,front)
 	art.cone(body,door,.14,.90,.90,"4e605d",48).rotation.x=PI/2
@@ -136,7 +144,7 @@ func parasol(body: StaticBody3D) -> void:
 	for stripe in 2:
 		var cloth := SurfaceTool.new()
 		cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var fabric := art.material("ce6958" if stripe==0 else "f3dcab").duplicate() as StandardMaterial3D
+		var fabric := art.material("f04934" if stripe==0 else "fff0be").duplicate() as StandardMaterial3D
 		fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
 		cloth.set_material(fabric)
 		for sector in range(stripe,8,2):

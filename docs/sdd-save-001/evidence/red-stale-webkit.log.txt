@@ -1,0 +1,64 @@
+Browser webkit 27.2
+AssertionError [ERR_ASSERTION]: stale settings replaced the previous collectible/official snapshot
++ actual - expected
+
+  '[run]\n' +
+    '\n' +
++   'best_height=0.0\n' +
+-   'best_height=20.700000000000003\n' +
+-   'fastest_ascent={\n' +
+-   '"falls": 0,\n' +
+-   '"jumps": 0,\n' +
+-   '"splits": {\n' +
+-   '24: 5320,\n' +
+-   '108: 17\n' +
+-   '}\n' +
+-   '}\n' +
+    'practice_unlocks=0\n' +
++   'muted=true\n' +
+-   'segment_ghost={\n' +
+-   '"ascent_cs": 5320,\n' +
+-   '"samples": PackedVector4Array(-0.27, 4.68, -11.3, 0, -2.12, 7.35, -17.33, 2),\n' +
+-   '"version": 1\n' +
+-   '}\n' +
+-   'muted=false\n' +
+    '\n' +
+-   '[discovery]\n' +
+-   '\n' +
+-   'lost_property=1\n' +
+-   '\n' +
+    '[controls]\n' +
+    '\n' +
+    'character="courier"\n' +
+    'route_ring=false\n' +
+    'landing_guide=true\n' +
+
+    at stale ($REPO/tests/save_web.cjs:84:12)
+    at async main ($REPO/tests/save_web.cjs:105:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '[run]\n' +
+    '\n' +
+    'best_height=0.0\n' +
+    'practice_unlocks=0\n' +
+    'muted=true\n' +
+    '\n' +
+    '[controls]\n' +
+    '\n' +
+    'character="courier"\n' +
+    'route_ring=false\n' +
+    '...',
+  expected: '[run]\n' +
+    '\n' +
+    'best_height=20.700000000000003\n' +
+    'fastest_ascent={\n' +
+    '"falls": 0,\n' +
+    '"jumps": 0,\n' +
+    '"splits": {\n' +
+    '24: 5320,\n' +
+    '108: 17\n' +
+    '}\n' +
+    '...',
+  operator: 'strictEqual',
+  diff: 'simple'
+}

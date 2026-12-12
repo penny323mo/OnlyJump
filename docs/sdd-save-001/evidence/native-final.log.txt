@@ -1,0 +1,212 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+standing jump: apex 1.281 m, tucked foot 0.097 m, max foot gap 0.121 m
+landed 1 絲絨腳凳
+landed 2 木茶几
+landed 3 膽機電視
+landed 4 皮喼
+landed 5 波鞋鞋底
+landed 6 錄音帶
+landed 7 手提音響
+landed 8 黑膠唱盤
+landed 9 電子琴
+landed 10 古董相機
+landed 11 滑板
+landed 12 玩具跑車
+landed 13 碼頭繫纜柱
+landed 14 貨櫃
+landed 15 橫放電纜轆
+landed 16 吊臂鋼樑
+landed 17 三角形郵筒紙盒
+landed 18 失物招領枱
+landed 19 熨衫板
+landed 20 木衣夾
+landed 21 滾筒洗衣機
+landed 22 晾衫架
+landed 23 鋁摺梯
+landed 24 天台太陽傘
+landed 1 絲絨腳凳
+PASS landing guidance and ledge rescues
+PASS mobile parkour: 24 landings, instant jump, sprint, orbit, edge hold, recovery
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS course mesh placement, lift travel and collapsing props
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+Air brake landing prediction error: 0.027 m
+PASS nine forgiving walk jumps and a continuous ordinary climb to the camera
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 7 手提音響
+landed 8 黑膠唱盤
+landed 9 電子琴
+PASS course cues, persistent practice unlocks, safe retries and optional personal ghost
+PASS independent fastest and clean practice records survive reopening
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS lost property placements, practice isolation and persistent collection
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 15 橫放電纜轆
+landed 16 吊臂鋼樑
+landed 115 吊貨棧板
+landed 14 貨櫃
+PASS footsteps and hand contacts, cargo net recovery and independent ascent resume
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS planted soles, connected ankles, one-foot edges, takeoff and moving strides
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS rooftop ambience follows height, mute, pause and interruption
+PASS buffered landing rebound keeps the double jump and unused hook charges
+PASS surface sounds, impact strength, planted landing compression and immediate rebound
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+spring drops from 0.35/3/5 m: depths [0.17550000548363, 0.27000001072884, 0.27000001072884] m, lift [9.0848274230957, 9.53866672515869, 9.53866672515869] m/s
+landed 100 迷你彈床
+landed 100 迷你彈床
+landed 100 迷你彈床
+landed 101 鬆脫抽屜
+landed 6 錄音帶
+landed 101 鬆脫抽屜
+landed 2 木茶几
+landed 3 膽機電視
+landed 101 鬆脫抽屜
+landed 107 天台大風扇
+landed 107 天台大風扇
+landed 10 古董相機
+landed 102 斜晾衫桿
+landed 21 滾筒洗衣機
+landed 103 走索吊籃
+landed 22 晾衫架
+landed 106 斜頭彈簧
+landed 104 裂紋木板
+landed 21 滾筒洗衣機
+landed 104 裂紋木板
+landed 104 裂紋木板
+landed 24 天台太陽傘
+moving takeoff 107 to 10 error 0.074 m
+moving takeoff 103 to 22 error 0.081 m
+moving takeoff 103 to 20 error 0.101 m
+PASS branches, rotating fan, timed pickups, double-jump stunts, lower recovery and five characters
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 8 黑膠唱盤
+PASS turntable walk-on, rotating ride, wooden surround, tangent jumps and landing marks
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS playable keyboard, white and chromatic runs, pitch, real key travel, mute and restart
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 104 裂紋木板
+cassette landing errors in metres, during glide / after expiry: 0.09821977466345 / 0.09821829199791
+PASS glide landing guide, midair expiry, steering, settings and unstable footing
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS landing arrows on real box and mesh rims, lower rungs, moving decks and folding steps
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ironing board jump: basket displacement 1.74 m, landing error 0.164 m
+lift at 2.0 s: first forecast at frame 1, 29 marked frames, landing error 0.055 m
+lift at 6.6 s: first forecast at frame 1, 29 marked frames, landing error 0.046 m
+lift at 7.8 s: first forecast at frame 1, 29 marked frames, landing error 0.028 m
+PASS laundry lift boarding step, dock alignment, timed crossing and lower catch
+PASS landing guide tracks both lift trips, open step, cycle wrap and a departing miss
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS tape measure trigger, momentum shortcut, safe rewind, retry and lower catch
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+track catch (2.752591, 7.810303, -25.39602) coast (3.057739, 7.614764, -25.86823) predicted (-2.054909, 9.248, -23.813) board (-2.083524, 9.220943, -23.79771)
+PASS toy track banks, coasting, braking, manual ramp jump, forecast and selective recovery
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 17 三角形郵筒紙盒
+landed 18 失物招領枱
+PASS pendulum boarding, full swing, girder exit, lower catch and clock housing
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS spirit level loading, running shortcut, late tilt and lower turntable catch
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS reverse-stick girder recovery, single chance, deliberate drops and out-of-reach misses
+PASS standing and moving ledge grabs, failed rolls and collapsing support
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+girder traverse 1.13 m; maximum palm error 0.0 m
+PASS hand-over-hand girder traverse, rim end, reversal, pull-up and drop to the sheet
+PASS clear climb space and independent handholds on the travelling basket
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 103 走索吊籃
+landed 101 鬆脫抽屜
+landed 24 天台太陽傘
+PASS summit times, independent branch splits, ties, pause and relaunch
+PASS standing height, moving basket, old saves and relaunch
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS mobile interruption holds airborne and moving-platform state until deliberate input
+PASS repeated interruption freezes standing and hanging states
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS camera orbit keeps head, body and feet visible in 4920 views
+PASS continuous orbit keeps manual heading and a clear view on nine objects
+PASS pinch zoom changes camera distance, respects obstacles and preserves heading
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+landed 101 鬆脫抽屜
+landed 101 鬆脫抽屜
+landed 101 鬆脫抽屜
+landed 101 鬆脫抽屜
+PASS awning grapple, one charge, physical landing, blocked shots and pause
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity legacy
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity cross
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity completion
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity invalid
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity identity
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity retry
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: ConfigFile parse error at <string>:1: Expected value, got ''(''.
+   at: _parse (core/io/config_file.cpp:293)
+   GDScript backtrace (most recent call first):
+       [0] inspect (res://game/save_file.gd:10)
+       [1] load_data (res://game/save_file.gd:41)
+       [2] load_snapshot (res://game/native_save.gd:40)
+       [3] _ready (res://game/ascent.gd:166)
+       [4] reopen (res://tests/save_integrity.gd:25)
+       [5] recovery (res://tests/save_integrity.gd:225)
+       [6] run (res://tests/save_integrity.gd:303)
+ERROR: ConfigFile parse error at <string>:1: Expected value, got ''(''.
+   at: _parse (core/io/config_file.cpp:293)
+   GDScript backtrace (most recent call first):
+       [0] inspect (res://game/save_file.gd:10)
+       [1] replace_snapshot (res://game/native_save.gd:89)
+       [2] retry (res://game/native_save.gd:63)
+       [3] offer (res://game/native_save.gd:53)
+       [4] save_record (res://game/ascent.gd:233)
+       [5] web_command (res://game/ascent.gd:262)
+       [6] recovery (res://tests/save_integrity.gd:228)
+       [7] run (res://tests/save_integrity.gd:303)
+PASS save integrity recovery
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity conflict
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity policy
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS save integrity fault

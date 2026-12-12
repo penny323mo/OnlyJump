@@ -4,6 +4,7 @@ const START := 6
 const FINISH := 9
 const SAMPLE_INTERVAL := 1.0/12.0
 const MAX_SECONDS := 90.
+const SaveFormat = preload("res://game/save_file.gd")
 const MAX_SAMPLES := 1082
 const VERSION := 1
 
@@ -33,10 +34,10 @@ func _ready() -> void:
 	hide()
 
 func load_trace(value: Variant) -> void:
-	if not value is Dictionary or value.get("version")!=VERSION: return
+	if not value is Dictionary or not SaveFormat.integer_between(value.get("version"),VERSION,VERSION): return
 	var points: Variant = value.get("samples")
 	var clock: Variant = value.get("ascent_cs")
-	if not clock is int or clock<=0 or not points is PackedVector4Array: return
+	if not SaveFormat.integer_between(clock,1,SaveFormat.MAX_TIME_CS) or not points is PackedVector4Array: return
 	if points.size()<2 or points.size()>MAX_SAMPLES or points[0].w!=0.: return
 	var previous := -1.
 	for p: Vector4 in points:
@@ -85,7 +86,7 @@ func street_fall() -> void:
 
 func finish_ascent(clock: float) -> void:
 	var ascent_cs := roundi(clock*100.)
-	if complete and (best_ascent_cs==0 or ascent_cs<best_ascent_cs):
+	if complete and ascent_cs>0 and float(ascent_cs)*.01>=samples[-1].w-.01 and (best_ascent_cs==0 or ascent_cs<best_ascent_cs):
 		reference=samples.duplicate()
 		best_ascent_cs=ascent_cs
 	hide()

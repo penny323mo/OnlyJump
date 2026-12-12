@@ -26,7 +26,7 @@ void fragment() {
 	             dominant.x > dominant.z ? vec2(piece.z,-piece.y*sign(n.x)) : vec2(piece.x,piece.y*sign(n.z));
 	vec3 fibre = texture(scan,plane/metres_per_tile).rgb;
 	vec2 slope = (fibre.gb*2.-1.)*relief;
-	float shade = mix(.62,1.34,fibre.r);
+	float shade = mix(.51,1.42,fibre.r);
 	if (buttoned && n.y > .7) {
 		vec2 pin = clamp(round(piece.xz/vec2(.74,.98)-vec2(0.,.5)),vec2(-1.,-1.),vec2(1.,0.));
 		vec2 offset = piece.xz-(pin+vec2(0.,.5))*vec2(.74,.98);
@@ -45,7 +45,14 @@ void fragment() {
 		float pixel = max(fwidth(edge),.002);
 		float wide = 1.-smoothstep(.022-pixel,.022+pixel,abs(edge-.91));
 		float thin = 1.-smoothstep(.009-pixel,.009+pixel,abs(edge-.85));
-		colour = mix(colour,vec3(.69,.66,.45),(.52*wide+.42*thin)*smoothstep(.45,.9,n.y));
+		colour = mix(colour,vec3(.99,.79,.43),(.91*wide+.65*thin)*smoothstep(.45,.9,n.y));
+	}
+	// Slight wear on rounded mouldings, velvet sheen along the seat edge.
+	float bevel = 1.-smoothstep(.70,.998,max(dominant.x,max(dominant.y,dominant.z)));
+	colour = mix(colour,vec3(.93,.76,.52),.13*bevel*fibre.r);
+	if (buttoned) {
+		float grazing = 1.-clamp(dot(NORMAL,VIEW),0.,1.);
+		colour += vec3(.055,.17,.16)*grazing*grazing;
 	}
 	ALBEDO = colour*shade;
 	ROUGHNESS = clamp(matte+.12*(.5-fibre.r),.5,1.);

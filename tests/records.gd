@@ -1,11 +1,10 @@
 extends "res://tests/branches.gd"
 
-var fixture := "user://onlyjump-record-test-%s-%s.cfg" % [OS.get_process_id(),Time.get_ticks_usec()]
 
 func reopen() -> void:
 	if is_instance_valid(game): game.free()
 	game=Game.new()
-	game.record_path=fixture
+	game.record_path=course_test_save
 	root.add_child(game)
 
 func check_split_times() -> bool:
@@ -37,14 +36,14 @@ func run() -> void:
 	legacy.set_value("controls","character","dino")
 	legacy.set_value("controls","follow_camera",true)
 	legacy.set_value("run","muted",true)
-	legacy.save(fixture)
+	legacy.save(course_test_save)
 	reopen()
 	if not check(is_equal_approx(game.best,Land.ROUTE[4].y),"old course height keeps the equivalent landmark"):return
 	if not check(game.summit_times.best.is_empty(),"a height-only save has no finish time"):return
 	if not check(not game.oil_paint.visible,"legacy saves open in the normal style"):return
 	legacy.set_value("run","fastest_ascent",{"splits":{24:"bad"},"jumps":24,"falls":1})
 	legacy.set_value("run","best_ledge",7)
-	legacy.save(fixture)
+	legacy.save(course_test_save)
 	reopen()
 	if not check(is_equal_approx(game.best,Land.ROUTE[7].y),"landmark save takes precedence over old course height"):return
 	if not check(game.summit_times.best.is_empty(),"malformed finish data leaves the height and settings usable"):return
@@ -105,5 +104,5 @@ func run() -> void:
 	print("PASS summit times, independent branch splits, ties, pause and relaunch")
 	print("PASS standing height, moving basket, old saves and relaunch")
 	game.free()
-	DirAccess.remove_absolute(fixture)
+	DirAccess.remove_absolute(course_test_save)
 	quit()

@@ -1,0 +1,43 @@
+✔ floating pad starts neutral under the thumb, reverses, and returns home on release (4.053041ms)
+✔ one right thumb can repeat a running jump only after returning to sprint (0.640042ms)
+✔ a quick upward return that passes through sprint rearms even on pointer-only screens (0.470417ms)
+✔ a return beside sprint, a moving button, and a cancelled finger cannot repeat a jump (0.71625ms)
+✔ left thumb crossing the centre keeps steering while a separate right thumb looks (0.394708ms)
+✔ a touch in the lower-left circle can only steer even if hit testing returns the look layer (0.329334ms)
+✔ direct jump, sprint-only hold and cancelled swipe are distinct (0.304ms)
+✔ pinch works on either side or across the screen, with one scale per touch sample (1.006334ms)
+✔ a staggered pinch across the centre tolerates slight drift of the first fingertip (0.509792ms)
+✔ a slow one-finger drag retains its full distance and subsequent fine adjustments (0.359167ms)
+✔ two extra fingers on the left zoom without stealing a moving stick or sprint swipe (0.633167ms)
+✔ a thumb resting on the visible stick can start steering during a pinch, in either touchdown order (0.738583ms)
+✔ the home stick and two left-side pinch fingers keep their roles in all six touchdown orders (2.103834ms)
+✔ a floating stick which has already steered keeps its thumb after returning to neutral (0.339791ms)
+✔ reset clears a pinch and fresh fingers can orbit and pinch again (0.325834ms)
+✔ a new joystick finger can steer while the other thumb is already orbiting (0.288125ms)
+✔ the turning thumb can keep orbiting after a pinch while the other thumb steers (0.633417ms)
+✔ repeated pinches retain only the original turning finger on a normal lift (1.071291ms)
+✔ a pointer-only orbit resumes from its new position and ignores a cancelled pinch (0.880417ms)
+✔ pointer-only touchscreens sample both fingers together and retire cancelled pinches (0.295667ms)
+✔ a fast slide can finish over the jump button without a final move event (0.250583ms)
+✔ a two-thumb swipe samples the new stick direction before the jump in either contact order (0.506958ms)
+✔ lifting both thumbs keeps the held direction for a last-segment jump, then releases both controls (0.522917ms)
+✔ releasing a direct jump and a crossing sprint finger together cannot queue a second jump (0.538458ms)
+✔ a wide jump button accepts its outer edge and ignores the empty corner (0.292042ms)
+✔ separate sprint, jump and camera fingers keep their own roles (0.604083ms)
+✔ missing contacts, interruption and reset release controls exactly once (0.270583ms)
+✔ resizing a foldable viewport releases held sprint and movement until a fresh contact (0.272541ms)
+✔ browser toolbar resizes preserve moving and sprinting fingers until the swipe or release (0.262667ms)
+✔ a jump button moving under a held sprint finger does not count as a swipe (0.261417ms)
+✔ changing only the split-window height still releases contacts (0.246167ms)
+✔ the first press on the unfolded display survives a delayed resize event (0.371458ms)
+✔ a release from the outer display cannot jump on the relocated button (0.303458ms)
+✔ the first retouch claims the stick when its release was lost but sprint is still held (0.319209ms)
+✔ a reused touch identifier releases its old role before a new press (0.248916ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.023333

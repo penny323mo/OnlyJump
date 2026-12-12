@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2e5cc">
+<meta name="theme-color" content="#112b42">
 <meta name="description" content="OnlyJump 失物天台。由絲絨腳凳一路跳上黑膠唱盤同玩具車，登上城市最高嘅天台。">
 <meta name="apple-mobile-web-app-title" content="OnlyJump">
 <title>OnlyJump — 失物天台</title>
@@ -206,23 +206,218 @@ body[data-mode=interrupted] .pause-icon{display:none}
   body[data-mode=interrupted] .alt-card>:not(.route):not(.destination){display:none}
   body[data-mode=interrupted] #notice{grid-column:2;margin-top:0}
 }
+#saveStatus{position:fixed;z-index:3;bottom:max(8px,var(--safe-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:50vw;padding:4px 9px;border-radius:4px;background:#f6e9d2;color:#243730;font-size:12px;pointer-events:none}
 #graphicsRecovery::backdrop{background:#243532e8}
 #graphicsRecovery .primary{justify-content:center;min-height:44px}
+/* Harbour poster. The layout rules above also define the touch hit areas. */
+:root{--ink:#122c40;--paper:#fff6e4;--orange:#df572d;--gold:#ffbf45;--sea:#8bf5dc;--glass:#102b40e8;--rim:1px solid #d6f7ff4d}
+body{background:linear-gradient(155deg,#4188ad,#ffd498 55%,#b56041)}
+.wash{background:linear-gradient(90deg,#071c32f5 0%,#102944e6 19%,#19344ba8 34%,#162e492b 52%,transparent 69%),linear-gradient(0deg,#071e3857,transparent 35%)}
+header .brand,#intro,#legend{color:var(--paper)}
+header .brand{letter-spacing:.025em;text-shadow:0 2px 8px #0e29365c}
+.mark{color:var(--gold)}
+.pill,body:is([data-mode=playing],[data-mode=interrupted]) .brand,.route-sign,#intro .secondary{
+  background:var(--glass);color:var(--paper);border:var(--rim);box-shadow:inset 0 1px #ffffff15,0 3px 9px #061c3324
+}
+.pill:hover,#intro .secondary:hover{background:#21485b}
+.pill:active,#intro .secondary:active{color:var(--gold)}
+#intro button:focus-visible,.actions button:focus-visible{outline-color:var(--sea)}
+.intro-content{width:min(43vw,550px)}
+#intro .route{color:var(--sea);font-weight:800;letter-spacing:.25em}
+#intro .route:before,.alt-card .route:before{
+  height:10px;width:24px;background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 8px);transform:skewX(-25deg)
+}
+#intro h1{font-size:clamp(90px,min(13.5vw,19dvh),194px);line-height:.79;letter-spacing:-.035em;
+  text-shadow:0 .038em #11273f,0 .053em #11273f,0 .105em .22em #09223459}
+#intro h1 span+span{color:var(--gold)}
+#intro h1 b{color:#ff7540}
+#introGuide{color:#f2f5f2;line-height:1.65;max-width:24em;font-weight:550;text-shadow:0 1px 4px #071427a6}
+#intro #error{color:#ffe8bc;font-weight:650}
+#intro .launch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#start{background:#184257d9;border-color:#fff3bd85;box-shadow:inset 0 1px 1px #fffeeba3,0 5px 14px #041b3359}
+#start::before{background:linear-gradient(160deg,#ffe999 -10%,#ffc34a 47%,#ff9e30 88%);box-shadow:inset -3px 0 8px #fffaadbf}
+#start-label{color:#122336;font-weight:850;text-shadow:none}
+#start:not([data-state=ready]) #start-label{background:#122b40e8;padding:4px 8px;border-radius:14px;margin-left:-8px;color:#fffcf1}
+#start .arrow{background:#122d43;color:#fff4cf}
+#start .arrow::after{background:var(--gold)}
+#start:focus-visible{outline-offset:4px}
+#intro #pickCast{margin:0;padding:5px 13px 5px 6px;gap:6px}
+#pickCast::before{content:"";width:31px;height:31px;border:1px solid #ffdb84;border-radius:50%;
+  background:#eeb462 url('./characters.webp') var(--pos,0%) 0 / 500% 100%}
+#intro .intro-actions{margin-top:13px}
+#intro .intro-actions button{background:#0d253c99;min-height:37px;border-color:#d9eeff52}
+#resumeAscent{text-align:left;min-width:0;color:#122336;line-height:1.15}
+#resumeAscent small{display:block;font:700 11px/1.4 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#intro #start:has(#resumeAscent:not([hidden])){gap:3px;padding-left:13px}
+#intro #start:has(#resumeAscent:not([hidden])) .arrow{flex:0 0 27px;height:27px}
+#abandon{color:var(--ink);max-height:90dvh}
+#reviewJump{background:var(--sea);color:var(--ink);border:0;border-radius:8px;display:block;margin-top:5px;padding:7px 12px;font-size:12px;font-weight:800;pointer-events:auto}
+#reviewPanel{width:min(405px,94vw);max-height:92dvh;padding:17px 21px;color:var(--ink);overflow:auto}
+#reviewPanel h2{font-size:22px;margin:0 0 9px}
+#reviewPanel p{margin:5px 0 9px;font-size:13px;line-height:1.45}
+#reviewPanel small{font-size:11px}
+#reviewMap{display:block;width:100%;border-radius:10px;background:#112d44}
+@media(orientation:landscape) and (max-height:450px){
+  #reviewPanel{width:min(620px,94vw);padding:11px 14px}
+  #reviewChart{float:left;width:48%;margin-right:12px}
+  #reviewPanel .primary{width:48%;padding:9px 12px;min-width:0}
+}
+#abandon::backdrop,#reviewPanel::backdrop{background:#061931af}
+#coach{background:transparent;padding:4px 0;margin:-4px 0;border:0;color:var(--sea);font:750 12px/1.3 system-ui;pointer-events:auto}
+#coach::after{content:" ×";color:var(--paper);margin-left:4px}
+#intro .intro-actions button:hover{border-color:var(--sea)}
+#openLostProperty::before{content:"";width:11px;height:12px;border:1.5px solid currentColor;border-radius:2px;box-shadow:inset 3px 0 0 #ffca67}
+.route-sign{margin-left:auto;border-radius:10px}
+.flag-icon{border-color:var(--gold)}.flag-icon:after{background:var(--gold)}
+.route-sign small{color:var(--sea);margin-top:3px}
+kbd{background:#112d43bf;border-color:#bbd4e285;box-shadow:0 2px #d2e3e866}
+.controls{font-size:13px;text-shadow:0 1px 3px #0c213d}
+body:is([data-mode=playing],[data-mode=interrupted]) .brand{border-radius:9px;text-shadow:none}
+.alt-card{border:var(--rim);border-radius:14px;color:var(--paper);background:linear-gradient(135deg,#0b253df2,#183852de);
+  box-shadow:0 4px 16px #061c3326,inset 0 1px #ffffff1f}
+.alt-card .route{color:var(--sea);font-size:12px}.alt-card .route:before{width:15px;height:8px}
+.number{color:#fff7e5}.number small,.to-summit{color:#bdd7e4}.to-summit b{color:var(--gold)}
+.route-progress{height:4px;border-radius:5px;background:#ecf6fa33;overflow:hidden}
+.route-progress i{background:linear-gradient(90deg,#ffa338,#ffd471)}
+#checkpoint,#split{color:var(--sea)}#branch{border-radius:7px;background:var(--gold);color:#162c3f}
+#hud[data-branch] #branch{background:var(--sea)}
+#notice,#saveStatus{background:var(--glass);color:#fff5dc;border:var(--rim);border-radius:9px}
+#pickupHint{border-radius:8px;background:#0b3541f2;color:#effff5;border-color:#83f8d9;box-shadow:0 2px 6px #0b263647}
+#power{background:#98efd9;color:#133849;border-radius:6px}
+#saveStatus{max-width:min(50vw,320px);text-align:center;line-height:1.45}
+#saveStatus:is([data-save-state=error],[data-save-state=conflict],[data-save-state=corrupt]){border-color:var(--gold);color:#ffdc97}
+body[data-mode=intro]:has(#error:not([hidden])) #saveStatus:is([data-save-state=temporary],[data-save-state=unavailable],[data-save-state=unsupported]){visibility:hidden}
+#saveStatus[data-save-state=saved]{color:#bafae8}
+/* Directional marks and icons do not participate in finger hit testing. */
+#pad,#pad[data-active],#jump,#sprint{background:linear-gradient(145deg,#13465a9e,#081c33ca);border:1.5px solid #e5fbffe0;
+  box-shadow:inset 0 1px 6px #f4fcff33,inset 0 -4px 12px #03142b30,0 3px 12px #07172936}
+#pad,#pad[data-active]{background:#06203975;border-color:#d4f4ffc2}
+#pad i{background:linear-gradient(140deg,#fff7d9,#c3ede7);border:2px solid #f7fcf2;box-shadow:0 3px 8px #031b364a}
+#pad:before,#pad:after,#sprint:before,#jump:before{content:"";position:absolute;pointer-events:none}
+#pad:before,#pad:after{inset:6%;background:#e5ffffc9;clip-path:polygon(42% 7%,50% 0,58% 7%,50% 4%,42% 7%,42% 93%,50% 96%,58% 93%,50% 100%,42% 93%)}
+#pad:after{transform:rotate(90deg)}
+#sprint,#jump{color:#fffbe9;letter-spacing:.04em;font-weight:800;text-shadow:0 1px 4px #0b233b82}
+#sprint{border-radius:24px;background:linear-gradient(160deg,#0d5366bc,#0c2742da);padding-top:calc(var(--action-height)*.16)}
+#jump{padding-top:calc(var(--action-height)*.22);border-color:#ffde8e;background:linear-gradient(145deg,#935031a8,#342235db);
+  box-shadow:inset 0 0 0 4px #ffcb5536,inset 0 -8px 20px #e57b3038,0 3px 12px #07172944}
+#sprint:before,#jump:before{width:25%;height:22%;top:19%;left:37.5%;background:var(--sea);
+  clip-path:polygon(0 42%,50% 0,100% 42%,100% 61%,50% 24%,0 61%,0 80%,50% 42%,100% 80%,100% 100%,50% 65%,0 100%)}
+#jump:before{top:22%;height:23%;background:var(--gold);clip-path:polygon(0 46%,50% 0,100% 46%,85% 60%,60% 37%,60% 100%,40% 100%,40% 37%,15% 60%)}
+#sprint[aria-pressed=true],#jump:active,#jump[data-pressed]{background:#ffc751;color:#102537;text-shadow:none;border-color:#fff8cd}
+#sprint[aria-pressed=true]:before,#jump:active:before,#jump[data-pressed]:before{background:currentColor}
+#jump[data-grip]{background:#12625c;border-color:var(--sea)}
+#jump[data-grip]:before{background:var(--sea)}
+/* The pause and collection sheets use the same paper and ink as the wordmark. */
+#overlay,#cast::backdrop,#practicePanel::backdrop,#lostPropertyBook::backdrop{background:#06193185}
+.panel,#cast{border:1px solid #fff8e6;border-radius:20px;box-shadow:0 18px 62px #05182b5c,inset 0 3px #fff}
+.panel .primary{background:var(--ink);color:#ffdc83;border-radius:12px;font-weight:800}
+.panel .primary:hover{background:#204961}
+.panel .secondary,#cast .secondary{background:#fffaf0;border-color:#16304c40}
+.panel .route,.cast-header h2{color:#126357}
+.panel .credits{display:inline-block;color:#37636c;font-size:12px;padding:5px 0;text-underline-offset:3px}
+#report{text-wrap:balance;font-variant-numeric:tabular-nums}
+body[data-mode=won] #overlay .panel{border-top:6px solid var(--gold)}
+body[data-mode=won] #panelTitle{display:flex;align-items:center;gap:10px}
+body[data-mode=won] #panelTitle::before{content:"";display:inline-block;width:26px;height:29px;background:#d85228;
+  clip-path:polygon(0 0,100% 0,82% 44%,57% 60%,57% 83%,81% 89%,81% 100%,19% 100%,19% 89%,43% 83%,43% 60%,18% 44%)}
+#overlay #timing{padding:10px 12px;border-radius:10px;background:var(--ink);color:#ffe19c;line-height:1.55}
+.panel .route:before{background:#ed8039}
+.panel h2{font-weight:850}
+#buttonSizes span,#lostPropertyItems li,.cast-grid button{border-radius:10px}
+#buttonSizes input:checked+span{color:#ffde8b}
+#lostPropertyItems li[data-found]{background:#c8f3df;border-color:#339481}
+#practiceChoices button{border-radius:12px;border-left:5px solid #1f827c;padding:10px 13px}
+#practiceChoices button:hover{background:#fbe2b0}
+.cast-grid button[aria-pressed=true]{border-color:#18314c;background:#ffcb55}
+@media (orientation:landscape) and (max-height:600px){
+  .intro-content{width:min(100%,max(340px,49vw))}
+  #intro h1{font-size:min(16vw,18dvh);margin:.13em 0 .16em}
+  #introGuide{font-size:13px;line-height:1.5;margin:10px 0 14px;max-width:25em}
+  #intro .intro-actions{margin-top:10px}
+}
+@media (orientation:landscape) and (max-height:460px){
+  #intro .launch{gap:7px}
+  #intro #pickCast{padding:4px 10px 4px 5px;font-size:12px}
+  #intro #start{width:clamp(150px,21vw,192px);padding-left:14px}
+  #intro h1{font-size:min(15.4vw,20dvh);line-height:.91;white-space:nowrap}
+  #overlay .panel{width:min(460px,95%);padding:15px 20px}
+  #overlay .panel .route{display:none}
+  #overlay .panel h2{font-size:24px;margin:0}
+  #overlay .panel p,#overlay .panel details{margin:4px 0 7px}
+  #overlay .panel .secondary{font-size:12px;padding:7px 10px}
+  #intro h1 span{display:inline}#intro h1 span+span{margin-left:.075em}
+  #introGuide{font-size:12px;margin:8px 0 12px}
+  .route-sign{padding:5px 10px}
+  #intro .intro-actions button{min-height:34px;padding:6px 10px}
+}
+@media (orientation:landscape) and (max-height:385px){
+  #legend .controls{display:none}
+  #intro{padding-block:max(48px,var(--safe-top)) max(10px,var(--safe-bottom))}
+  #intro .route{display:none}
+  #intro h1{font-size:min(15vw,20dvh)}
+  #introGuide{margin:6px 0 8px}
+  .intro-actions{gap:5px}
+  #intro .intro-actions{margin-top:7px}
+  #legend{left:auto;max-width:32vw}
+  #legend .route-sign{gap:7px}
+  #legend .route-sign strong{font-size:11px}
+  .route-sign .flag-icon{height:17px;width:13px}
+}
+@media (orientation:portrait) and (max-width:760px){
+  .wash{background:linear-gradient(0deg,#081e35 0%,#0f2a43f2 29%,#0b263ee0 42%,#0c254759 61%,transparent 79%),linear-gradient(180deg,#152b456b,transparent 20%)}
+  #intro{align-items:end;padding-bottom:calc(max(15px,var(--safe-bottom)) + 59px)}
+  .intro-content{width:100%}
+  #intro h1{font-size:min(20.7vw,12dvh);line-height:.92;white-space:nowrap;margin:.13em 0 .17em}
+  #intro h1 span{display:inline}#intro h1 span+span{margin-left:.075em}
+  #introGuide{font-size:14px;line-height:1.6;margin:10px 0 15px}
+  #legend{bottom:max(14px,var(--safe-bottom))}
+  #legend .controls{display:none}.route-sign{margin-left:0;padding:6px 10px}.route-sign small{display:none}
+  #intro .launch{gap:7px}
+  #start{width:clamp(138px,43vw,192px);padding-left:13px}
+  #intro #pickCast{font-size:12px;padding-right:9px}
+  #intro .intro-actions{gap:5px;margin-top:10px}
+  #intro .intro-actions button{font-size:12px;padding:7px 10px}
+  #saveStatus{max-width:76vw}
+  body:is([data-mode=playing],[data-mode=interrupted]) #saveStatus:not([data-save-state=saved]):not([data-save-state=pending]){
+    top:calc(max(24px,var(--safe-top)) + 55px);bottom:auto;right:var(--control-right);left:auto;transform:none;
+    max-width:min(36vw,calc(100vw - var(--gut-left) - var(--control-right) - 199px));font-size:11px;padding:5px 6px
+  }
+}
+@media (max-width:370px), (orientation:landscape) and (max-height:310px){
+  #intro .route,#pickCast::before{display:none}
+  #intro #pickCast{padding:8px}
+  #intro .launch{gap:5px}
+  #introGuide{font-size:12px;line-height:1.42}
+  #intro .intro-actions button{font-size:11px;padding:5px 7px}
+}
+@media (orientation:landscape) and (min-height:461px) and (max-width:822px){
+  #intro .launch{gap:6px}
+  #intro #start{width:150px}
+  #intro #pickCast{font-size:12px}
+  #intro h1{font-size:min(14vw,17dvh)}
+}
+@media (max-height:300px){
+  #intro h1{font-size:15dvh}
+  #introGuide{margin:5px 0}
+  #intro .intro-actions{margin-top:5px}
+  #legend{display:none}
+}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body data-mode="intro">
 <canvas id="canvas" tabindex="-1" aria-label="OnlyJump 3D 遊戲場景"></canvas><div class="wash"></div>
 <div id="layoutSize" aria-hidden="true"></div>
+<div id="saveStatus" role="status" data-save-state="ready" hidden></div>
 <div id="look" hidden aria-label="拖曳轉動視角"></div>
 <header><div class="brand" aria-label="OnlyJump"><i class="mark"></i>OnlyJump</div><div class="actions"><button class="pill" id="mute" aria-pressed="false" disabled><span class="soundmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="soundLabel">音效開</span></button><button class="pill" id="align" hidden>◎ 對準目標</button><button class="pill" id="resumeHere" hidden>▶ 繼續</button><button class="pill" id="pause" hidden><i class="pause-icon" aria-hidden="true"></i><span id="pauseLabel">暫停</span></button></div></header>
 <main id="intro"><div class="intro-content"><div class="route">失物天台</div><h1 lang="en"><span>Only</span><span>Jump<b>.</b></span></h1>
-<p class="summary" id="introGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</p>
+<p class="summary" id="introGuide"><span id="firstGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</span><span id="returnGuide" hidden>由上次企穩嘅位置繼續，時間同道具會保留。想挑戰正式最快紀錄，可以揀「由頭開始」。</span></p>
 <p class="summary" id="error" role="status" hidden></p>
-<button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button>
-<div class="intro-actions"><button class="secondary" id="resumeAscent" hidden>繼續上次攀登</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
+<div class="launch"><button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="resumeAscent" hidden>繼續攀登<small id="resumePlace"></small></span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div>
+<div class="intro-actions"><button class="secondary" id="newAscent" hidden>由頭開始</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><span id="notice" role="status" hidden></span></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div><span id="notice" role="status" hidden></span></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
 <section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><p id="report"></p>
@@ -250,6 +445,20 @@ $GODOT_HEAD_INCLUDE
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
 <button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
+<dialog class="panel" id="reviewPanel" aria-labelledby="reviewTitle">
+<h2 id="reviewTitle"></h2>
+<div id="reviewChart"><canvas id="reviewMap" width="600" height="296" aria-label="俯視重播，目標方向朝上"></canvas>
+<small>白線為腳位，綠點為目標，黃框為起跳預測</small></div>
+<p id="reviewText"></p>
+<button class="primary" id="closeReview" autofocus>繼續練習 ↗</button>
+<button class="secondary" id="playReview">再睇一次</button>
+</dialog>
+<dialog class="panel" id="abandon" aria-labelledby="abandonTitle">
+<h2 id="abandonTitle">由頭開始？</h2>
+<p>會清除上次企穩嘅位置，已收集嘅失物、練習解鎖同各項紀錄會保留。</p>
+<button class="primary" id="keepProgress" autofocus>保留進度，返回</button>
+<button class="secondary" id="confirmNew">清除續玩位置，重新開始</button>
+</dialog>
 <dialog id="cast" aria-labelledby="castTitle"><div class="cast-header"><h2 id="castTitle">揀角色</h2><button class="secondary" id="closeCast">返回</button></div><div class="cast-grid" id="castList"></div></dialog>
 <dialog class="panel" id="practicePanel" aria-labelledby="practiceTitle">
 <div class="cast-header"><h2 id="practiceTitle">區段練習</h2><button class="secondary" id="closePractice">返回</button></div>
@@ -272,9 +481,19 @@ const canvas = el('canvas');
 const launchOptions = new URLSearchParams(location.search);
 const lightweight = launchOptions.get('lite') === '1';
 const touchGraphics = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;
-let temporarySaves = launchOptions.get('temporary') === '1';
+const temporarySaves = launchOptions.get('temporary') === '1';
+let saveSession;
+let graphicsRestarting=false;
 let graphicsLost = false;
-function restartGraphics(lite,temporary=launchOptions.get('temporary')==='1') {
+async function restartGraphics(lite,temporary=temporarySaves) {
+  if(graphicsRestarting)return;
+  graphicsRestarting=true;
+  try{
+    if(saveSession && (saveSession.dirty || ['temporary','unavailable','unsupported','conflict'].includes(saveSession.state))
+       && !(await saveSession.settle() && !['temporary','unavailable','unsupported'].includes(saveSession.state))
+       && !window.confirm('今局有未儲存嘅進度。仍然重開？'))return;
+  }finally{graphicsRestarting=false}
+
   const address=new URL(location.href);
   if(lite) address.searchParams.set('lite','1');
   else address.searchParams.delete('lite');
@@ -337,10 +556,14 @@ function applyButtonSize(value) {
   option.checked=true;
   document.body.dataset.buttonSize=value;
 }
-try { applyButtonSize(localStorage.getItem(sizeKey)); } catch { /* Use the default for this visit. */ }
+if(!temporarySaves){
+  try { applyButtonSize(localStorage.getItem(sizeKey)); } catch { /* Use the default for this visit. */ }
+}
 el('buttonSizes').onchange=e=>{
   applyButtonSize(e.target.value);
-  try { localStorage.setItem(sizeKey,e.target.value); } catch { /* Still applies for this visit. */ }
+  // The old localStorage value is a read-only fallback. New choices
+  // share the snapshot transaction and its stale-writer check.
+  send?.('button_size',e.target.value);
 };
 function timer(seconds) {
   return [Math.floor(seconds/60), Math.floor(seconds)%60].map(n => String(n).padStart(2,'0')).join(':');
@@ -362,7 +585,25 @@ let selectedCast;
 el('pickCast').onclick=()=>{el('cast').showModal();castButtons[Math.max(0,cast.findIndex(([id])=>id===selectedCast))].focus()};
 el('closeCast').onclick=()=>el('cast').close();
 const practiceChoices = [...el('practiceChoices').querySelectorAll('button')];
-el('resumeAscent').onclick=()=>send('continue_ascent');
+let hasFoothold=false, confirmAction='', coaching=false, skipTips=false;
+const lessons=touchGraphics ? ['向前行，再撳跳躍','撳「對準目標」轉向','按住加速，滑落跳躍']
+  : ['按 W 向前，空白鍵跳','按 F 對準目標','按住 Shift 加速再跳'];
+el('coach').onclick=()=>{
+  skipTips=true;
+  setHidden('coach',true);
+  setHidden('sectionName',false);
+};
+function offerNewRun(action) {
+  if(!hasFoothold) return send(action);
+  confirmAction=action;
+  el('abandon').showModal();
+}
+el('newAscent').onclick=()=>offerNewRun('start');
+el('keepProgress').onclick=()=>el('abandon').close();
+el('confirmNew').onclick=()=>{
+  el('abandon').close();
+  send(confirmAction);
+};
 el('practiceMenu').onclick=()=>el('practicePanel').showModal();
 el('closePractice').onclick=()=>el('practicePanel').close();
 for (const choice of practiceChoices) choice.onclick=()=>{
@@ -433,9 +674,70 @@ function placePickupLabel(bounds,w,h,x,y,blocked) {
   }
   return best;
 }
+let lastMiss=null, reviewFrame=0;
+function playReview() {
+  cancelAnimationFrame(reviewFrame);
+  const {samples,forecast}=lastMiss;
+  const map=el('reviewMap'), ctx=map.getContext('2d');
+  const start=samples[0][0], duration=samples.at(-1)[0]-start;
+  const xs=[0,forecast[0]], ys=[0,forecast[1]];
+  for(const [,x,y,tx,ty] of samples){xs.push(x,tx);ys.push(y,ty)}
+  const x0=Math.min(...xs),y0=Math.min(...ys),x1=Math.max(...xs),y1=Math.max(...ys);
+  const scale=Math.min(530/Math.max(.8,x1-x0),222/Math.max(.8,y1-y0));
+  const at=(x,y)=>[300+(x-(x0+x1)/2)*scale,148-(y-(y0+y1)/2)*scale];
+  const dot=(pos,r,color)=>{
+    ctx.beginPath();ctx.arc(...pos,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  };
+  const when=performance.now();
+  function draw(now){
+    const time=start+(now-when)/1800;
+    let idx=0;
+    while(idx+1<samples.length && samples[idx+1][0]<=time)idx++;
+    map.dataset.frame=idx;
+    ctx.clearRect(0,0,600,296);
+    ctx.lineWidth=2;ctx.strokeStyle='#ffffff13';
+    for(let x=0;x<=600;x+=40)ctx.strokeRect(x,0,40,296);
+    for(let y=0;y<296;y+=40)ctx.strokeRect(0,y,600,40);
+    const [,x,y,tx,ty]=samples[idx];
+    const fx=at(...forecast);
+    ctx.strokeStyle='#ffce70';ctx.setLineDash([7,6]);ctx.beginPath();
+    ctx.moveTo(...at(0,0));ctx.lineTo(...fx);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeRect(fx[0]-8,fx[1]-8,16,16);
+    dot(at(tx,ty),19,'#75e5d870');dot(at(tx,ty),10,'#75e5d8');
+    ctx.lineWidth=5;ctx.strokeStyle='#fff6e2';ctx.beginPath();
+    for(let i=0;i<=idx;i++)ctx.lineTo(...at(samples[i][1],samples[i][2]));
+    ctx.stroke();dot(at(0,0),6,'#ffd06a');dot(at(x,y),11,'#fff6e2');
+    if(time<duration+start)reviewFrame=requestAnimationFrame(draw);
+  }
+  draw(when);
+}
+el('reviewJump').onclick=()=>{
+  if(!lastMiss || mode!=='playing')return;
+  send('pause');
+  setText('reviewTitle',lastMiss.name+' · 上一跳');
+  setText('reviewText',lastMiss.hint+'。起跳速度 '+lastMiss.speed.toFixed(1)+' m/s，落下時距目標中心約 '+lastMiss.gap.toFixed(1)+' m。');
+  el('reviewPanel').showModal();
+  playReview();
+};
+el('playReview').onclick=playReview;
+el('closeReview').onclick=()=>{
+  el('reviewPanel').close();
+  if(mode==='paused' && !document.hidden)send('pause');
+};
+el('reviewPanel').onclose=()=>cancelAnimationFrame(reviewFrame);
 window.OnlyJumpUI = {
+  practiceMiss(text) {
+    lastMiss=text?JSON.parse(text):null;
+    setHidden('reviewJump',!lastMiss);
+  },
   lightweight,touchGraphics,
   clearInputs,
+  restoreButtonSize:applyButtonSize,
+  initialSave:()=>saveSession.initial(),
+  saveSource:status=>saveSession.sourceLoaded(status),
+  offerSave:text=>saveSession.offer(text),
+  retrySave:()=>{void saveSession.retry()},
+
   pickupHint(x,y,name,x1=x,y1=y,x2=x,y2=y,bodyX1,bodyY1,bodyX2,bodyY2,markX1,markY1,markX2,markY2) {
     const tag=el('pickupHint');
     if(!name || x<0 || x>1 || y<0 || y>1){
@@ -485,7 +787,7 @@ window.OnlyJumpUI = {
     clearTimeout(bootTimer);
     el('pickCast').disabled = el('mute').disabled = false;
     el('openLostProperty').disabled=false;
-    setStartState('ready','開始攀登',temporarySaves?'今局使用暫存，離開後唔會儲存今局紀錄。':'');
+    setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
   update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="") {
     const changed = mode !== next;
@@ -506,11 +808,17 @@ window.OnlyJumpUI = {
       el('pauseLostProperty').hidden=next!=='paused';
       if(next!=='paused') el('controlGuide').open=false;
     }
+    hasFoothold=Boolean(resumeName) && !practiceName;
     if(intro || next==='paused') updateLostProperty(collection);
     if(intro){
       setHidden('practiceMenu',!practiceUnlocks);
-      setHidden('resumeAscent',!resumeName);
-      el('resumeAscent').title=resumeName;
+      coaching=best<2 && !practiceUnlocks;
+      setHidden('newAscent',!hasFoothold);
+      setHidden('resumeAscent',!hasFoothold);
+      setHidden('firstGuide',hasFoothold);
+      setHidden('returnGuide',!hasFoothold);
+      setHidden('start-label',hasFoothold);
+      setText('resumePlace',resumeName);
       const times = JSON.parse(practiceTimes || '{}');
       for (const choice of practiceChoices) {
         choice.hidden=!(practiceUnlocks & (1<<Number(choice.dataset.stop)));
@@ -524,12 +832,23 @@ window.OnlyJumpUI = {
     setHidden('branch',!playing || !fork);
     setText('branchLabel',alternate?'返主線':'揀路');
     el('hud').toggleAttribute('data-branch',alternate);
+    if (ledge>=3 || alternate || practiceName || resumed) coaching=false;
+    const lesson=playing && coaching && !skipTips && !ability && !gripAction && lessons[ledge];
+    setHidden('sectionName',Boolean(lesson));
+    setHidden('coach',!lesson);
+    if(lesson) {
+      setText('coach',(ledge+1)+'/3 · '+lesson);
+      el('coach').setAttribute('aria-label',lesson+'，撳一下略過教學');
+    }
     setText('sectionName',interrupted?'已暫停':(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
         castButtons[i].setAttribute('aria-pressed',String(id===character));
-        if(id===character)el('chosenCast').textContent=name;
+        if(id===character){
+          el('chosenCast').textContent=name;
+          el('pickCast').style.setProperty('--pos',(i*25)+'%');
+        }
       });
     }
     setText('nextProp',target?(alternate?'分支 · ':'下一站 · ')+target:'');
@@ -555,7 +874,8 @@ window.OnlyJumpUI = {
       el('progress').style.width=(ledge/total*100)+'%';
     }
     setText('time',timer(elapsed));
-    setHidden('split',!pace);
+    setHidden('reviewJump',!playing || !practiceName || !lastMiss);
+    setHidden('split',!pace || (playing && practiceName && lastMiss));
     setText('split',pace);
     if(intro) setText('summitSign',bestClock?'最快登頂 · '+bestClock:'太陽傘頂 · 20.7 m');
     setPressed('sprint',sprint);
@@ -590,7 +910,7 @@ el('routeRing').onchange=e=>send('route_ring',e.target.checked);
 el('landingGuide').onchange=e=>send('landing_guide',e.target.checked);
 el('segmentGhost').onchange=e=>send('segment_ghost',e.target.checked);
 el('start').onclick=()=>{
-  if(send) send('start');
+  if(send) send(hasFoothold?'continue_ascent':'start');
   else if(el('start').dataset.state==='compatibility') restartGraphics(true,true);
   else if(navigator.onLine) location.reload();
 };
@@ -605,18 +925,23 @@ el('pause').onclick=()=>send('pause');
 el('resumeHere').onclick=()=>{if(sceneControlsAvailable())send('resume')};
 el('mute').onclick=()=>{send('mute');restoreFocus()};
 el('continue').onclick=()=>send(mode==='won'?'restart':'pause');
-el('reset').onclick=()=>send('restart');
+el('reset').onclick=()=>offerNewRun('restart');
 el('menu').onclick=()=>send('menu');
 function interrupt() {
   send?.('hide');
   clearInputs();
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();else void saveSession?.retry()});
 for (const event of ['blur','pagehide','orientationchange']) window.addEventListener(event,interrupt);
 document.addEventListener('keydown',e=>{
-  if(el('lostPropertyBook').open)return;
+  if(document.querySelector('dialog[open]'))return;
+  if(e.target===canvas && e.code==='Enter' && (mode==='intro'||mode==='won')){
+    e.preventDefault();
+    if(!e.repeat) el(mode==='intro'?'start':'continue').click();
+    return;
+  }
   if ((mode==='paused' || mode==='interrupted') && (e.code==='Escape'||e.code==='KeyP') && e.target!==canvas) { e.preventDefault(); if(!e.repeat)send('pause'); }
-  else if(mode==='paused' && e.code==='KeyR' && e.target!==canvas) {e.preventDefault();send('restart');}
+  else if(mode==='paused' && e.code==='KeyR') {e.preventDefault();if(!e.repeat)offerNewRun('restart');}
   else if (e.code==='Tab' && !el('overlay').hidden) {
     const buttons=Array.from(el('overlay').querySelectorAll('button,summary,input[type=checkbox],input[type=radio]:checked,a[href]')).filter(node=>node.getClientRects().length);
     if(e.shiftKey && document.activeElement===buttons[0]){e.preventDefault();buttons.at(-1).focus()}
@@ -672,38 +997,30 @@ window.addEventListener('online',updateConnection);
 window.addEventListener('offline',updateConnection);
 watchBootProgress();
 
-// The pinned Web template mounts /userfs at IDB version 21. Its first sync
-// waits indefinitely if an older tab holds the upgrade. Let Godot own all
-// migrations and data writes, and mount only memory for a blocked visit.
-function canOpenSaves() {
-  return new Promise(resolve=>{
-    let settled=false;
-    const finish=available=>{
-      if(settled) return;
-      settled=true;
-      clearTimeout(timeout);
-      resolve(available);
-    };
-    const timeout=setTimeout(()=>finish(false),3500);
-    try {
-      const request=indexedDB.open('/userfs',21);
-      let upgradeAvailable=false;
-      request.onupgradeneeded=()=>{
-        upgradeAvailable=true;
-        request.transaction.abort();
-      };
-      request.onsuccess=()=>{request.result.close();finish(true);};
-      request.onerror=e=>{e.preventDefault();finish(upgradeAvailable && request.error?.name==='AbortError');};
-      request.onblocked=()=>finish(false);
-    } catch { finish(false); }
-  });
+function showSaveStatus(state) {
+  const label=el('saveStatus');
+  const messages={
+    pending:'儲存中…',
+    saved:'已儲存',
+    temporary:'暫存模式 · 今局進度只留喺記憶體',
+    unavailable:'暫存模式 · 瀏覽器存檔無法開啟',
+    unsupported:'暫存模式 · 存檔版本未支援，原檔保留',
+    recovered:'已恢復可讀進度 · 原檔保留',
+    corrupt:'存檔無法讀取 · 原檔保留',
+    conflict:'暫存模式 · 另一頁已更新存檔，重開可讀取最新進度',
+    error:'儲存未完成 · 再次操作或重開前會重試',
+  };
+  label.dataset.saveState=state;
+  setText('saveStatus',messages[state] || '');
+  label.hidden=!messages[state];
 }
 </script>
 <script src="./controls.js" defer></script>
+<script src="./save.js" defer></script>
 <script src="$GODOT_URL" defer></script>
 <script>
 window.addEventListener('DOMContentLoaded',async()=>{
-  if(typeof attachControls!=='function' || typeof Engine==='undefined'){
+  if(typeof attachControls!=='function' || typeof openOnlyJumpSave!=='function' || typeof Engine==='undefined'){
     bootFailure('遊戲檔案未下載完成，請檢查網絡再試。');
     return;
   }
@@ -718,8 +1035,8 @@ window.addEventListener('DOMContentLoaded',async()=>{
   }
   try {
     if(touchGraphics || lightweight) config.canvasResizePolicy=0;
-    if(!temporarySaves) temporarySaves=!await canOpenSaves();
-    const engine=new Engine({...config,canvas,persistentPaths:temporarySaves?[]:['/userfs'],onProgress:downloadProgress});
+    saveSession=await openOnlyJumpSave(temporarySaves,showSaveStatus);
+    const engine=new Engine({...config,canvas,persistentPaths:[],onProgress:downloadProgress});
     const pack=config.mainPack;
     // Observe the WASM request directly. In this template init() can stay
     // pending after its underlying download has exhausted its own retries.

@@ -30,8 +30,12 @@ async function checkGameFrame(page) {
   return colors;
 }
 
-async function play(page) {
-  await ready(page);
+async function play(page, resume=false) {
+  if(resume) {
+    // Context loss interrupted a completed jump on a safe roof. The
+    // replacement tab must surface that exact saved position first.
+    await page.getByRole('button', {name:'繼續攀登 士多天台 · 0.0 m',exact:true}).waitFor({timeout:60000});
+  } else await ready(page);
   const introColors = await checkGameFrame(page);
   await page.locator('#start').tap();
   const gauge = page.locator('#remainingHeight');
@@ -98,7 +102,7 @@ async function graphicsRecovery(browser) {
     const recovery = page.getByRole('dialog', { name: '3D 畫面中斷' });
     await recovery.getByRole('button', { name: '以輕量模式重開' }).tap({ timeout: 3000 });
     await page.waitForURL(address => address.searchParams.get('lite') === '1');
-    await play(page);
+    await play(page,true);
     const [liteWidth, liteHeight] = await size();
     assert(liteWidth * liteHeight < width * height);
     await page.setViewportSize({ width: 727, height: 393 });

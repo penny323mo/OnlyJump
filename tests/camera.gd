@@ -59,6 +59,7 @@ func check_zoom() -> bool:
 
 func run() -> void:
 	game=Game.new()
+	game.record_path=course_test_save
 	root.add_child(game)
 	game.best=100
 	game.muted=true

@@ -52,6 +52,7 @@ func clear_pair(a: Part,b: Part) -> bool:
 
 func run() -> void:
 	game=Game.new()
+	game.record_path=course_test_save
 	root.add_child(game)
 	var art:=game.art
 	var branches:=art.branches

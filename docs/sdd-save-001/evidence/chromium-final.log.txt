@@ -1,0 +1,8 @@
+Browser chromium 158.0.8127.108
+IndexedDB durability: strict
+PASS Web stale writer and reload handover
+PASS Web legacy migration, resumed collection, immediate reload, graphics reload, close/reopen and isolated temporary mode
+PASS Web permission, request failure, aborted commit, retry and pending-loss detection
+PASS Web unavailable storage does not block gameplay
+PASS Web corrupt source archival, previous recovery, and future schema protection
+PASS Chromium SIGKILL/reopen preserves acknowledged collection and record, excludes in-flight update

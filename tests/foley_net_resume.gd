@@ -91,6 +91,7 @@ func saved_foothold() -> bool:
 	game=Game.new()
 	game.record_path=course_test_save
 	root.add_child(game)
+	await frames(2)
 	if not check(game.resume_point==saved,"reload reads the saved foothold"):return false
 	game.web_command(["continue_ascent"])
 	await frames(8)

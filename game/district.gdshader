@@ -15,13 +15,13 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 normal_world = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	wall_normal = normal_world;
-	sun = max(dot(normal_world, vec3(-0.654,0.602,-0.458)),0.0);
+	sun = max(dot(normal_world, vec3(-.4,.57,-.72)),0.0);
 	height_above_street = world.y + 11.9;
 	// Stable paint per address, including the side that faces away from camera.
 	vec2 block = floor(MODEL_MATRIX[3].xz / 7.0 + 0.5);
 	float hue = fract(dot(block,vec2(.38197,.61892)) + block.x*block.y*.071);
-	facade = hue < .26 ? vec3(.24,.69,.63) : hue < .53 ? vec3(.87,.43,.32) :
-	         hue < .78 ? vec3(.88,.69,.46) : vec3(.34,.58,.74);
+	facade = hue < .26 ? vec3(.15,.72,.68) : hue < .53 ? vec3(.96,.38,.24) :
+	         hue < .78 ? vec3(.98,.74,.41) : vec3(.28,.53,.78);
 }
 
 void fragment() {
@@ -31,18 +31,22 @@ void fragment() {
 	if (roadway) {
 		float lit = texture(street_shade,world.xz/144.0+.5).r;
 		float value = dot(ink,vec3(.24,.58,.18));
-		paint = mix(vec3(.12,.20,.25),vec3(.84,.77,.62),value);
+		paint = mix(vec3(.09,.15,.23),vec3(.92,.85,.71),value);
 		float grit = texture(surface_scan,world.xz/5.).r;
 		paint *= .84+.29*grit;
-		paint *= mix(vec3(.64,.76,.89),vec3(1.14,1.04,.90),lit);
+		paint *= mix(vec3(.48,.61,.81),vec3(1.22,1.09,.91),lit);
+		// The road kit includes thin lamp posts. Their silhouettes are much
+		// narrower than road markings and need gentler highlights at distance.
+		float post = smoothstep(.4,1.2,height_above_street);
+		paint = mix(paint,vec3(.37,.45,.52),.65*post);
 	} else {
 		float value = dot(ink,vec3(.24,.58,.18));
 		if (stripe >= 8.0 || (stripe == 3.0 && UV.y < .75)) {
 			paint = facade * (.63+.42*value);
 		} else if (stripe == 1.0) {
-			paint = mix(vec3(.12,.26,.32),vec3(.52,.70,.72),value);
+			paint = mix(vec3(.07,.21,.31),vec3(.48,.72,.80),value);
 		} else {
-			paint = mix(vec3(.22,.32,.35),vec3(.88,.81,.69),value);
+			paint = mix(vec3(.16,.25,.35),vec3(.92,.88,.75),value);
 		}
 		bool vertical = abs(wall_normal.y)<.4;
 		vec2 plane = vertical ? vec2(abs(wall_normal.x)>.5 ? world.z : world.x,world.y) : world.xz;
@@ -58,16 +62,26 @@ void fragment() {
 			vec2 frame=1.-smoothstep(vec2(.24,.26)-blur,vec2(.24,.26)+blur,pane);
 			vec2 glass=1.-smoothstep(vec2(.19,.21)-blur,vec2(.19,.21)+blur,pane);
 			float visibility=(1.-smoothstep(.13,.42,max(blur.x,blur.y)))*smoothstep(1.8,2.5,height_above_street);
-			vec3 reflection=mix(vec3(.19,.28,.30),vec3(.46,.56,.55),fract(facade_uv.y));
+			vec2 address = floor(facade_uv);
+			float room = fract(dot(address,vec2(.366,.574)) + address.x*address.y*.143);
+			vec3 reflection=mix(vec3(.055,.15,.24),vec3(.36,.64,.71),fract(facade_uv.y));
+			reflection=mix(reflection,vec3(1.,.74,.36),smoothstep(.73,.84,room));
 			paint=mix(paint,paint*.65,frame.x*frame.y*visibility);
-			paint=mix(paint,reflection,glass.x*glass.y*visibility*.82);
+			paint=mix(paint,reflection,glass.x*glass.y*visibility*.96);
 		}
 		// Distant sills are often thinner than one phone pixel. Ease their
 		// contrast against the neighbourhood palette as they recede.
-		float distant = smoothstep(14.,53.,distance(CAMERA_POSITION_WORLD,world));
-		paint = mix(paint,mix(facade,vec3(.56,.59,.60),.60),.37*distant);
+		float distant = smoothstep(8.,38.,distance(CAMERA_POSITION_WORLD,world));
+		// Compress contrast *after* lighting. Otherwise a subpixel sill can
+		// alternate between a lit top and shaded underside on adjacent frames.
 		float bounce = smoothstep(0.0,4.0,height_above_street);
-		paint *= mix(vec3(.67,.77,.85),vec3(1.18,1.04,.88),sun) * (.84+.16*bounce);
+		paint *= mix(vec3(.53,.69,.85),vec3(1.31,1.12,.90),sun) * (.74+.26*bounce);
+		// Sun-bleached roof membrane, cool walls and shadow under the eaves.
+		float roof = smoothstep(.65,.94,wall_normal.y);
+		paint = mix(paint, mix(vec3(.27,.39,.43),vec3(.71,.63,.52),skin),roof*.52);
+		paint *= .81+.19*smoothstep(-.68,-.05,wall_normal.y);
+		vec3 address_tone = mix(facade*vec3(.65,.73,.82),vec3(.33,.46,.59),.53);
+		paint = mix(paint,address_tone,.19+.46*distant);
 	}
 	ALBEDO = paint;
 }

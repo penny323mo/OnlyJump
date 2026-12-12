@@ -59,8 +59,7 @@ func check_steering() -> bool:
 
 func run() -> void:
 	game=Game.new()
-	var fixture:="user://glide-guide-%s-%s.cfg" % [OS.get_process_id(),Time.get_ticks_usec()]
-	game.record_path=fixture
+	game.record_path=course_test_save
 	root.add_child(game)
 	game.best=100
 	game.muted=true
@@ -78,5 +77,5 @@ func run() -> void:
 	if not check(game.player.is_on_floor() and game.ledge==B.BOARD,"test fall actually meets the board"):return
 	print("PASS glide landing guide, midair expiry, steering, settings and unstable footing")
 	game.free()
-	DirAccess.remove_absolute(fixture)
+	DirAccess.remove_absolute(course_test_save)
 	quit()

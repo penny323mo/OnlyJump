@@ -135,6 +135,7 @@ func step_off_edge(seed_value: int, return_stick: float, delay: int, sprint: boo
 
 func run() -> void:
 	game=Game.new()
+	game.record_path=course_test_save
 	root.add_child(game)
 	game.muted=true
 	game.best=100

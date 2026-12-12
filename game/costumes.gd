@@ -14,6 +14,16 @@ func setup(world_art: Props, skeleton: Skeleton3D, character_model: Node3D) -> v
 	rig=skeleton
 	model=character_model
 	for mesh in rig.find_children("*","MeshInstance3D",true,false): parts[str(mesh.name)]=mesh
+	delivery_bag()
+
+# A high-contrast mail flap keeps the runner readable from the chase camera.
+func delivery_bag() -> void:
+	var back := joint("Torso_2")
+	art.box(back,Vector3(0,-.05,.159),Vector3(.36,.30,.156),"163552",.047)
+	art.box(back,Vector3(0,.013,.224),Vector3(.37,.15,.05),"18acac",.022)
+	for side: float in [-1.,1.]:
+		art.box(back,Vector3(side*.072,.013,.253),Vector3(.17,.032,.013),"fff0ae",.005).rotation.z=side*.44
+		art.box(back,Vector3(side*.139,-.145,.236),Vector3(.035,.057,.022),"f5a338",.005)
 
 func joint(bone: String) -> Node3D:
 	var attach := BoneAttachment3D.new()
@@ -45,7 +55,9 @@ func select(id: String) -> void:
 	key=id
 	parts["Head"].visible=id in ["courier","cone"]
 	parts["Torso"].visible=id in ["courier","cone"]
-	if id=="courier": return
+	if id=="courier":
+		delivery_bag()
+		return
 	var head:=joint("Head_2")
 	var chest:=joint("Torso_2")
 	match id:

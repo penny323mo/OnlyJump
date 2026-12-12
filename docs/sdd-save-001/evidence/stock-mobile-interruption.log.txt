@@ -1,0 +1,1 @@
+PASS interrupted jump, old contacts ignored, prepared sprint, steer/jump/neutral resume and manual pause

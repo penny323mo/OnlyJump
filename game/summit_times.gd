@@ -1,5 +1,7 @@
 extends RefCounted
 
+const SaveFormat = preload("res://game/save_file.gd")
+
 var summit: int
 var best: Dictionary = {}
 var arrivals: Dictionary = {}
@@ -21,15 +23,17 @@ func use_best(record: Dictionary) -> void:
 	best_clock=clock(record.splits[summit])
 	best_summary="最快登頂 %s · %d 次起跳 · %d 次跌落" % [best_clock,record.jumps,record.falls]
 
-func load_best(value: Variant) -> void:
+func load_best(value: Variant, branches: Dictionary) -> void:
 	if not value is Dictionary: return
 	var splits: Variant=value.get("splits")
-	if not splits is Dictionary or not splits.get(summit) is int or splits[summit]<=0: return
+	if not splits is Dictionary or not SaveFormat.integer_between(splits.get(summit),1,SaveFormat.MAX_TIME_CS): return
 	for key: String in ["jumps","falls"]:
-		if not value.get(key) is int or value[key]<0: return
+		if not SaveFormat.integer_between(value.get(key),0,SaveFormat.MAX_COUNTER): return
+	var valid_splits := {}
 	for id: Variant in splits:
-		if not id is int or id<=0 or not splits[id] is int or splits[id]<=0 or splits[id]>splits[summit]: return
-	use_best(value)
+		if id is int and (id>0 and id<=summit or branches.has(id)) and SaveFormat.integer_between(splits[id],1,splits[summit]):
+			valid_splits[id]=splits[id]
+	use_best({"splits":valid_splits,"jumps":value.jumps,"falls":value.falls})
 
 func start_run() -> void:
 	arrivals={}

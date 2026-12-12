@@ -13,6 +13,8 @@ const SPRING_SOUND := preload("res://audio/spring.wav")
 const SUMMIT_SOUND := preload("res://audio/summit.wav")
 const PRACTICE_STOPS := [6,12,18]
 const BOOKMARK = preload("res://game/run_bookmark.gd")
+const SAVE_FORMAT = preload("res://game/save_file.gd")
+const NATIVE_SAVE = preload("res://game/native_save.gd")
 var art := Islands.new()
 var player := Climber.new()
 var camera := Camera3D.new()
@@ -30,6 +32,7 @@ var falls := 0
 var ledge := 0
 var highest_checkpoint := 0
 var practice_unlocks := 0
+var jump_review := preload("res://game/jump_review.gd").new()
 var practice_start := 0
 var practice_goal := 0
 var practice_best := 0.
@@ -43,7 +46,9 @@ var alternate := false
 var best := 0.0
 var summit_times := preload("res://game/summit_times.gd").new(Islands.ROUTE.size()-1)
 var record_path := "user://summit.cfg"
+var native_save: NATIVE_SAVE
 var muted := false
+var button_size := ""
 var web: JavaScriptObject
 var touch_web := false
 var web_callback: JavaScriptObject
@@ -85,22 +90,22 @@ func _ready() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.0
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.53
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 0.93
+	env.tonemap_exposure = 1.01
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.ambient_light_color = Color("e9edf5")
+	env.ambient_light_color = Color("c5dfff")
 	env.fog_enabled = true
-	env.fog_light_color = Color("d3b7aa")
-	env.fog_density = 0.0041
-	env.fog_sky_affect = 0.10
+	env.fog_light_color = Color("93accd")
+	env.fog_density = 0.0029
+	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-37,-125,0)
-	light.light_color = Color("ffe4be")
-	light.light_energy = 0.49
+	light.rotation_degrees = Vector3(-36,-151,0)
+	light.light_color = Color("ffdfae")
+	light.light_energy = 0.61
 	light.shadow_enabled = not lightweight
 	# At the widest zoom (11 m), keep the runner and the next landing inside
 	# one shadow map instead of drawing the whole course into four cascades.
@@ -152,38 +157,22 @@ func _ready() -> void:
 	paint_material.shader=preload("res://game/oil_paint.gdshader")
 	oil_paint.material=paint_material
 	oil_paint.hide()
-	var data := ConfigFile.new()
-	if data.load(record_path) == OK:
-		summit_times.load_best(data.get_value("run","fastest_ascent",{}))
-		practice_times.load_records(data.get_value("practice","times",{}),PRACTICE_STOPS)
-		var unlocked: Variant = data.get_value("run","practice_unlocks",0)
-		var splits: Dictionary = summit_times.best.get("splits",{})
-		for id: int in PRACTICE_STOPS:
-			if (unlocked is int and (unlocked & (1<<id))!=0) or splits.has(id):
-				practice_unlocks |= 1<<id
-		segment_ghost.load_trace(data.get_value("run","segment_ghost",{}))
-		segment_ghost.enabled=bool(data.get_value("controls","segment_ghost",true))
-		art.lost_property.load_collected(data.get_value("discovery","lost_property",0))
-		player.costumes.select(str(data.get_value("controls","character","courier")))
-		show_route_ring = data.get_value("controls","route_ring",false)
-		show_landing_guide = data.get_value("controls","landing_guide",true)
-		if data.has_section_key("run","best_height"):
-			best = data.get_value("run","best_height",0.0)
-		elif data.has_section_key("run","best_ledge"):
-			var index := clampi(data.get_value("run","best_ledge",0),0,Islands.ROUTE.size()-1)
-			best = Islands.ROUTE[index].y
-		else:
-			var old_height: float = data.get_value("run","best",0.0)
-			for i in Islands.PREVIOUS_HEIGHTS.size():
-				if old_height+.001 >= Islands.PREVIOUS_HEIGHTS[i]: best = Islands.ROUTE[i].y
-		muted = data.get_value("run","muted",false)
-		oil_paint.visible=data.get_value("display","art_style","normal")=="oil"
-		var stored: Variant = data.get_value("resume","foothold",{})
-		if valid_bookmark(stored): resume_point=stored
-		var saved_time: Variant = data.get_value("resume","best_cs",0)
-		if saved_time is int and saved_time>=0 and saved_time<=BOOKMARK.MAX_CLOCK*100.:
-			resumed_best_cs=saved_time
+	var data: ConfigFile
+	if web:
+		var snapshot: JavaScriptObject = web.initialSave()
+		var choice := SAVE_FORMAT.load_data(str(snapshot.current),str(snapshot.previous),bool(snapshot.present))
+		data=choice.data
+		web.saveSource(choice.status)
+	else:
+		native_save=NATIVE_SAVE.new(record_path)
+		data=native_save.load_snapshot()
+	apply_save(data)
 	player.reset_at(Islands.ROUTE[0])
+	# The physics broad phase does not contain the new course in _ready.
+	# Don't expose the resume button until its static support is confirmed.
+	if not resume_point.is_empty():
+		await get_tree().physics_frame
+		if not valid_bookmark(resume_point): resume_point={}
 	if web:
 		web_callback = JavaScriptBridge.create_callback(web_command)
 		RenderingServer.frame_post_draw.connect(func(): web.bindGame(web_callback), CONNECT_ONE_SHOT)
@@ -199,6 +188,38 @@ func _ready() -> void:
 	intro_camera()
 	update_hud()
 
+func apply_save(data: ConfigFile) -> void:
+	summit_times.load_best(data.get_value("run","fastest_ascent",{}),Islands.Branches.STOPS)
+	practice_times.load_records(data.get_value("practice","times",{}),PRACTICE_STOPS)
+	var unlocked: Variant = data.get_value("run","practice_unlocks",0)
+	var splits: Dictionary = summit_times.best.get("splits",{})
+	for id: int in PRACTICE_STOPS:
+		if (unlocked is int and unlocked>=0 and (unlocked & (1<<id))!=0) or splits.has(id):
+			practice_unlocks |= 1<<id
+	segment_ghost.load_trace(data.get_value("run","segment_ghost",{}))
+	segment_ghost.enabled=SAVE_FORMAT.read_bool(data,"controls","segment_ghost",true)
+	art.lost_property.load_collected(data.get_value("discovery","lost_property",0))
+	var costume: Variant=data.get_value("controls","character","courier")
+	if costume is String and player.costumes.NAMES.has(costume): player.costumes.select(costume)
+	show_route_ring=SAVE_FORMAT.read_bool(data,"controls","route_ring",false)
+	show_landing_guide=SAVE_FORMAT.read_bool(data,"controls","landing_guide",true)
+	best=SAVE_FORMAT.height(data,Islands.ROUTE,Islands.PREVIOUS_HEIGHTS)
+	muted=SAVE_FORMAT.read_bool(data,"run","muted",false)
+	var size_choice: Variant=data.get_value("controls","button_size","")
+	if size_choice in ["compact","standard","large"]:
+		button_size=size_choice
+		if web: web.restoreButtonSize(button_size)
+	var style: Variant=data.get_value("display","art_style","normal")
+	oil_paint.visible=style is String and style=="oil"
+	var stored: Variant = data.get_value("resume","foothold",{})
+	if BOOKMARK.valid(stored): resume_point=stored
+	var saved_time: Variant = data.get_value("resume","best_cs",0)
+	if SAVE_FORMAT.integer_between(saved_time,0,SAVE_FORMAT.MAX_TIME_CS): resumed_best_cs=saved_time
+
+func retry_save() -> void:
+	if web: web.retrySave()
+	elif native_save: native_save.retry()
+
 func save_record() -> void:
 	var data := ConfigFile.new()
 	data.set_value("run","best_height",best)
@@ -209,6 +230,7 @@ func save_record() -> void:
 	if not practice_times.records.is_empty(): data.set_value("practice","times",practice_times.records)
 	var trace := segment_ghost.trace()
 	if not trace.is_empty(): data.set_value("run","segment_ghost",trace)
+	if not button_size.is_empty(): data.set_value("controls","button_size",button_size)
 	data.set_value("controls","character",player.costumes.key)
 	data.set_value("controls","route_ring",show_route_ring)
 	data.set_value("controls","landing_guide",show_landing_guide)
@@ -217,7 +239,9 @@ func save_record() -> void:
 	data.set_value("display","art_style","oil" if oil_paint.visible else "normal")
 	if not resume_point.is_empty(): data.set_value("resume","foothold",resume_point)
 	if resumed_best_cs>0: data.set_value("resume","best_cs",resumed_best_cs)
-	data.save(record_path)
+	var text := SAVE_FORMAT.encode(data)
+	if web: web.offerSave(text)
+	elif native_save: native_save.offer(text)
 
 func web_command(args: Array) -> void:
 	if args.is_empty():
@@ -279,6 +303,10 @@ func web_command(args: Array) -> void:
 				segment_ghost.enabled=bool(args[1])
 				if not segment_ghost.enabled: segment_ghost.hide()
 				save_record()
+		"button_size":
+			if phase=="paused" and args.size()==2 and args[1] in ["compact","standard","large"]:
+				button_size=args[1]
+				save_record()
 		"art_style":
 			if phase=="paused" and args.size()==2 and args[1] in ["normal","oil"]:
 				oil_paint.visible=args[1]=="oil"
@@ -325,7 +353,11 @@ func valid_bookmark(point: Variant) -> bool:
 	var id: int = point.ledge
 	if id==Islands.ROUTE.size()-1 or (id>=Islands.ROUTE.size() and not Islands.Branches.STOPS.has(id)): return false
 	if point.checkpoint!=0 and point.checkpoint not in PRACTICE_STOPS: return false
-	return point.foot.distance_to(art.stop_position(id))<5.5 and point.charges<=player.MAX_DOUBLE_CHARGES
+	if point.foot.distance_to(art.stop_position(id))>=5.5 or point.charges>player.MAX_DOUBLE_CHARGES: return false
+	var hit := player.ground_at(point.foot,.12)
+	var body := hit.get("collider") as StaticBody3D
+	return body!=null and not body is AnimatableBody3D and body.get_meta("ledge",-1)==id and \
+		hit.normal.y>=cos(player.floor_max_angle) and absf(hit.position.y-point.foot.y)<=.075
 
 func remember_foothold() -> void:
 	if practice_start or not player.is_on_floor() or player.grab.active or player.spring_pad or player.track: return
@@ -374,6 +406,8 @@ func restore_foothold() -> void:
 func start_run(from_checkpoint := 0, restore := false) -> void:
 	if from_checkpoint!=0 and (from_checkpoint not in PRACTICE_STOPS or (practice_unlocks & (1<<from_checkpoint))==0): return
 	rooftop_ambience.silence()
+	jump_review.clear()
+	if web: web.practiceMiss("")
 	practice_start=from_checkpoint
 	practice_goal=Islands.CHECKPOINTS[Islands.CHECKPOINTS.find(from_checkpoint)+1] if practice_start else 0
 	practice_best=art.stop_position(from_checkpoint).y
@@ -421,6 +455,7 @@ func toggle_pause() -> void:
 	update_hud()
 
 func interrupt_run() -> void:
+	retry_save()
 	if phase not in ["playing","interrupted"]: return
 	remember_foothold()
 	phase="interrupted" if touch_web else "paused"
@@ -452,8 +487,8 @@ func _input(event: InputEvent) -> void:
 			if event.pressed: queue_jump()
 			get_viewport().set_input_as_handled()
 		elif event.pressed:
-			if key == KEY_ENTER and phase in ["won","intro"]:
-				start_run(practice_start)
+			if key == KEY_ENTER and phase in ["won","intro"] and not web:
+				start_run(practice_start,phase=="intro" and not resume_point.is_empty())
 			elif key>=KEY_1 and key<=KEY_5 and phase=="intro" and not web:
 				web_command(["character",player.costumes.NAMES.keys()[key-KEY_1]])
 			elif key>=KEY_6 and key<=KEY_8 and phase=="intro" and not web:
@@ -474,7 +509,7 @@ func _input(event: InputEvent) -> void:
 				web_command(["art_style","normal" if oil_paint.visible else "oil"])
 			elif key == KEY_4 and phase == "paused" and not web:
 				web_command(["segment_ghost",not segment_ghost.enabled])
-			elif key == KEY_R and phase == "paused":
+			elif key == KEY_R and phase == "paused" and not web:
 				start_run(practice_start)
 			elif key == KEY_BACKSPACE and phase in ["paused","won"] and not web:
 				show_intro()
@@ -509,6 +544,13 @@ func on_step(index: int, running: bool) -> void:
 func on_grip(index: int) -> void:
 	play_contact(index,-23.,1.65)
 
+func end_practice_flight(miss: bool) -> void:
+	if jump_review.target_id<0: return
+	if miss and web:
+		var review:=jump_review.result(art.stop_name(jump_review.target_id))
+		if not review.is_empty(): web.practiceMiss(JSON.stringify(review))
+	jump_review.clear()
+
 func on_landing(index: int, strength: float) -> void:
 	if phase != "playing": return
 	if strength>0. and not muted:
@@ -517,6 +559,7 @@ func on_landing(index: int, strength: float) -> void:
 		footfall.pitch_scale=lerpf(1.12,.89,strength)
 		footfall.play()
 	if index!=Islands.Branches.AWNING or player.ability!="hook": frame_aerial=false
+	if practice_start: end_practice_flight(art.stage(index)<art.stage(ledge))
 	if art.stage(index) < art.stage(ledge):
 		falls += 1
 		notice = "下層平台接住咗你"
@@ -567,9 +610,10 @@ func on_landing(index: int, strength: float) -> void:
 			var time := roundi(elapsed*100.)
 			if resumed_best_cs==0 or time<resumed_best_cs: resumed_best_cs=time
 			resumed_summary="續玩登頂 %s · 續玩最快 %s" % [summit_times.clock(time),summit_times.clock(resumed_best_cs)]
-			save_record()
 		else:
 			segment_ghost.finish_ascent(elapsed)
+			best=maxf(best,snappedf(player.position.y,.1))
+		save_record()
 		play_sound(SUMMIT_SOUND)
 	elif index!=0:
 		bookmark_clock=2.
@@ -604,7 +648,16 @@ func _physics_process(delta: float) -> void:
 	var turn := int(Input.is_physical_key_pressed(KEY_E)) - int(Input.is_physical_key_pressed(KEY_Q))
 	if turn != 0: orbit(turn*delta*2.1/3.55,0)
 	var move := world_move()
+	var leaving:=practice_start!=0 and player.is_on_floor()
+	var before:=player.position
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
+	if practice_start and phase=="playing" and not player.is_on_floor():
+		if leaving:
+			var target:=art.destination(ledge,alternate)
+			if target>=0:
+				jump_review.begin(target,before,art.stop_position(target),player.get_real_velocity(),player.GRAVITY)
+		if jump_review.target_id>=0:
+			jump_review.record(player.position,art.stop_position(jump_review.target_id),delta)
 	if phase=="playing": segment_ghost.advance(elapsed,player.position)
 	art.keys.advance(delta,player.is_on_floor() and player.grounded_ledge==9,player.position,muted)
 	if player.hook.time_left>0: landing_guide.hide()
@@ -612,7 +665,7 @@ func _physics_process(delta: float) -> void:
 		var foot_height:=snappedf(player.position.y,.1)
 		if practice_start or resumed_ascent:
 			practice_best=maxf(practice_best,foot_height)
-		elif foot_height>best or phase=="won":
+		elif phase=="playing" and foot_height>best:
 			best=maxf(best,foot_height)
 			save_record()
 	if phase=="playing":
@@ -632,6 +685,7 @@ func _physics_process(delta: float) -> void:
 			bookmark_clock=0.
 			remember_foothold()
 	if player.position.y < -9:
+		if practice_start: end_practice_flight(true)
 		clear_controls()
 		if practice_start: segment_ghost.reset_run()
 		else: segment_ghost.street_fall()
@@ -658,10 +712,10 @@ func _physics_process(delta: float) -> void:
 
 func intro_camera() -> void:
 	camera.fov = 52
-	camera.position = Vector3(7.4+sin(menu_time*0.11)*0.4,4.7,11.8)
+	camera.position = Vector3(6.3+sin(menu_time*0.11)*0.27,3.94,9.55)
 	var viewport_size := get_viewport().get_visible_rect().size
 	var portrait := viewport_size.x < viewport_size.y
-	camera.look_at(Vector3(0.3 if portrait else -3.6,1.55 if portrait else 2.35,-3.5), Vector3.UP)
+	camera.look_at(Vector3(.1 if portrait else -5.45,.38 if portrait else 2.36,-3.5), Vector3.UP)
 
 func orbit(dx: float, dy: float) -> void:
 	frame_aerial=false
@@ -867,7 +921,7 @@ func update_hud() -> void:
 	if resumed_ascent: result=resumed_summary
 	var shown_best := practice_best if practice_start or resumed_ascent else best
 	var practice_name := art.stop_name(practice_start) if practice_start else ""
-	var resume_name := art.stop_name(resume_point.ledge) if not resume_point.is_empty() else ""
+	var resume_name := "%s · %.1f m" % [art.stop_name(resume_point.ledge),resume_point.foot.y] if not resume_point.is_empty() else ""
 	if web:
 		var practice_lines := {}
 		if phase=="intro":
@@ -914,6 +968,11 @@ func update_hud() -> void:
 			native_label.text+="\n區段練習 · "+practice_name
 		elif resumed_ascent: native_label.text+="\n續玩攀登"
 		if phase in ["paused","won"]: native_label.text+="\nBackspace · 主畫面"
+		if native_save.status in ["error","blocked","conflict"]:
+			native_label.text+="\n存檔未更新 · "+error_string(native_save.last_error) if native_save.status=="error" else "\n今局暫存 · 存檔受阻或已由另一個實例更新"
+		elif native_save.status=="recovered": native_label.text+="\n已由可讀存檔恢復 · 原檔保留"
+		elif native_save.status=="corrupt": native_label.text+="\n存檔無法讀取 · 原檔保留"
+
 		if phase=="paused": native_label.text+="\n4 · 個人影子 "+("開" if segment_ghost.enabled else "關")
 		if phase in ["intro","paused"]:
 			for card: Array in art.lost_property.cards():

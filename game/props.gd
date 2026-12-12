@@ -10,7 +10,14 @@ func material(tint: String) -> StandardMaterial3D:
 	if not materials.has(tint):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(tint)
-		mat.roughness = 0.78
+		mat.roughness = .82
+		# Brushed brass, zinc and powder-coated steel catch a broad highlight.
+		if tint in ["d5a24e","e7bc69","e3b565","dfba6b","e4a842","edbd5f","b68142"]:
+			mat.metallic = .56
+			mat.roughness = .37
+		elif tint in ["b8c6c0","a8b9b2","c7ccbb","aebcb8","adbac0","435457","5c6c6b","735444"]:
+			mat.metallic = .46
+			mat.roughness = .49
 		materials[tint] = mat
 	return materials[tint]
 
@@ -48,7 +55,7 @@ func trim_box(parent: Node3D, pos: Vector3, size: Vector3, tint: String) -> Mesh
 
 # For fixed trim on a single prop, keep one mesh per shared finish. Labels,
 # custom shaders and collision shapes keep their own nodes and coordinates.
-func batch_static_trim(parent: StaticBody3D) -> void:
+func batch_static_trim(parent: Node3D) -> void:
 	var by_material := {}
 	for child in parent.get_children():
 		var part := child as MeshInstance3D
@@ -60,6 +67,7 @@ func batch_static_trim(parent: StaticBody3D) -> void:
 	for finish: Material in by_material:
 		var pieces: Array = by_material[finish]
 		if pieces.size() < 3: continue
+		var shadow_mode: GeometryInstance3D.ShadowCastingSetting = pieces[0].cast_shadow
 		var surface := SurfaceTool.new()
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for part: MeshInstance3D in pieces:
@@ -68,6 +76,7 @@ func batch_static_trim(parent: StaticBody3D) -> void:
 		var trim := MeshInstance3D.new()
 		trim.mesh = surface.commit()
 		trim.material_override = finish
+		trim.cast_shadow = shadow_mode
 		parent.add_child(trim)
 
 func rounded_box(size: Vector3, radius: float, smooth_bevel := true) -> ArrayMesh:
@@ -193,7 +202,7 @@ func footstool(b: StaticBody3D) -> void:
 	# One upholstered cushion, with a darker piping seam and four tapered feet.
 	var linen := preload("res://assets/surfaces/linen.webp")
 	var size := Vector3(3.14,.33,2.34)
-	var cushion := deck(b,size,"438b7e",.16)
+	var cushion := deck(b,size,"18a497",.16)
 	cushion.mesh = tufted_seat(size)
 	surface_scan(cushion,linen,1.25,.97,.58,true)
 	box(b,Vector3.DOWN*.35,Vector3(3.04,.14,2.24),"215e58",.065)
@@ -203,11 +212,11 @@ func footstool(b: StaticBody3D) -> void:
 			cone(b,Vector3(x,-.70,z),.34,.092,.14,"9c714a",16)
 	for x: float in [-.74,0.,.74]:
 		for z: float in [-.49,.49]:
-			cone(b,Vector3(x,-.037,z),.016,.055,.047,"38685b",16)
+			cone(b,Vector3(x,-.037,z),.016,.055,.047,"e3b565",16)
 
 func coffee_table(b: StaticBody3D) -> void:
 	var walnut := preload("res://assets/surfaces/walnut.webp")
-	surface_scan(deck(b,Vector3(3.12,.19,2.87),"966b4d",.095),walnut,2.85,.68,.46)
+	surface_scan(deck(b,Vector3(3.12,.19,2.87),"ad6745",.095),walnut,2.85,.68,.46)
 	box(b,Vector3(0,-.17,0),Vector3(2.98,.15,2.68),"533d32")
 	# The pull-out tray beneath the far edge still catches a missed lift.
 	surface_scan(solid(b,Vector3(.74,-.17,-1.79),Vector3(1.60,.13,.86),"ae8058",.045),walnut,2.85,.73,.46)
@@ -253,7 +262,7 @@ func cassette(b: StaticBody3D) -> void:
 	label(b,Vector3(0,0.065,-0.57),"SIDE A    /    60",0.18,"fff0c9",true)
 
 func speaker(b: StaticBody3D, top: Vector3) -> void:
-	solid(b,top+Vector3.DOWN*.73,Vector3(2.48,1.46,2.40),"a36842",.085)
+	surface_scan(solid(b,top+Vector3.DOWN*.73,Vector3(2.48,1.46,2.40),"ac613a",.085),preload("res://assets/surfaces/walnut.webp"),2.1,.64,.41)
 	box(b,top+Vector3(0,-.75,1.19),Vector3(2.31,1.30,.08),"383e3c",.045)
 	for x: float in [-.55,.55]:
 		var face:=top+Vector3(x,-.76,1.25)
@@ -277,7 +286,7 @@ func turntable(b: StaticBody3D) -> void:
 
 func skateboard(b: StaticBody3D) -> void:
 	deck(b,Vector3(1.65,0.16,4.05),"b98452",0.19)
-	box(b,Vector3(0,.010,0),Vector3(1.58,.040,3.95),"455253",0.18)
+	surface_scan(box(b,Vector3(0,.010,0),Vector3(1.58,.040,3.95),"364655",0.18),preload("res://assets/surfaces/road.webp"),.92,.98,.37)
 	for z in [-1,1]:
 		box(b,Vector3(0,.133,z*1.98),Vector3(1.58,.15,.56),"cb7d46",0.17).rotation.x=-z*.42
 		for x in [-.22,.22]: cone(b,Vector3(x,.038,z*1.18),.019,.045,.045,"c1bfab",12)
@@ -298,7 +307,7 @@ func bollard(b: StaticBody3D) -> void:
 	hit.position.y=-.125
 
 func container(b: StaticBody3D) -> void:
-	deck(b,Vector3(4.17,1.76,2.21),"367477")
+	surface_scan(deck(b,Vector3(4.17,1.76,2.21),"21787e"),preload("res://assets/surfaces/render.webp"),2.45,.58,.32)
 	for j in 16:
 		for z in [-1,1]: trim_box(b,Vector3((j-7.5)*.244,-.88,z*1.105),Vector3(.07,1.6,.08),"4f8989")
 		trim_box(b,Vector3((j-7.5)*.244,0.016,0),Vector3(.065,.034,2.02),"5f9290")
@@ -327,7 +336,7 @@ func cable_reel(b: StaticBody3D) -> void:
 		rim(b,axle+Vector3.RIGHT*(i-4.5)*.22,1.09,.043,"5c6c6b").rotation.z=PI/2
 
 func girder(b: StaticBody3D) -> void:
-	deck(b,Vector3(4.55,.16,.76),"ca6b40")
+	surface_scan(deck(b,Vector3(4.55,.16,.76),"e36934"),preload("res://assets/surfaces/render.webp"),1.7,.57,.35)
 	box(b,Vector3(0,-.54,0),Vector3(4.52,.83,.17),"ad5134")
 	box(b,Vector3(0,-.98,0),Vector3(4.55,.16,.76),"cb7949")
 	for x in [-1.82,-1.36,1.36,1.82]:

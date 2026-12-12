@@ -1,5 +1,49 @@
 extends "res://tests/branches.gd"
 
+func standing_and_hanging() -> bool:
+	game.start_run()
+	await frames(8)
+	game.player.equip("glide")
+	game.web_command(["hide"])
+	var clock:=game.elapsed
+	var foot:=game.player.position
+	var power:=game.player.ability_time
+	game.web_command(["hide"])
+	await frames(20)
+	if not check(game.phase=="interrupted" and game.elapsed==clock and game.player.position==foot and
+		game.player.ability_time==power and game.player.is_on_floor(),"repeated hide freezes a standing player"): return false
+	game.web_command(["resume"])
+	await frames(2)
+	if not check(game.elapsed>clock,"standing timer resumes only on deliberate input"): return false
+
+	game.start_run()
+	game.player.reset_at(Land.ROUTE[12]+Vector3.BACK*.35)
+	await frames(10)
+	game.face_target()
+	game.player.grab.rng.seed=1
+	game.web_command(["sprint",true])
+	game.web_command(["stick",0,-1])
+	await frames(8)
+	game.web_command(["jump"])
+	await frames(4)
+	game.web_command(["stick",0,0])
+	game.web_command(["sprint",false])
+	for tick in 120:
+		await frames(1)
+		if not game.player.grab.active: continue
+		clock=game.elapsed
+		foot=game.player.position
+		var grip_time := game.player.grab.elapsed
+		game.web_command(["hide"])
+		game.web_command(["hide"])
+		await frames(20)
+		if not check(game.phase=="interrupted" and game.elapsed==clock and game.player.position==foot and
+			game.player.grab.elapsed==grip_time and game.player.grab.active,"repeated hide freezes an actual grip"): return false
+		game.web_command(["resume"])
+		await frames(2)
+		return check(game.elapsed>clock and game.player.grab.elapsed>grip_time,"post-interruption grip resumes deliberately")
+	return check(false,"failed to reach girder grip fixture")
+
 func run() -> void:
 	game=Game.new()
 	game.record_path=course_test_save
@@ -7,6 +51,7 @@ func run() -> void:
 	game.best=100
 	game.muted=true
 	game.touch_web=true
+	if not await standing_and_hanging(): return
 	game.start_run()
 	await frames(6)
 	var player:=game.player
@@ -58,5 +103,6 @@ func run() -> void:
 	game.web_command(["hide"])
 	if not check(game.phase=="paused","desktop focus loss opens the existing pause menu"):return
 	print("PASS mobile interruption holds airborne and moving-platform state until deliberate input")
+	print("PASS repeated interruption freezes standing and hanging states")
 	game.free()
 	quit()

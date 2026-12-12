@@ -1,0 +1,10 @@
+PASS unsupported browser shows a compatibility message
+PASS one-tap recovery and first jump after **/controls-*.js
+PASS one-tap recovery and first jump after **/index-*.js
+PASS one-tap recovery and first jump after **/*.wasm
+PASS one-tap recovery and first jump after **/*.pck
+PASS download finishes without a reload after a long stall
+PASS download finishes without a reload after a lost connection
+PASS interrupted response body .pck streaming
+PASS interrupted response body .wasm streaming
+PASS interrupted response body .wasm buffered

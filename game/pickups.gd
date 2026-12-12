@@ -61,6 +61,8 @@ func build(art: Props, bodies: Dictionary) -> void:
 					art.tube(obj,Vector3.DOWN*.13,elbow,.034,"eaf2e5")
 					art.tube(obj,elbow,tip,.034,"eaf2e5")
 					art.tube(obj,tip,side*.17-Vector3.UP*.035,.022,"ffcc64")
+		# All eight frame rails move together with the pickup.
+		art.batch_static_trim(obj)
 
 func reset() -> void:
 	count=0

@@ -5,17 +5,19 @@ var paint := StandardMaterial3D.new()
 var box_mesh := BoxMesh.new()
 var route := Curve3D.new()
 var buses: MultiMesh
+var water_towers: Array[Transform3D] = []
+var roof_gardens: Array[Transform3D] = []
 
 func _init() -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	paint.roughness = .85
 
-func add_box(surface: SurfaceTool, centre: Vector3, size: Vector3, colour: Color, pitch := 0.) -> void:
+func add_box(surface: SurfaceTool, centre: Vector3, size: Vector3, colour: Color, pitch := 0., roll := 0.) -> void:
 	var arrays := box_mesh.surface_get_arrays(0)
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var rotation := Basis(Vector3.RIGHT,pitch)
+	var rotation := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)
 	for index in arrays[Mesh.ARRAY_INDEX]:
 		surface.set_color(colour)
 		surface.set_normal(rotation*normals[index])
@@ -152,7 +154,83 @@ func advance(time: float) -> void:
 		var pose := route.sample_baked_with_rotation(at,true)
 		buses.set_instance_transform(i,pose)
 
+# A single instanced mesh per roof type. Never put scenery on playable roofs.
+func roof_detail(roof: Vector3, address: Vector2i) -> void:
+	var pose := Transform3D(Basis(Vector3.UP,posmod(address.x,4)*PI*.5),roof)
+	var kind := posmod(3*address.x + address.y*7 + address.x*address.y,11)
+	if kind<3:
+		water_towers.append(pose)
+	elif kind<6:
+		roof_gardens.append(pose)
+
+func finish_roofs() -> void:
+	var steel := Color("324555")
+	var tank := SurfaceTool.new()
+	tank.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x: float in [-.63,.63]:
+		for z: float in [-.63,.63]:
+			add_box(tank,Vector3(x,.07,z),Vector3(.16,1.8,.16),steel)
+	add_box(tank,Vector3(0,.93,0),Vector3(1.9,.15,1.9),steel)
+	add_box(tank,Vector3(0,1.71,0),Vector3(1.65,1.48,1.65),Color("994a42"))
+	for y: float in [1.10,2.28]:
+		add_box(tank,Vector3(0,y,0),Vector3(1.68,.14,1.68),Color("b9856a"))
+	add_box(tank,Vector3(0,2.48,0),Vector3(1.84,.12,1.84),Color("375666"))
+	add_box(tank,Vector3(.9,1.22,.12),Vector3(.1,2.65,.1),steel)
+	instances(tank,water_towers)
+
+	var garden := SurfaceTool.new()
+	garden.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Lightweight louvred pergolas with canvas, in the same colour family as the shops.
+	for x: float in [-1.7,1.7]:
+		for z: float in [-.95,.95]:
+			add_box(garden,Vector3(x,.37,z),Vector3(.11,2.05,.11),steel)
+	for i in 9:
+		add_box(garden,Vector3((i-4)*.43,1.40,0),Vector3(.425,.11,2.45),
+			Color("268c89") if i%2==0 else Color("f9d79f"),-.075)
+	add_box(garden,Vector3(0,.04,.76),Vector3(3.,.7,.65),Color("b86949"))
+	for i in 5:
+		add_box(garden,Vector3((i-2)*.58,.46,.76),Vector3(.53,.45+.25*(i%2),.52),Color("2e7867"))
+	instances(garden,roof_gardens)
+
+# The harbour crossing is one static mesh, with no physics or shadow pass.
+func harbour_bridge() -> void:
+	var span := SurfaceTool.new()
+	span.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pier := Color("874954")
+	var lacquer := Color("f46541")
+	var cable := Color("ffe6bb")
+	add_box(span,Vector3(0,4.,0),Vector3(136.,1.25,3.2),pier)
+	add_box(span,Vector3(0,4.7,0),Vector3(136.,.36,3.3),lacquer)
+	for x in [-56,-32,0,32,56]:
+		add_box(span,Vector3(x,-4.2,0),Vector3(1.55,16.,2.45),pier)
+	for x in [-32,32]:
+		for side in [-1,1]:
+			add_box(span,Vector3(x,14.,side*1.32),Vector3(1.35,23.,.88),lacquer)
+		for y in [11,22,25]:
+			add_box(span,Vector3(x,y,0),Vector3(1.45,.8,3.62),pier)
+		add_box(span,Vector3(x,25.7,0),Vector3(.85,.65,1.),cable)
+		for side: int in [-1,1]:
+			for i in range(1,7):
+				var rise := 9.+1.6*i
+				var run := 4.4*i*side
+				var centre := Vector3(x+run*.5,4.8+rise*.5,.76)
+				add_box(span,centre,Vector3(.19,Vector2(run,rise).length(),.19),cable,0.,atan2(run,rise))
+	# A moored double-deck ferry in the gap. Its waterline meets the harbour
+	# surface at -12.18 m. Share the one bridge draw instead of another pass.
+	var hull := Vector3(18,-12.1,12)
+	add_box(span,hull,Vector3(10.6,1.26,3.3),Color("244261"))
+	add_box(span,hull+Vector3.UP*.82,Vector3(10.5,.44,3.3),lacquer)
+	for level in 2:
+		var cabin := hull+Vector3(.45,1.52+level*1.05,0)
+		add_box(span,cabin,Vector3(8.-level,1.,2.85),Color("276077"))
+		add_box(span,cabin+Vector3.UP*.43,Vector3(8.6-level,.22,3.10),cable)
+		for i in range(-3,4):
+			add_box(span,cabin+Vector3.RIGHT*i,Vector3(.12,.93,2.9),cable)
+	add_box(span,hull+Vector3(-1.9,3.65,0),Vector3(.94,1.45,1.15),lacquer)
+	instances(span,[Transform3D(Basis.IDENTITY,Vector3(-16,0,-83))])
+
 func _ready() -> void:
+	harbour_bridge()
 	build_shops()
 	build_trees()
 	build_buses()

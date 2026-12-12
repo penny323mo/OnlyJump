@@ -3,9 +3,18 @@ const Game = preload("res://game/ascent.gd")
 const Land = preload("res://game/islands.gd")
 var game: Game
 var pre_jump_marks := 0
-var course_test_save := "user://onlyjump-course-test-%s-%s.cfg" % [OS.get_process_id(),Time.get_ticks_usec()]
+var course_test_save: String
 
 func _initialize() -> void:
+	# No gameplay test may fall back to the player's user:// namespace.
+	var args:=OS.get_cmdline_user_args()
+	var dir:=args[1].simplify_path() if args.size()==2 else ""
+	var home:=OS.get_user_data_dir().simplify_path()
+	if not dir.is_absolute_path() or dir.contains("://") or dir==home or dir.begins_with(home+"/") or DirAccess.make_dir_absolute(dir)!=OK:
+		printerr("Pass a fresh absolute save directory via scripts/test-native.sh")
+		quit(2)
+		return
+	course_test_save=dir.path_join("summit.cfg")
 	call_deferred("run")
 
 func frames(n: int) -> void:

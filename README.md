@@ -6,11 +6,15 @@
 
 「距頂」按腳底同終點嘅垂直高度差即時更新，跌落下層時會加返。最高落腳紀錄按腳底企穩嘅高度計，精確到 0.1 米。沿斜桿行上高處同搭吊籃升高都會更新紀錄，並儲存喺目前瀏覽器。
 
-正式攀登企穩喺固定落腳位時，遊戲會記低位置、鏡頭、時間、起跳同跌落次數，以及已執道具同剩餘次數。重新打開遊戲可以撳「繼續上次攀登」（桌面版按 C）。續玩有獨立最快時間，練習期間亦會保留原本嘅續玩位置。
+正式攀登企穩喺固定落腳位時，遊戲會記低位置、鏡頭、時間、起跳同跌落次數，以及已執道具同剩餘次數。重新打開網頁時，主掣會顯示「繼續攀登」、物件名同高度。撳「由頭開始」要再確認，清除續玩位置後仍會保留收藏同成績。續玩有獨立最快時間，練習期間亦會保留原本嘅續玩位置。
+
+瀏覽器顯示「已儲存」代表今次寫入已經完成。見到「暫存模式」時，今局進度唔會永久儲存。若另一個分頁已儲存較新進度，舊分頁會停止寫入，重新載入先會讀到最新版本。
 
 首次踩上天台太陽傘會記低完賽時間、起跳同跌落次數。再玩時，首次踩返最快嗰局經過嘅物件，計時器下方會短暫顯示快慢差距。兩條路喺電子琴會合，就可以知道行捲尺捷徑慳咗幾多時間。暫停期間會停錶。
 
 正式攀登到過錄音帶、玩具跑車或失物招領枱後，主畫面會解鎖相應嘅「區段練習」。練習沿原本路線到下一個 Checkpoint，跌到街面就返該段起點，進度同成績獨立計算。桌面版主畫面可以用 6、7、8 選段。
+
+網頁版練習失手跌返下層或街面時，可以撳「睇返上一跳」。俯視圖用白線標示最近兩秒腳位，綠點係目標中心，黃框係起跳一刻未修正方向嘅估算。回看期間會停錶，離開練習唔會將呢段重播寫入存檔。
 
 每段練習會各自保留最快完成時間同最快零跌落時間，選段同完成時都睇到。就算搏捷徑跌過，仍然可以刷新最快時間。
 
@@ -18,7 +22,7 @@
 
 完成一次途經錄音帶同電子琴嘅正式攀登，就會錄低嗰段嘅個人影子。之後再踩上錄音帶，或者由錄音帶開始練習，就會見到有錄影嘅最快一局點跑。「暫停 → 遊戲選項」可以關掉影子。
 
-網頁版開場會按裝置顯示第一跳嘅操作。遊戲途中想查助跑跳、轉鏡或者落點符號，可以撳「暫停 → 操作說明」，睇完撳「繼續攀登」接返同一局。
+網頁版頭三跳會依次提示前行起跳、對準同加速跳。撳提示就可以略過。遊戲途中想查助跑跳、轉鏡或者落點符號，可以撳「暫停 → 操作說明」，睇完撳「繼續攀登」接返同一局。
 
 第一跳可以沿天台短線行到起跳線。唱盤外圍有固定木邊同銅嵌線，黑膠上嘅圓紋會一路轉。吊籃喺站頭停定而踏板放平時，黃邊會亮起，可以上落。
 
@@ -117,19 +121,12 @@ python3 -m http.server 8137 --bind 127.0.0.1 --directory build/web
 
 推送至 main 會觸發 GitHub Actions，下載指定版本的 Godot、核對 SHA-256、匯出單執行緒 WebGL 2 版本、以遊戲物理驗證整段路線，再發佈至 GitHub Pages。可在 Actions 手動重新部署。
 
+先將 `TMPDIR` 設為測試專用嘅暫存目錄。每次執行原生測試要用新目錄，避免讀寫玩家嘅存檔。
+
 ```sh
 godot --headless --import
-godot --headless --fixed-fps 60 --script tests/route.gd
-godot --headless --fixed-fps 60 --script tests/stance.gd
-godot --headless --fixed-fps 60 --script tests/branches.gd
-godot --headless --fixed-fps 60 --script tests/lift.gd
-godot --headless --fixed-fps 60 --script tests/tape_measure.gd
-godot --headless --fixed-fps 60 --script tests/pendulum.gd
-godot --headless --fixed-fps 60 --script tests/spirit_level.gd
-godot --headless --fixed-fps 60 --script tests/grips.gd
-godot --headless --fixed-fps 60 --script tests/records.gd
-godot --headless --fixed-fps 60 --script tests/camera.gd
-godot --headless --fixed-fps 60 --script tests/grapple.gd
+bash scripts/test-native.sh "$(mktemp -d "${TMPDIR:?}/onlyjump-native.XXXXXX")"
+node --test tests/touch-controls.cjs
 ```
 
 本機裝有 Playwright 同 WebKit 時，可以開住上面嘅本機伺服器，執行 `node tests/iphone-duo.cjs`。測試會用短手暴龍跑跳上腳凳，再喺同一局切換十組 iPhone Duo 視窗尺寸，逐次驗證雙指操作同跳躍次數。[WebKit 公布嘅 Safari 尺寸表](https://webkit.org/blog/18486/webkit-features-for-safari-27-1/#viewport-sizes)
