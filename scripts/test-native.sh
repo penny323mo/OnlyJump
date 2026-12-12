@@ -36,6 +36,14 @@ run_suite opening fixed 14000 opening \
   'PASS nine forgiving walk jumps and a continuous ordinary climb to the camera'
 run_suite practice_review fixed 90 practice_review \
   'PASS practice miss direction, moving target and two-second limit'
+run_suite grip_window fixed 900 skill_routes \
+  'PASS practice grip window, deterministic pull, timeout, pause and release'
+run_suite rescue fixed 2000 skill_routes \
+  'PASS four forecast rescues, main route directions, no-hit and independent switch'
+run_suite preview fixed 90 skill_routes \
+  'PASS eleven branch previews, exits, live collapse timing and unavailable surfaces'
+run_suite section_shadows fixed 900 section_shadows \
+  'PASS three practice sections, fastest and clean playback, split deltas and invalid traces'
 run_suite practice_ghost fixed 2500 practice_ghost \
   'PASS course cues, persistent practice unlocks, safe retries and optional personal ghost' \
   'PASS independent fastest and clean practice records survive reopening'

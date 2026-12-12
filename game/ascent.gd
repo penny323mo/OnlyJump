@@ -37,6 +37,7 @@ var practice_start := 0
 var practice_goal := 0
 var practice_best := 0.
 var practice_times := preload("res://game/practice_times.gd").new()
+var practice_ghost := preload("res://game/practice_ghost.gd").new()
 var resume_point := {}
 var bookmark_clock := 0.
 var resumed_ascent := false
@@ -66,6 +67,10 @@ var camera_sweep := PhysicsShapeQueryParameters3D.new()
 var camera_ray := PhysicsRayQueryParameters3D.new()
 var show_route_ring := false
 var show_landing_guide := true
+var manual_grip := true
+var rescue_hints := true
+var rescue_message := ""
+var return_until := 0.
 # Capture the view when a movement gesture begins. Automatic camera motion
 # must not feed back into that same held direction and turn it into a circle.
 var native_drag := false
@@ -191,6 +196,7 @@ func _ready() -> void:
 func apply_save(data: ConfigFile) -> void:
 	summit_times.load_best(data.get_value("run","fastest_ascent",{}),Islands.Branches.STOPS)
 	practice_times.load_records(data.get_value("practice","times",{}),PRACTICE_STOPS)
+	practice_ghost.load_records(data.get_value("practice","ghosts",{}),practice_times.records)
 	var unlocked: Variant = data.get_value("run","practice_unlocks",0)
 	var splits: Dictionary = summit_times.best.get("splits",{})
 	for id: int in PRACTICE_STOPS:
@@ -203,6 +209,8 @@ func apply_save(data: ConfigFile) -> void:
 	if costume is String and player.costumes.NAMES.has(costume): player.costumes.select(costume)
 	show_route_ring=SAVE_FORMAT.read_bool(data,"controls","route_ring",false)
 	show_landing_guide=SAVE_FORMAT.read_bool(data,"controls","landing_guide",true)
+	manual_grip=SAVE_FORMAT.read_bool(data,"controls","manual_grip",true)
+	rescue_hints=SAVE_FORMAT.read_bool(data,"controls","rescue_hints",true)
 	best=SAVE_FORMAT.height(data,Islands.ROUTE,Islands.PREVIOUS_HEIGHTS)
 	muted=SAVE_FORMAT.read_bool(data,"run","muted",false)
 	var size_choice: Variant=data.get_value("controls","button_size","")
@@ -228,12 +236,15 @@ func save_record() -> void:
 	data.set_value("run","practice_unlocks",practice_unlocks)
 	if art.lost_property.collected: data.set_value("discovery","lost_property",art.lost_property.collected)
 	if not practice_times.records.is_empty(): data.set_value("practice","times",practice_times.records)
+	if not practice_ghost.records.is_empty(): data.set_value("practice","ghosts",practice_ghost.records)
 	var trace := segment_ghost.trace()
 	if not trace.is_empty(): data.set_value("run","segment_ghost",trace)
 	if not button_size.is_empty(): data.set_value("controls","button_size",button_size)
 	data.set_value("controls","character",player.costumes.key)
 	data.set_value("controls","route_ring",show_route_ring)
 	data.set_value("controls","landing_guide",show_landing_guide)
+	data.set_value("controls","manual_grip",manual_grip)
+	data.set_value("controls","rescue_hints",rescue_hints)
 	data.set_value("controls","segment_ghost",segment_ghost.enabled)
 	data.set_value("run","muted",muted)
 	data.set_value("display","art_style","oil" if oil_paint.visible else "normal")
@@ -255,7 +266,9 @@ func web_command(args: Array) -> void:
 		"continue_ascent":
 			if phase=="intro" and not resume_point.is_empty(): start_run(0,true)
 		"practice":
-			if phase=="intro" and args.size()==2: start_run(int(args[1]))
+			if phase=="intro" and args.size() in [2,3]:
+				if args.size()==3 and str(args[2]) in practice_ghost.MODES: practice_ghost.mode=str(args[2])
+				start_run(int(args[1]))
 		"pause": toggle_pause()
 		"hide": interrupt_run()
 		"resume":
@@ -295,7 +308,7 @@ func web_command(args: Array) -> void:
 			if phase == "playing": face_target()
 		"sprint":
 			if phase in ["playing","interrupted"] and args.size()==2: sprint = bool(args[1])
-		"route_ring","landing_guide":
+		"route_ring","landing_guide","manual_grip","rescue_hints":
 			if phase=="paused" and args.size()==2:
 				set_hint(str(args[0]),bool(args[1]))
 		"segment_ghost":
@@ -317,6 +330,7 @@ func web_command(args: Array) -> void:
 	update_hud()
 
 func clear_controls() -> void:
+	rescue_message=""
 	landing_guide.hide()
 	stick = Vector2.ZERO
 	native_drag = false
@@ -409,6 +423,8 @@ func start_run(from_checkpoint := 0, restore := false) -> void:
 	jump_review.clear()
 	if web: web.practiceMiss("")
 	practice_start=from_checkpoint
+	return_until=0.
+	player.grab.manual=practice_start!=0 and manual_grip
 	practice_goal=Islands.CHECKPOINTS[Islands.CHECKPOINTS.find(from_checkpoint)+1] if practice_start else 0
 	practice_best=art.stop_position(from_checkpoint).y
 	practice_times.finish_summary=""
@@ -436,6 +452,7 @@ func start_run(from_checkpoint := 0, restore := false) -> void:
 	camera_pitch = deg_to_rad(24)
 	notice = ""
 	player.reset_at(practice_spawn(from_checkpoint))
+	practice_ghost.begin(from_checkpoint,player.position)
 	if restore: restore_foothold()
 	if practice_start: face_target()
 	game_camera(1.0,true)
@@ -493,6 +510,9 @@ func _input(event: InputEvent) -> void:
 				web_command(["character",player.costumes.NAMES.keys()[key-KEY_1]])
 			elif key>=KEY_6 and key<=KEY_8 and phase=="intro" and not web:
 				start_run(PRACTICE_STOPS[key-KEY_6])
+			elif key==KEY_G and phase=="intro" and not web:
+				practice_ghost.mode="fastest" if practice_ghost.mode=="clean" else "clean"
+				update_hud()
 			elif key==KEY_C and phase=="intro" and not web:
 				web_command(["continue_ascent"])
 			elif key in [KEY_ESCAPE,KEY_P]:
@@ -509,6 +529,10 @@ func _input(event: InputEvent) -> void:
 				web_command(["art_style","normal" if oil_paint.visible else "oil"])
 			elif key == KEY_4 and phase == "paused" and not web:
 				web_command(["segment_ghost",not segment_ghost.enabled])
+			elif key == KEY_5 and phase == "paused" and not web:
+				set_hint("rescue_hints",not rescue_hints)
+			elif key == KEY_6 and phase == "paused" and not web:
+				set_hint("manual_grip",not manual_grip)
 			elif key == KEY_R and phase == "paused" and not web:
 				start_run(practice_start)
 			elif key == KEY_BACKSPACE and phase in ["paused","won"] and not web:
@@ -559,19 +583,27 @@ func on_landing(index: int, strength: float) -> void:
 		footfall.pitch_scale=lerpf(1.12,.89,strength)
 		footfall.play()
 	if index!=Islands.Branches.AWNING or player.ability!="hook": frame_aerial=false
-	if practice_start: end_practice_flight(art.stage(index)<art.stage(ledge))
+	if practice_start:
+		end_practice_flight(art.stage(index)<art.stage(ledge))
+		if index!=practice_start: practice_ghost.land(index,elapsed)
 	if art.stage(index) < art.stage(ledge):
 		falls += 1
 		notice = "下層平台接住咗你"
 	elif index != ledge:
 		notice = "跣腳時拉返向鋼樑，可以試扶邊" if index==16 else ""
-	if index!=ledge: alternate=false
+	rescue_message=""
+	if index!=ledge:
+		alternate=false
+		return_until=elapsed+3. if index in Islands.Branches.RESCUES and rescue_hints else 0.
 	if practice_start==0 and not resumed_ascent:
 		summit_times.land(index,elapsed,player.jump_count,falls)
 		if index in PRACTICE_STOPS and (practice_unlocks & (1<<index))==0:
 			practice_unlocks |= 1<<index
 			save_record()
-	if index==segment_ghost.START and not resumed_ascent and practice_start in [0,segment_ghost.START]:
+	# With no section replay, retain the original cassette preview for
+	# fastest only. Never label an official route as a zero-fall practice.
+	var fallback:=practice_start==segment_ghost.START and practice_ghost.mode=="fastest" and practice_ghost.selected.is_empty()
+	if index==segment_ghost.START and not resumed_ascent and (not practice_start or fallback):
 		segment_ghost.enter_segment(elapsed,player.position,practice_start==0)
 	elif index==segment_ghost.FINISH:
 		segment_ghost.exit_segment(elapsed,player.position)
@@ -599,7 +631,10 @@ func on_landing(index: int, strength: float) -> void:
 		rooftop_ambience.silence()
 		landing_guide.hide()
 		segment_ghost.hide()
-		if practice_times.finish(practice_start,elapsed,falls): save_record()
+		var old: Dictionary=practice_times.records.get(practice_start,{})
+		if practice_times.finish(practice_start,elapsed,falls):
+			practice_ghost.finish(practice_start,elapsed,player.position,old,practice_times.records[practice_start])
+			save_record()
 		play_sound(SUMMIT_SOUND)
 	elif index == Islands.ROUTE.size()-1:
 		phase = "won"
@@ -633,9 +668,40 @@ func queue_jump() -> void:
 
 func set_hint(which: String, enabled: bool) -> void:
 	if which=="route_ring": show_route_ring = enabled
-	if which=="landing_guide": show_landing_guide = enabled
+	if which=="landing_guide":
+		show_landing_guide=enabled
+		if not enabled: landing_guide.hide()
+	if which=="manual_grip":
+		manual_grip=enabled
+		player.grab.manual=practice_start!=0 and enabled
+	if which=="rescue_hints":
+		rescue_hints=enabled
+		rescue_message=""
+		return_until=0.
 	save_record()
 	update_hud()
+
+func direction_arrow(offset: Vector3) -> String:
+	var screen:=Vector2(offset.x,offset.z).rotated(camera_yaw)
+	if screen.length_squared()<.01: return "◎"
+	return ["→","↘","↓","↙","←","↖","↑","↗"][posmod(roundi(screen.angle()/(PI/4.)),8)]
+
+func refresh_guidance(move: Vector2, delta: float) -> void:
+	rescue_message=""
+	if phase!="playing" or player.grab.active: return
+	var target:=art.destination(ledge,alternate)
+	var falling:=rescue_hints and not player.is_on_floor() and player.velocity.y<0. and target>=0
+	# Below the highest reachable handhold. Reuse the marker's first solid
+	# contact, never the nearest object by distance or the last frame's mark.
+	var missed:=falling and player.position.y+player.grab.HAND_HEIGHT<art.stop_position(target).y
+	if show_landing_guide or missed:
+		landing_guide.refresh(player,move,delta)
+		var catch_id:=landing_guide.predicted_ledge
+		if missed and catch_id in Islands.Branches.RESCUES and catch_id!=ledge:
+			rescue_message="%s 落點 · %s" % [direction_arrow(landing_guide.global_position-player.position),art.stop_name(catch_id)]
+		if not show_landing_guide: landing_guide.hide()
+	if rescue_hints and player.is_on_floor() and elapsed<return_until and not alternate and ledge in Islands.Branches.RESCUES and not aiming_at_aerial():
+		rescue_message="%s 接返主線 · %s" % [direction_arrow(art.stop_position(target)-player.position),art.stop_name(target)]
 
 func _physics_process(delta: float) -> void:
 	if phase=="interrupted" and recenter_camera: game_camera(delta,true)
@@ -658,7 +724,13 @@ func _physics_process(delta: float) -> void:
 				jump_review.begin(target,before,art.stop_position(target),player.get_real_velocity(),player.GRAVITY)
 		if jump_review.target_id>=0:
 			jump_review.record(player.position,art.stop_position(jump_review.target_id),delta)
-	if phase=="playing": segment_ghost.advance(elapsed,player.position)
+	if phase=="playing":
+		if practice_start: practice_ghost.record(elapsed,player.position)
+		if practice_start and not practice_ghost.selected.is_empty():
+			var replay:=practice_ghost.selected
+			segment_ghost.play_trace(replay.samples,elapsed,player.position,replay.breaks)
+		else:
+			segment_ghost.advance(elapsed,player.position)
 	art.keys.advance(delta,player.is_on_floor() and player.grounded_ledge==9,player.position,muted)
 	if player.hook.time_left>0: landing_guide.hide()
 	if player.is_on_floor() and player.grounded_ledge>=0 and not player.grab.active:
@@ -694,6 +766,7 @@ func _physics_process(delta: float) -> void:
 		alternate=false
 		ledge = practice_start
 		player.reset_at(practice_spawn(practice_start))
+		if practice_start: practice_ghost.record(elapsed,player.position,true)
 		player.jump_count = count
 		notice = "返回練習起點" if practice_start else "跌返街面，返到起點"
 		camera_yaw = 0.0
@@ -706,7 +779,7 @@ func _physics_process(delta: float) -> void:
 	hud_clock += delta
 	if player.grab.active or (player.is_on_floor() and move.is_zero_approx() and not player.coasting()): landing_guide.hide()
 	if hud_clock >= 0.06:
-		if phase=="playing" and show_landing_guide and not player.grab.active: landing_guide.refresh(player,move,delta)
+		refresh_guidance(move,delta)
 		hud_clock = 0
 		update_hud()
 
@@ -904,6 +977,10 @@ func update_hud() -> void:
 		approach=art.branches.approach_hint(next,art.stop_name(art.destination(next,false)))
 	var grip_action:=""
 	if player.grab.active: grip_action="撐上" if player.grab.can_pull_up() else "攀爬中"
+	var hand_prompt:=""
+	if player.grab.active and player.grab.awaiting_pull:
+		grip_action="扶邊"
+		hand_prompt="✋ %s 推向邊緣捉實" % direction_arrow(player.grab.forward)
 	var hook_hint:=""
 	if player.ability=="hook":
 		if player.hook.time_left>0: hook_hint="收索中"
@@ -917,6 +994,8 @@ func update_hud() -> void:
 	if practice_start:
 		var section_record := practice_times.record_line(practice_start)
 		if phase=="won": result=practice_times.finish_summary
+		elif segment_ghost.enabled and elapsed<practice_ghost.delta_until:
+			pace=practice_ghost.delta_text
 		else: pace=section_record
 	if resumed_ascent: result=resumed_summary
 	var shown_best := practice_best if practice_start or resumed_ascent else best
@@ -927,12 +1006,17 @@ func update_hud() -> void:
 		if phase=="intro":
 			for id: int in PRACTICE_STOPS:
 				practice_lines[str(id)]=practice_times.record_line(id)
+			practice_lines["ghosts"]={}
+			for id: int in practice_ghost.records:
+				practice_lines.ghosts[str(id)]=practice_ghost.records[id].keys()
 		var collection := JSON.stringify(art.lost_property.cards()) if phase in ["intro","paused"] else ""
 		var message := notice if rider_hint.is_empty() else rider_hint
+		if not rescue_message.is_empty() and not notice.begins_with("尋回失物"): message=rescue_message
 		if not approach.is_empty(): message=approach
-		if player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
+		if not hand_prompt.is_empty(): message=hand_prompt
+		elif player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
 		var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
-		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection)
+		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection,manual_grip,rescue_hints)
 		var show_pickups:=phase=="playing" and not player.spring_pad and not player.grab.active and player.hook.time_left<=0 and not tracking_aerial()
 		var hint: Node3D=art.pickups.visible_hint(camera,player) if show_pickups else null
 		if hint:
@@ -957,6 +1041,7 @@ func update_hud() -> void:
 			"paused": native_label.text = "Paused   /   P to resume   ·   R to restart\n1   Next object ring: %s    ·    2   Landing guide: %s\n3   Art style: %s" % [str(show_route_ring),str(show_landing_guide),"Oil paint" if oil_paint.visible else "Normal"]
 			_: native_label.text = "%04.1f m    ·    %.1f m to %s    ·    Ledge %d / %d\nWASD move   ·   Drag or Q / E orbit   ·   F face target   ·   Space jump   ·   Shift sprint   ·   P pause" % [height,remaining,"section goal" if practice_start else "summit",art.stage(ledge),goal]
 		if phase=="intro":
+			if practice_unlocks: native_label.text+="\nG   練習影子 · "+("最快" if practice_ghost.mode=="fastest" else "零跌")
 			if not resume_name.is_empty(): native_label.text+="\nC   繼續上次攀登 · "+resume_name
 			for i in PRACTICE_STOPS.size():
 				var id: int = PRACTICE_STOPS[i]
@@ -974,12 +1059,15 @@ func update_hud() -> void:
 		elif native_save.status=="corrupt": native_label.text+="\n存檔無法讀取 · 原檔保留"
 
 		if phase=="paused": native_label.text+="\n4 · 個人影子 "+("開" if segment_ghost.enabled else "關")
+		if phase=="paused": native_label.text+="\n5 · 救場指引 %s    6 · 練習主動扶邊 %s" % ["開" if rescue_hints else "關","開" if manual_grip else "關"]
 		if phase in ["intro","paused"]:
 			for card: Array in art.lost_property.cards():
 				native_label.text+="\n%s · %s" % ["已尋回 "+card[0] if card[2] else card[0],card[1]]
 		if phase!="intro" and not checkpoint_name.is_empty():native_label.text+="\nCheckpoint · "+checkpoint_name
 		if hook_hint!="" and phase=="playing": native_label.text+="\n飛爪 · "+hook_hint
-		if grip_action!="" and phase=="playing": native_label.text+="\n"+("Space · 撐上　沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else grip_action)
+		if not rescue_message.is_empty(): native_label.text+="\n"+rescue_message
+		if not hand_prompt.is_empty(): native_label.text+="\n"+hand_prompt
+		elif grip_action!="" and phase=="playing": native_label.text+="\n"+("Space · 撐上　沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else grip_action)
 		if not rider_hint.is_empty():native_label.text+="\n"+rider_hint
 		if not approach.is_empty():native_label.text+="\n%s · %s" % [art.stop_name(next),approach]
 		if phase in ["intro","paused","won"] and not result.is_empty(): native_label.text+="\n"+result

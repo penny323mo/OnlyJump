@@ -102,14 +102,19 @@ func advance(clock: float, foot: Vector3) -> void:
 	if not enabled or playback_start<0. or reference.is_empty():
 		hide()
 		return
-	var time := clock-playback_start
-	if time>=reference[-1].w:
+	play_trace(reference,clock-playback_start,foot)
+
+func play_trace(points: PackedVector4Array, time: float, foot: Vector3, breaks:=PackedInt32Array()) -> void:
+	if not enabled or time>=points[-1].w:
 		hide()
 		return
-	while cursor+1<reference.size()-1 and reference[cursor+1].w<=time:
+	while cursor+1<points.size()-1 and points[cursor+1].w<=time:
 		cursor+=1
-	var first := reference[cursor]
-	var second := reference[cursor+1]
+	if cursor+1 in breaks:
+		hide()
+		return
+	var first := points[cursor]
+	var second := points[cursor+1]
 	var weight := inverse_lerp(first.w,second.w,time)
 	var ghost_foot := Vector3(first.x,first.y,first.z).lerp(Vector3(second.x,second.y,second.z),weight)
 	global_position=ghost_foot+Vector3.UP*.46

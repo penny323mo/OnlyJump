@@ -109,7 +109,7 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 }
 @media(any-pointer:coarse) and (orientation:landscape) and (max-height:414px){
   #hud{display:grid;grid-template-columns:auto auto;align-items:start;gap:0 6px}
-  #notice{grid-column:1 / -1}
+  #guidance{grid-column:1 / -1}
   .alt-card .route,.alt-card .number{display:inline-flex;align-items:baseline;vertical-align:baseline}
   .alt-card .number{margin:0 0 0 6px;font-size:26px}
 }
@@ -134,8 +134,10 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #branch{pointer-events:auto;border:0;background:#244e50;color:#fff3d9;padding:5px 9px;border-radius:4px;font-weight:700}
 .destination{display:flex;align-items:center;gap:7px;min-height:24px}
 #hud[data-branch] #notice{max-width:min(18em,calc(40vw - var(--gut-left)));line-height:1.35}
-@media(any-pointer:coarse) and (orientation:landscape) and (max-height:414px){
-  body[data-mode=playing] #hud[data-branch] #notice{grid-column:2;grid-row:1;margin-top:0;max-width:min(16em,28vw)}
+@media(any-pointer:coarse) and (orientation:landscape) and (max-height:460px){
+  body[data-mode=playing] #hud{display:grid;grid-template-columns:auto auto;align-items:start;column-gap:6px}
+  body[data-mode=playing] #guidance{grid-column:2;grid-row:1}
+  body[data-mode=playing] #hud #notice{margin-top:0;max-width:min(16em,28vw);line-height:1.35}
 }
 #pickCast{margin:5px 0 0 5px}
 #cast{max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 12px);inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);color:var(--ink);background:var(--paper);width:min(660px,94vw);max-height:min(91dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px));border:0;border-radius:9px;padding:clamp(14px,3vw,25px);box-shadow:0 12px 50px #20343855}
@@ -204,7 +206,7 @@ body[data-mode=interrupted] .pause-icon{display:none}
 @media(orientation:landscape) and (max-height:282px){
   body[data-mode=interrupted] .alt-card{min-width:0}
   body[data-mode=interrupted] .alt-card>:not(.route):not(.destination){display:none}
-  body[data-mode=interrupted] #notice{grid-column:2;margin-top:0}
+  body[data-mode=interrupted] #guidance{grid-column:2}body[data-mode=interrupted] #notice{margin-top:0}
 }
 #saveStatus{position:fixed;z-index:3;bottom:max(8px,var(--safe-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:50vw;padding:4px 9px;border-radius:4px;background:#f6e9d2;color:#243730;font-size:12px;pointer-events:none}
 #graphicsRecovery::backdrop{background:#243532e8}
@@ -328,6 +330,34 @@ body[data-mode=won] #panelTitle::before{content:"";display:inline-block;width:26
 #lostPropertyItems li[data-found]{background:#c8f3df;border-color:#339481}
 #practiceChoices button{border-radius:12px;border-left:5px solid #1f827c;padding:10px 13px}
 #practiceChoices button:hover{background:#fbe2b0}
+#practicePanel{width:min(396px,92vw);padding:20px}
+#practicePanel p{font-size:13px;margin:7px 0 12px;line-height:1.45}
+#shadowChoice{display:flex;padding:4px;border-radius:14px;background:#17375213}
+#shadowChoice label{flex:1;position:relative;cursor:pointer}
+#shadowChoice input{position:absolute;opacity:0;width:1px;height:1px}
+#shadowChoice span{display:block;text-align:center;line-height:38px;font-weight:800;font-size:14px;border-radius:11px}
+#shadowChoice input:checked+span{color:#ffdd8a;background:var(--ink);box-shadow:0 2px 5px #12304c30}
+#shadowChoice input:focus-visible+span{outline:3px solid #df6227}
+#practiceChoices button{position:relative;font-size:14px;justify-content:stretch}
+#practiceChoices button::after{content:attr(data-replay);position:absolute;right:10px;top:9px;font-size:11px;line-height:19px;border-radius:10px;color:#5d5b52;background:#e9e5d9;padding:0 7px}
+#practiceChoices button[data-ready]::after{background:#c6f1de;color:#07544c}
+#practiceChoices button>span{padding-right:66px}
+#practiceChoices .practice-record{font-size:12px}
+#practiceChoices button[data-ready]{border-left-color:#19826c}
+#practiceChoices button:not([data-ready]){border-left-color:#aba990}
+#practicePanel #shadowHelp{font-size:12px;color:#385668;margin-bottom:0}
+#handCue{position:fixed;z-index:6;pointer-events:none;left:50%;top:25%;transform:translateX(-50%);border-radius:20px;
+  background:var(--gold);border:2px solid #fff7d8;color:#102c43;padding:7px 12px;font-size:14px;font-weight:850;white-space:nowrap;box-shadow:0 3px 12px #11213440}
+@media (orientation:landscape) and (max-height:500px){
+  #practicePanel{padding:10px 15px;width:min(510px,91vw)}
+  #practicePanel .cast-header{margin:0}
+  #practicePanel p,#practicePanel #shadowHelp{margin:4px 0;font-size:12px}
+  #practiceChoices{gap:5px;margin-top:7px}
+  #practiceChoices button{padding:6px 10px;gap:2px}
+  #shadowChoice span{line-height:32px}
+  #handCue{top:20%}
+}
+@media (orientation:portrait){#handCue{top:40%}}
 .cast-grid button[aria-pressed=true]{border-color:#18314c;background:#ffcb55}
 @media (orientation:landscape) and (max-height:600px){
   .intro-content{width:min(100%,max(340px,49vw))}
@@ -409,6 +439,7 @@ $GODOT_HEAD_INCLUDE
 <canvas id="canvas" tabindex="-1" aria-label="OnlyJump 3D 遊戲場景"></canvas><div class="wash"></div>
 <div id="layoutSize" aria-hidden="true"></div>
 <div id="saveStatus" role="status" data-save-state="ready" hidden></div>
+<div id="handCue" role="status" hidden></div>
 <div id="look" hidden aria-label="拖曳轉動視角"></div>
 <header><div class="brand" aria-label="OnlyJump"><i class="mark"></i>OnlyJump</div><div class="actions"><button class="pill" id="mute" aria-pressed="false" disabled><span class="soundmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="soundLabel">音效開</span></button><button class="pill" id="align" hidden>◎ 對準目標</button><button class="pill" id="resumeHere" hidden>▶ 繼續</button><button class="pill" id="pause" hidden><i class="pause-icon" aria-hidden="true"></i><span id="pauseLabel">暫停</span></button></div></header>
 <main id="intro"><div class="intro-content"><div class="route">失物天台</div><h1 lang="en"><span>Only</span><span>Jump<b>.</b></span></h1>
@@ -417,7 +448,7 @@ $GODOT_HEAD_INCLUDE
 <div class="launch"><button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="resumeAscent" hidden>繼續攀登<small id="resumePlace"></small></span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div>
 <div class="intro-actions"><button class="secondary" id="newAscent" hidden>由頭開始</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div><span id="notice" role="status" hidden></span></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
 <section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><p id="report"></p>
@@ -440,8 +471,10 @@ $GODOT_HEAD_INCLUDE
 <fieldset id="artStyles"><legend>畫風</legend><label><input type="radio" name="artStyle" value="normal" checked>一般</label><label><input type="radio" name="artStyle" value="oil">油畫</label></fieldset>
 <label><input type="checkbox" id="routeRing">下一站橙圈</label>
 <label><input type="checkbox" id="landingGuide" checked>預計落點</label>
-<label><input type="checkbox" id="segmentGhost" checked>個人影子 · 錄音帶至電子琴</label>
-<p id="ghostTip" hidden>完成一次途經錄音帶同電子琴嘅攀登，就會有影子。</p>
+<label><input type="checkbox" id="rescueHints" checked>跌落救場指引</label>
+<label><input type="checkbox" id="manualGrip" checked>練習主動扶邊</label>
+<label><input type="checkbox" id="segmentGhost" checked>個人影子</label>
+<p id="ghostTip" hidden>正式攀登會記錄錄音帶至電子琴。練習影子按區段分開記錄。</p>
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
 <button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
@@ -462,12 +495,17 @@ $GODOT_HEAD_INCLUDE
 <dialog id="cast" aria-labelledby="castTitle"><div class="cast-header"><h2 id="castTitle">揀角色</h2><button class="secondary" id="closeCast">返回</button></div><div class="cast-grid" id="castList"></div></dialog>
 <dialog class="panel" id="practicePanel" aria-labelledby="practiceTitle">
 <div class="cast-header"><h2 id="practiceTitle">區段練習</h2><button class="secondary" id="closePractice">返回</button></div>
-<p>由到過嘅 Checkpoint 開始。練習成績獨立計算。</p>
+<p id="gripHelp">練習成績獨立計算。見到 ✋ 就跟箭嘴推向邊緣，放手會跌落。</p>
+<div id="shadowChoice" role="radiogroup" aria-label="追邊條練習影子">
+<label><input type="radio" name="shadow" value="fastest" checked><span>最快影子</span></label>
+<label><input type="radio" name="shadow" value="clean"><span>零跌影子</span></label>
+</div>
 <div id="practiceChoices">
 <button class="secondary" data-stop="6" hidden><span>錄音帶 → 玩具跑車</span><small class="practice-record"></small></button>
 <button class="secondary" data-stop="12" hidden><span>玩具跑車 → 失物招領枱</span><small class="practice-record"></small></button>
 <button class="secondary" data-stop="18" hidden><span>失物招領枱 → 太陽傘</span><small class="practice-record"></small></button>
-</div></dialog>
+</div>
+<p id="shadowHelp"></p></dialog>
 <dialog class="panel" id="lostPropertyBook" aria-labelledby="lostPropertyTitle">
 <div class="cast-header"><h2 id="lostPropertyTitle">失物簿</h2><button class="secondary" id="closeLostProperty">返回</button></div>
 <p>正式攀登時行近失物即可尋回。</p>
@@ -604,11 +642,26 @@ el('confirmNew').onclick=()=>{
   el('abandon').close();
   send(confirmAction);
 };
+const shadowChoice=()=>el('shadowChoice').querySelector(':checked').value;
+let shadowRoutes={}, shadowsEnabled=true, officialReady=false;
+function showShadowRoutes() {
+  const key=shadowChoice();
+  for(const button of practiceChoices){
+    const stop=button.dataset.stop;
+    const saved=shadowRoutes[stop]?.includes(key);
+    const fallback=stop==='6' && key==='fastest' && officialReady;
+    button.dataset.replay=!shadowsEnabled?'已關閉':saved?'可追趕':fallback?'正式片段':'未有影子';
+    button.toggleAttribute('data-ready',shadowsEnabled && Boolean(saved || fallback));
+  }
+  setText('shadowHelp',!shadowsEnabled?'影子已關閉。可喺暫停 → 遊戲選項開返。':
+    key==='clean'?'兩分鐘內刷新零跌時間，就會留下影子。':'兩分鐘內刷新區段紀錄就會留下影子。正式片段只播到電子琴。');
+}
+el('shadowChoice').onchange=showShadowRoutes;
 el('practiceMenu').onclick=()=>el('practicePanel').showModal();
 el('closePractice').onclick=()=>el('practicePanel').close();
 for (const choice of practiceChoices) choice.onclick=()=>{
   el('practicePanel').close();
-  send('practice',Number(choice.dataset.stop));
+  send('practice',Number(choice.dataset.stop),shadowChoice());
 };
 const openLostProperty=()=>el('lostPropertyBook').showModal();
 el('openLostProperty').onclick=openLostProperty;
@@ -649,7 +702,7 @@ function setPressed(id,pressed) {
   const node=el(id), value=String(pressed);
   if(node.getAttribute('aria-pressed')!==value)node.setAttribute('aria-pressed',value);
 }
-const hintBlockers=Array.from(document.querySelectorAll('header .brand,header .actions,.alt-card,#notice,#pad,#sprint,#jump'));
+const hintBlockers=Array.from(document.querySelectorAll('header .brand,header .actions,.alt-card,#notice,#reviewJump,#pad,#sprint,#jump'));
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const screenRect=(x1,y1,x2,y2)=>({left:x1*innerWidth,top:y1*innerHeight,right:x2*innerWidth,bottom:y2*innerHeight});
 let previousHint=null;
@@ -789,7 +842,7 @@ window.OnlyJumpUI = {
     el('openLostProperty').disabled=false;
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="") {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true) {
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -820,6 +873,11 @@ window.OnlyJumpUI = {
       setHidden('start-label',hasFoothold);
       setText('resumePlace',resumeName);
       const times = JSON.parse(practiceTimes || '{}');
+      setText('gripHelp',manualGrip?'練習成績獨立計算。見到 ✋ 就跟箭嘴推向邊緣，放手會跌落。':'練習成績獨立計算。主動扶邊已關閉，扶邊機率同正式攀登一樣。');
+      shadowRoutes=times.ghosts || {};
+      officialReady=ghostReady;
+      shadowsEnabled=ghostEnabled;
+      showShadowRoutes();
       for (const choice of practiceChoices) {
         choice.hidden=!(practiceUnlocks & (1<<Number(choice.dataset.stop)));
         choice.querySelector('.practice-record').textContent=times[choice.dataset.stop] || '未有紀錄';
@@ -856,6 +914,8 @@ window.OnlyJumpUI = {
       for (const radio of artChoices) radio.checked=radio.value===artStyle;
       el('routeRing').checked=routeRing;
       el('landingGuide').checked=landingGuide;
+      el('manualGrip').checked=manualGrip;
+      el('rescueHints').checked=rescueHints;
       el('segmentGhost').checked=ghostEnabled;
       setHidden('ghostTip',ghostReady);
     }
@@ -875,16 +935,19 @@ window.OnlyJumpUI = {
     }
     setText('time',timer(elapsed));
     setHidden('reviewJump',!playing || !practiceName || !lastMiss);
-    setHidden('split',!pace || (playing && practiceName && lastMiss));
+    setHidden('split',!pace || (playing && practiceName && lastMiss && !pace.includes('影子')));
     setText('split',pace);
     if(intro) setText('summitSign',bestClock?'最快登頂 · '+bestClock:'太陽傘頂 · 20.7 m');
     setPressed('sprint',sprint);
     setText('sprint',sprint?'加速中':'加速');
-    setText('jump',scene && gripAction || '跳躍');
+    setText('jump',playing && gripAction==='扶邊' ? (touchGraphics?'推搖桿':'推方向') : scene && gripAction || '跳躍');
     el('jump').toggleAttribute('data-grip',scene && gripAction==='撐上');
     const message=interrupted?'推搖桿或撳「'+(gripAction || '跳躍')+'」繼續':notice;
+    const catching=playing && gripAction==='扶邊';
+    setHidden('handCue',!catching);
+    if(catching)setText('handCue',message);
     setText('notice',message);
-    setHidden('notice',!message);
+    setHidden('notice',!message || catching);
     if(won || next==='paused'){
       setText('panelTitle',won?(practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
@@ -908,6 +971,8 @@ el('artStyles').hidden=lightweight;
 el('artStyles').onchange=e=>send('art_style',e.target.value);
 el('routeRing').onchange=e=>send('route_ring',e.target.checked);
 el('landingGuide').onchange=e=>send('landing_guide',e.target.checked);
+el('manualGrip').onchange=e=>send('manual_grip',e.target.checked);
+el('rescueHints').onchange=e=>send('rescue_hints',e.target.checked);
 el('segmentGhost').onchange=e=>send('segment_ghost',e.target.checked);
 el('start').onclick=()=>{
   if(send) send(hasFoothold?'continue_ascent':'start');

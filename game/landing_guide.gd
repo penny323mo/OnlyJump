@@ -12,6 +12,7 @@ var scene_query := PhysicsTestMotionParameters3D.new()
 var tick_starts := PackedVector3Array()
 var tick_moves := PackedVector3Array()
 var lift_forecast := preload("res://game/lift_forecast.gd").new()
+var predicted_ledge := -1
 var moving_support: Node3D
 var local_mark := Transform3D.IDENTITY
 var ink := ShaderMaterial.new()
@@ -136,6 +137,7 @@ func first_impact(player: Climber, start: Transform3D, linear_step: Vector3, fir
 # jumps, so the top of a narrow beam can support part of the player's sole.
 func refresh(player: Climber, move: Vector2, tick: float) -> void:
 	hide()
+	predicted_ledge=-1
 	moving_support=null
 	if player.spring_pad or player.ability=="jet" or player.hook.time_left>0: return
 	var grounded := player.is_on_floor()
@@ -211,7 +213,9 @@ func refresh(player: Climber, move: Vector2, tick: float) -> void:
 				if normal.y<floor_y or not body.has_meta("ledge"): continue
 				# The vinyl rotates under the runner but its round footprint stays put.
 				if body.has_meta("drop_surface") or (body.has_meta("mobile_surface") and not body is RecordPlatter): return
-				if mark_contact(player,body,i,stop,floor_y):return
+				if mark_contact(player,body,i,stop,floor_y):
+					predicted_ledge=int(body.get_meta("ledge"))
+					return
 			# A wall or underside blocks this arc. Wait for the real deflection.
 			return
 		at.origin += motion

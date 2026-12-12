@@ -3,7 +3,9 @@ extends RefCounted
 signal palms_set(ledge: int)
 
 const CHANCE := .70
+const PULL_WINDOW := .32
 const REACH := .57
+const HAND_HEIGHT := 1.10
 const SETTLE_TIME := .10
 const HANG_TIME := .43
 const CLIMB_TIME := .46
@@ -40,10 +42,13 @@ var leading_hand := 0
 var retry_after := 0.
 var drop_elapsed := 0.
 var pull_requested := false
+var manual := false
+var awaiting_pull := false
 
 func reset() -> void:
 	attempt = Attempt.NONE
 	active = false
+	awaiting_pull=false
 	elapsed = 0
 	support_body = null
 	hold=null
@@ -61,7 +66,7 @@ func room_to_move(player: CharacterBody3D, at: Vector3, motion: Vector3) -> bool
 
 func find_hold(player: CharacterBody3D, foot: Vector3, direction: Vector3, last_ledge: int, foot_radius: float) -> Hold:
 	var ahead := foot+direction*REACH
-	var top := ray(player,ahead+Vector3.UP*1.10,ahead+Vector3.UP*.37)
+	var top := ray(player,ahead+Vector3.UP*HAND_HEIGHT,ahead+Vector3.UP*.37)
 	var body:=top.get("collider") as CollisionObject3D
 	if not body or not body.has_meta("ledge") or top.normal.y<cos(player.floor_max_angle): return null
 	var same_ledge:=int(body.get_meta("ledge"))==last_ledge
@@ -107,7 +112,8 @@ func try_catch(player: CharacterBody3D, approach: Vector2, last_ledge: int, foot
 	if not initial:return false
 	# Roll only once in this flight, after both hands and the climb path fit.
 	attempt = Attempt.NONE
-	if rng.randf()>=CHANCE: return false
+	if not manual and rng.randf()>=CHANCE: return false
+	awaiting_pull=manual
 	hold=initial
 	support_body=hold.body
 	support_transform=support_body.global_transform
@@ -125,7 +131,7 @@ func try_catch(player: CharacterBody3D, approach: Vector2, last_ledge: int, foot
 	return true
 
 func can_pull_up() -> bool:
-	return active and not pull_requested and elapsed<climb_start
+	return active and not awaiting_pull and not pull_requested and elapsed<climb_start
 
 func pull_up() -> void:
 	if can_pull_up():
@@ -174,6 +180,16 @@ func advance(player: CharacterBody3D, delta: float, move: Vector2, foot_radius: 
 	support_transform=frame
 	forward=frame.basis*hold.inward
 	elapsed+=delta
+	if awaiting_pull:
+		var inward:=Vector3(move.x,0,move.y).dot(forward)
+		if elapsed>PULL_WINDOW or inward<-.65:
+			awaiting_pull=false
+			active=false
+			player.velocity=carry-forward*.65+Vector3.DOWN*.65
+			return
+		if inward>=.45:
+			awaiting_pull=false
+			climb_start=elapsed+HANG_TIME
 	if elapsed>=SETTLE_TIME and can_pull_up():
 		steer_on_rim(player,move,delta,carry,foot_radius)
 		if not active:return

@@ -365,7 +365,8 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 	# A vertical jumper can reach the rim in front of their chest.
 	var reach := Vector2(-model.basis.z.x,-model.basis.z.z) if horizontal.is_zero_approx() else horizontal
 	# A slipping player can turn their hands back while still travelling outwards.
-	if grab.attempt==LedgeGrab.Attempt.SLIP: reach=move
+	if grab.attempt==LedgeGrab.Attempt.SLIP:
+		reach=-horizontal if grab.manual and move.is_zero_approx() else move
 	# The flat sole is wider than a black key. Give a planted stride room
 	# to clear the adjacent lip; normal floor snap plants it on the new key.
 	if on_floor_before and velocity.y==0. and not horizontal.is_zero_approx() and stance.support is PlayableKeyboard.PianoKey:

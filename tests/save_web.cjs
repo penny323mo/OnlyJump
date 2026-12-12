@@ -564,6 +564,116 @@ async function practiceReview(browser) {
   } finally { await context.close(); }
 }
 
+async function practiceRoutes(browser) {
+  const context=await newContext(browser);
+  try {
+    await seedLegacy(context,legacyText.replace('segment_ghost=false','segment_ghost=true'));
+    const page=await open(context);
+    const section=page.locator('#practiceChoices [data-stop="6"]');
+    const choose=async key=>page.locator('#shadowChoice label').filter({hasText:key}).click();
+    await page.setViewportSize({width:844,height:390});
+    await page.locator('#practiceMenu').click();
+    assert.equal(await section.getAttribute('data-replay'),'正式片段');
+    await choose('零跌影子');
+    assert.equal(await section.getAttribute('data-replay'),'未有影子');
+    await section.click();
+    await page.locator('body[data-mode=playing]').waitFor();
+    await page.locator('#branch').click();
+    await page.locator('#notice').filter({hasText:'跳過兩站'}).waitFor({timeout:5000});
+    assert.match(await page.locator('#notice').innerText(),/紅段.*電子琴/);
+    await page.locator('#branch').click();
+    await page.locator('#pause').click();
+    await page.locator('#hintOptions summary').click();
+    for (const selector of ['#rescueHints','#manualGrip']) {
+      assert(await page.locator(selector).isChecked());
+      await page.locator(selector).uncheck();
+    }
+    await state(page,'saved');
+    await page.locator('#continue').click();
+    await drive(page,'qa_land',9);
+    await page.waitForFunction(()=>document.querySelector('#ledge').textContent==='9 / 12');
+    await drive(page,'qa_land',12);
+    await page.locator('body[data-mode=won]').waitFor({timeout:6000});
+    await state(page,'saved');
+    const saved=await inspectSave(page);
+    for (const word of ['ghosts={','"clean": {','"fastest": {','manual_grip=false','rescue_hints=false',
+        'segment_ghost={','"ascent_cs": 6500','foothold={','best_cs=7200','practice_unlocks=266304']) {
+      assert(saved.current.includes(word),word);
+    }
+    await page.reload();
+    await ready(page);
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#practiceMenu').click();
+    for(const key of ['最快影子','零跌影子']){
+      await choose(key);
+      assert.equal(await section.getAttribute('data-replay'),'可追趕');
+      assert.equal(await page.locator('#practiceChoices [data-stop="18"]').getAttribute('data-replay'),'未有影子');
+    }
+    await section.click();
+    await drive(page,'qa_land',9);
+    await page.locator('#split').filter({hasText:'零跌影子'}).waitFor({timeout:6000});
+    await page.locator('#pause').click();
+    await page.locator('#hintOptions summary').click();
+    assert(!await page.locator('#rescueHints').isChecked());
+    assert(!await page.locator('#manualGrip').isChecked());
+    assert.deepEqual(page.qaErrors,[]);
+    console.log('PASS branch, options, practice traces, shared landing delta and durable reload');
+  } finally { await context.close(); }
+}
+
+async function practiceRescues(browser) {
+  const context=await newContext(browser);
+  try {
+    await seedLegacy(context,legacyText.replace('art_style="oil"','art_style="normal"'));
+    const page=await open(context);
+    await page.setViewportSize({width:844,height:390});
+    await page.locator('#practiceMenu').click();
+    await page.locator('#practiceChoices [data-stop="18"]').click();
+    await page.waitForFunction(()=>document.querySelector('#ledge').textContent==='18 / 24');
+    await drive(page,'qa_sheet');
+    await page.waitForFunction(()=>document.querySelector('#ledge').textContent==='20 / 24',null,{timeout:5000});
+    // Drive stick and jump against the simulation clock, including slow frames.
+    await page.evaluate(()=>{
+      const ui=window.OnlyJumpUI, update=ui.update;
+      let start, step=0;
+      window.events=[];
+      ui.update=function(...args){
+        const result=update.apply(ui,args);
+        start??=args[6];
+        const dt=args[6]-start;
+        const hand=document.querySelector('#handCue');
+        const notice=document.querySelector('#notice');
+        if(!notice.hidden && window.events.at(-1)!==notice.textContent)window.events.push(notice.textContent);
+        if(step===0 && dt>=.1){step++;queueMicrotask(()=>window.qaDrive('stick',.15,0))}
+        else if(step===1 && dt>=.16){step++;queueMicrotask(()=>window.qaDrive('stick',0,0))}
+        else if(step===2 && dt>=.45){step++;queueMicrotask(()=>window.qaDrive('jump'))}
+        else if(step===3 && !hand.hidden){
+          step++;
+          window.handPrompt=hand.innerText;
+          queueMicrotask(()=>window.qaDrive('stick',1,0));
+        }else if(step===4 && hand.hidden){step++;queueMicrotask(()=>window.qaDrive('stick',0,0))}
+        return result;
+      };
+    });
+    await page.waitForFunction(()=>window.handPrompt,null,{timeout:8000});
+    assert.match(await page.evaluate(()=>window.handPrompt),/✋.*→.*捉實/);
+    await page.waitForFunction(()=>document.querySelector('#ledge').textContent==='22 / 24',null,{timeout:6000});
+    await drive(page,'qa_drop');
+    await page.waitForFunction(()=>window.events.some(x=>x.includes('接返主線') && x.includes('電纜轆')),null,{timeout:6000});
+    assert((await page.evaluate(()=>window.events)).some(x=>x.includes('落點') && x.includes('吊貨網')));
+    assert(await page.evaluate(()=>{
+      const pad=document.querySelector('#pad').getBoundingClientRect();
+      return ['#notice','#reviewJump'].every(selector=>{
+        const rect=document.querySelector(selector).getBoundingClientRect();
+        return rect.bottom<=pad.top || rect.left>=pad.right;
+      });
+    }),'return directions and replay cannot cover the thumb pad');
+    assert.equal(await inspectSave(page),undefined,'grip and rescue practice leave the permanent save untouched');
+    assert.deepEqual(page.qaErrors,[]);
+    console.log('PASS manual hand cue, directional pull, confirmed net forecast and return arrow');
+  } finally { await context.close(); }
+}
+
 async function main() {
   const browser=await browserType.launch({executablePath:process.env.OJ_BROWSER_BIN});
   try {
@@ -575,6 +685,8 @@ async function main() {
       await resumeFirst(browser);
       await coaching(browser);
       await practiceReview(browser);
+      await practiceRoutes(browser);
+      await practiceRescues(browser);
       await recoveryAndModes(browser);
       await faultCases(browser);
       await incompatibleAndCorrupt(browser);

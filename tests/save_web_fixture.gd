@@ -5,7 +5,16 @@ extends "res://game/ascent.gd"
 func web_command(args: Array) -> void:
 	match str(args[0]) if not args.is_empty() else "":
 		"qa_land":
-			player.reset_at(art.stop_position(int(args[1]))+Vector3.UP*.18)
+			# Spawn above the raised black key and outside the floor snap
+			# distance so the test gets a real landing after teleporting.
+			var target:=int(args[1])
+			player.reset_at(art.stop_position(target)+Vector3.UP*(.48 if target==9 else .18))
+		"qa_sheet":
+			camera_yaw=0.
+			player.reset_at(art.stop_position(Islands.Branches.SHEET)+Vector3.LEFT*1.12)
+		"qa_drop":
+			ledge=16
+			player.reset_at(art.stop_position(Islands.Branches.CARGO_NET)+Vector3.UP*2.)
 		"qa_find":
 			var id: int=int(args[1])
 			if phase=="intro": start_run(0,not resume_point.is_empty())

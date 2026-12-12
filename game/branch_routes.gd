@@ -45,18 +45,17 @@ const STOPS := {
 	COIL: ["斜頭彈簧",Vector3(-4.35,18.02,-5.58),21,23],
 }
 const FORKS := {0:BED,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
+const RESCUES := [CARGO_NET,TRACK,SHEET,AWNING]
 const APPROACH_HINTS := {
-	CARGO_PALLET: "向木棧板跳，再返%s",
-	BED: "踩中細金圈，彈上%s",
-	DRAWER: "抽屜會滑走，趁早跳去%s",
-	TAPE: "踩銀色尺頭，見紅段就跳去%s",
-	FAN: "等腳下葉尖雙箭嘴亮起，助跑跳去%s",
-	LEVEL: "踩上近端，跑到紅刻度跳去%s",
-	PENDULUM: "低位跳上銅擺，擺高再跳去%s",
-	POLE: "沿斜桿行到高端，再跳去%s",
-	LIFT: "等近站踏板放平，搭到對面跳去%s",
-	COIL: "跳落斜面金圈，彈上%s",
-	BOARD: "木板會跌，趁板頭未沉跳去%s",
+	CARGO_PALLET: "繞低一層 · 經窄木棧板返%s",
+	BED: "跳過兩站 · 踩中細金圈，彈上%s",
+	TAPE: "跳過兩站 · 踩銀色尺頭，見紅段跳去%s",
+	FAN: "扇葉會轉 · 雙箭嘴亮起就助跑跳去%s",
+	LEVEL: "跳過兩站 · 壓低近端，跑到紅刻度跳去%s",
+	PENDULUM: "跳過兩站 · 低位上銅擺，擺高跳去%s",
+	POLE: "窄桿捷徑 · 沿斜桿行到高端跳去%s",
+	LIFT: "搭吊籃過街 · 等近站踏板放平，對岸跳去%s",
+	COIL: "跳過兩站 · 跳落斜面金圈，彈上%s",
 }
 const LIFT_END := Vector3(-8.20,18.20,-4.83)
 const DROP_AFTER := {DRAWER:1.6,BOARD:1.15}
@@ -71,10 +70,16 @@ var clock := 0.0
 var fan: RooftopFan
 
 func approach_hint(id: int, exit_name: String) -> String:
-	if DROP_AFTER.has(id) and bodies[id].collision_layer==0:
-		return "等%s返位，再去%s" % [STOPS[id][0],exit_name]
+	if DROP_AFTER.has(id):
+		if bodies[id].collision_layer==0:
+			return "等%s返位 · 再去%s" % [STOPS[id][0],exit_name]
+		var warning:="%s 秒後跌落" % str(DROP_AFTER[id])
+		if timers.has(id):
+			warning="餘 %.2f 秒" % maxf(0.,DROP_AFTER[id]-timers[id])
+		var below:=" · 下方有被單" if id==BOARD else ""
+		return "%s · 跳去%s%s" % [warning,exit_name,below]
 	if id==LIFT and lift.position.is_equal_approx(lift.entry) and is_zero_approx(lift.plate.rotation.x):
-		return "近站踏板已放平，搭到對面跳去%s" % exit_name
+		return "踏板已放平 · 搭到對面跳去%s" % exit_name
 	return APPROACH_HINTS[id] % exit_name
 
 func build(art: Props, main: Array) -> void:
