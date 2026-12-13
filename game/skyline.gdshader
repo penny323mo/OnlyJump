@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded;
+uniform bool night=false;
 varying vec3 location;
 varying vec3 facing;
 varying float block;
@@ -35,4 +36,13 @@ void fragment() {
 	glass=mix(glass,vec3(1.,.76,.43),smoothstep(.78,.91,light)*.86);
 	vec3 facade=mix(wall,glass,coverage.x*coverage.y*detail*(1.-abs(facing.y)));
 	ALBEDO=mix(facade,vec3(.55,.44,.55),.36*(1.-reflection));
+	if(night){
+		vec3 neon=mix(vec3(.29,.73,.92),vec3(1.,.65,.32),step(.36,block));
+		float office=smoothstep(.49,.79,light);
+		vec2 panes=smoothstep(-1.1*footprint,1.1*footprint,edge);
+		float windows=panes.x*panes.y*detail*(1.-abs(facing.y));
+		vec3 slate=mix(vec3(.048,.08,.178),vec3(.145,.19,.34),block*.57+sun*.36);
+		vec3 pane=mix(vec3(.095,.23,.38),neon,office);
+		ALBEDO=mix(slate,pane,windows*.61)+vec3(.025,.075,.14)*glint;
+	}
 }

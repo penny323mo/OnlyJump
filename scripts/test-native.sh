@@ -38,7 +38,8 @@ run_suite opening fixed 14000 opening \
 run_suite practice_review fixed 90 practice_review \
   'PASS practice miss direction, moving target and two-second limit'
 run_suite district fixed 180 district \
-  'PASS harbour district has wind-driven cloth, frozen pause and no extra collision'
+  'PASS harbour district has wind-driven cloth, frozen pause and no extra collision' \
+  'PASS night harbour choice, paused switch, safe foothold and reload'
 run_suite render_policy fixed 180 render_policy \
   'PASS render policy, sustained load, cooldown and manual lock'
 run_suite highlights fixed 1800 highlights \

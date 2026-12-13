@@ -254,6 +254,15 @@ header .brand{letter-spacing:.025em;text-shadow:0 2px 8px #0e29365c}
 .pill:hover,#intro .secondary:hover{background:#21485b}
 .pill:active,#intro .secondary:active{color:var(--gold)}
 #intro button:focus-visible,.actions button:focus-visible{outline-color:var(--sea)}
+#nightMode svg{color:#ffdb86}
+#nightMode[aria-pressed=true]{background:#ffd78d;color:#12243f;border-color:#fff3c6;box-shadow:0 0 20px #ff884349}
+#nightMode[aria-pressed=true] svg{color:#12243f}
+body[data-night=true] #intro h1 span+span{color:#ffcb77}
+body[data-night=true] #intro .route{color:#ace6ff}
+@media(max-width:375px){
+  #nightMode{padding:8px 11px}
+  #nightMode span{display:none}
+}
 .intro-content{width:min(43vw,550px)}
 #intro .route{color:var(--sea);font-weight:800;letter-spacing:.25em}
 #intro .route:before,.alt-card .route:before{
@@ -493,7 +502,9 @@ $GODOT_HEAD_INCLUDE
 <div id="saveStatus" role="status" data-save-state="ready" hidden></div>
 <div id="handCue" role="status" hidden></div>
 <div id="look" hidden aria-label="拖曳轉動視角"></div>
-<header><div class="brand" aria-label="OnlyJump"><i class="mark"></i>OnlyJump</div><div class="actions"><button class="pill" id="mute" aria-pressed="false" disabled><span class="soundmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="soundLabel">音效開</span></button><button class="pill" id="align" hidden>◎ 對準目標</button><button class="pill" id="resumeHere" hidden>▶ 繼續</button><button class="pill" id="pause" hidden><i class="pause-icon" aria-hidden="true"></i><span id="pauseLabel">暫停</span></button></div></header>
+<header><div class="brand" aria-label="OnlyJump"><i class="mark"></i>OnlyJump</div><div class="actions">
+<button id="nightMode" class="pill" aria-pressed="false" aria-label="花燈夜港" disabled><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.7 15.4A9.5 9.5 0 0 1 8.6 3.3a9.6 9.6 0 1 0 12.1 12.1Z"/><path d="m16 1 1.16 3.84L21 6l-3.84 1.16L16 11l-1.16-3.84L11 6l3.84-1.16Z"/></svg><span>花燈夜港</span></button>
+<button class="pill" id="mute" aria-pressed="false" disabled><span class="soundmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="soundLabel">音效開</span></button><button class="pill" id="align" hidden>◎ 對準目標</button><button class="pill" id="resumeHere" hidden>▶ 繼續</button><button class="pill" id="pause" hidden><i class="pause-icon" aria-hidden="true"></i><span id="pauseLabel">暫停</span></button></div></header>
 <main id="intro"><div class="intro-content"><div class="route">失物天台</div><h1 lang="en"><span>Only</span><span>Jump<b>.</b></span></h1>
 <p class="summary" id="introGuide"><span id="firstGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</span><span id="returnGuide" hidden>由上次企穩嘅位置繼續，時間同道具會保留。想挑戰正式最快紀錄，可以揀「由頭開始」。</span></p>
 <p class="summary" id="error" role="status" hidden></p>
@@ -521,6 +532,7 @@ $GODOT_HEAD_INCLUDE
 <dt>跌落去</dt><dd>跌到下層物件，可以就地再爬。跌到街面先會返起點。</dd>
 </dl></details>
 <details id="hintOptions"><summary>遊戲選項</summary>
+<label><input type="checkbox" id="nightOption">花燈夜港</label>
 <label id="qualityRow" hidden>手機畫質
 <select id="quality"><option value="auto">自動調節</option><option value="full">鎖定精細</option><option value="economy">鎖定省電</option></select>
 <small id="qualityStatus"></small></label>
@@ -858,6 +870,11 @@ el('closeReview').onclick=()=>{
 };
 el('reviewPanel').onclose=()=>cancelAnimationFrame(reviewFrame);
 window.OnlyJumpUI = {
+  nightScene(enabled){
+    setPressed('nightMode',enabled);
+    el('nightOption').checked=enabled;
+    document.body.dataset.night=String(enabled);
+  },
   filmReady(ready,moment){window.OnlyJumpReel?.ready(ready,moment)},
   filmFrame(time,duration,title){window.OnlyJumpReel?.draw(time,duration,title)},
   renderQuality(preference,level){
@@ -938,7 +955,7 @@ window.OnlyJumpUI = {
     if(graphicsLost) return;
     send = callback;
     clearTimeout(bootTimer);
-    el('pickCast').disabled = el('mute').disabled = false;
+    el('pickCast').disabled = el('mute').disabled = el('nightMode').disabled = false;
     el('openLostProperty').disabled=false;
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
@@ -949,6 +966,7 @@ window.OnlyJumpUI = {
     if(changed){
       mode=document.body.dataset.mode=next;
       el('intro').hidden=el('legend').hidden=!intro;
+      el('nightMode').hidden=!intro;
       el('look').hidden=el('pause').hidden=el('hud').hidden=!scene;
       el('align').hidden=!playing;
       el('resumeHere').hidden=!interrupted;
@@ -1072,6 +1090,8 @@ window.OnlyJumpUI = {
 const artChoices=Array.from(el('artStyles').querySelectorAll('input'));
 el('artStyles').hidden=lightweight;
 el('quality').onchange=e=>send('quality',e.target.value);
+el('nightMode').onclick=()=>send('night',!el('nightOption').checked);
+el('nightOption').onchange=e=>send('night',e.target.checked);
 el('artStyles').onchange=e=>send('art_style',e.target.value);
 el('routeRing').onchange=e=>send('route_ring',e.target.checked);
 el('landingGuide').onchange=e=>send('landing_guide',e.target.checked);

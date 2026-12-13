@@ -5,6 +5,7 @@ uniform sampler2D palette : source_color, filter_linear, repeat_disable;
 uniform sampler2D street_shade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D surface_scan : repeat_enable, filter_linear_mipmap;
 uniform bool roadway = false;
+uniform bool night=false;
 varying vec3 world;
 varying vec3 facade;
 varying vec3 wall_normal;
@@ -39,7 +40,17 @@ void fragment() {
 		// narrower than road markings and need gentler highlights at distance.
 		float post = smoothstep(.4,1.2,height_above_street);
 		paint = mix(paint,vec3(.37,.45,.52),.65*post);
+		if(night){
+			// Broad pools belong to the avenue grid, even on rotated tiles.
+			vec2 kerb=abs(mod(world.xz-7.+10.5,21.)-10.5);
+			vec2 lane=kerb.x<kerb.y?world.xz:world.zx;
+			vec2 offset=vec2(min(kerb.x,kerb.y)-1.68,mod(lane.y+3.5,7.)-3.5);
+			offset.x*=1.32;
+			float pool=exp(-.58*dot(offset,offset));
+			paint=paint*vec3(.22,.32,.53)+vec3(.64,.30,.08)*pool*(.52+.42*grit);
+		}
 	} else {
+		vec3 lights=vec3(0.);
 		float value = dot(ink,vec3(.24,.58,.18));
 		if (stripe >= 8.0 || (stripe == 3.0 && UV.y < .75)) {
 			paint = facade * (.63+.42*value);
@@ -48,6 +59,13 @@ void fragment() {
 			float sky=smoothstep(-.55,.04,mirrored.y+.06*sin(mirrored.x*13.));
 			paint=mix(vec3(.04,.17,.25),vec3(.32,.77,.83),sky)*(.74+.46*value);
 			paint+=vec3(.96,.52,.21)*pow(max(0.,dot(mirrored,normalize(vec3(-.36,.207,-.91)))),14.);
+			if(night){
+				float floor_id=floor(height_above_street/2.8);
+				float block_id=floor(world.x/7.+.5)*.67+floor(world.z/7.+.5)*.43;
+				float room=fract(block_id+floor_id*.383);
+				lights=mix(vec3(.08,.29,.43),vec3(1.,.61,.25),smoothstep(.42,.72,room));
+				lights*=.49+.21*sky;
+			}
 		} else {
 			paint = mix(vec3(.16,.25,.35),vec3(.92,.88,.75),value);
 		}
@@ -71,6 +89,11 @@ void fragment() {
 			reflection=mix(reflection,vec3(1.,.74,.36),smoothstep(.73,.84,room));
 			paint=mix(paint,paint*.65,frame.x*frame.y*visibility);
 			paint=mix(paint,reflection,glass.x*glass.y*visibility*.96);
+			if(night){
+				vec3 lamp=mix(vec3(.125,.46,.65),vec3(1.,.67,.32),step(.41,room));
+				vec2 soft=1.-smoothstep(vec2(.19,.21)-1.45*blur,vec2(.19,.21)+1.45*blur,pane);
+				lights=lamp*smoothstep(.17,.34,room)*soft.x*soft.y*visibility;
+			}
 		}
 		// Distant sills are often thinner than one phone pixel. Ease their
 		// contrast against the neighbourhood palette as they recede.
@@ -93,6 +116,13 @@ void fragment() {
 			vec2 folds=abs(fract(laundry)-.5);
 			vec2 shade=1.-smoothstep(vec2(.37,.19)-blur,vec2(.37,.19)+blur,folds);
 			paint*=1.-.21*shade.x*shade.y*(1.-distant);
+		}
+		if(night){
+			vec3 blue=paint*vec3(.25,.31,.52)+vec3(.012,.019,.045);
+			blue+=facade.bgr*vec3(.09,.065,.095)*roof;
+			// Fade bright window edges before they become subpixel slivers.
+			float falloff=smoothstep(7.,29.,distance(CAMERA_POSITION_WORLD,world));
+			paint=blue+lights*(.84-.575*falloff);
 		}
 	}
 	ALBEDO = paint;

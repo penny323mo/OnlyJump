@@ -55,6 +55,29 @@ async function run() {
     console.log('Rooftop pan, median WebGL draws per rendered frame:', median);
     assert(median < 1100, 'Mobile rooftop shadow rendering exceeded its draw budget');
 
+    // The paper shells and halos are batched, even when all 66 lamps are visible.
+    await page.locator('#pause').tap();
+    await page.locator('#hintOptions summary').tap();
+    await page.locator('#nightOption').check();
+    await page.locator('#continue').tap();
+    const nightDraws = await page.evaluate(async () => {
+      const frame=()=>new Promise(requestAnimationFrame);
+      for(let i=0;i<12;i++) await frame();
+      const draws=[];
+      for(let i=0;i<50;i++){
+        const before=window.drawCount;
+        await frame();
+        if(window.drawCount>before) draws.push(window.drawCount-before);
+      }
+      if(draws.length<20) throw Error('Too few frames in the lantern scene');
+      return draws.sort((a,b)=>a-b)[Math.floor(draws.length/2)];
+    });
+    console.log('Night rooftop, median WebGL draws per rendered frame:',nightDraws);
+    assert(nightDraws<1100,'Night harbour exceeded the rooftop draw budget');
+    await page.locator('#pause').tap();
+    await page.locator('#nightOption').uncheck();
+    await page.locator('#saveStatus[data-save-state=saved]').waitFor({state:'attached'});
+
     // From the shoe, both the starter roof and the container can be in view.
     // Walk the route so the render budget covers this sightline during a jump.
     await page.reload();

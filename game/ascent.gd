@@ -20,6 +20,8 @@ var player := Climber.new()
 var camera := Camera3D.new()
 var light:=DirectionalLight3D.new()
 var oil_paint := ColorRect.new()
+var night:=false
+var env:=Environment.new()
 var landing_guide := preload("res://game/landing_guide.gd").new()
 var landing_ring := MeshInstance3D.new()
 var segment_ghost := preload("res://game/segment_ghost.gd").new()
@@ -92,7 +94,6 @@ func _ready() -> void:
 	adjust_rendering=touch_web and not lightweight
 	if lightweight:
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
-	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = SKY_SHADER
@@ -101,14 +102,10 @@ func _ready() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.0
-	env.ambient_light_energy = 0.53
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure = 1.01
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.ambient_light_color = Color("c5dfff")
 	env.fog_enabled = true
-	env.fog_light_color = Color("93accd")
-	env.fog_density = 0.0029
 	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
@@ -205,6 +202,7 @@ func _ready() -> void:
 
 func apply_save(data: ConfigFile) -> void:
 	weekly.read(data)
+	set_night(SAVE_FORMAT.read_bool(data,"display","night",false))
 	quality.select(data.get_value("display","quality","auto"))
 	apply_quality()
 	summit_times.load_best(data.get_value("run","fastest_ascent",{}),Islands.Branches.STOPS)
@@ -265,6 +263,7 @@ func save_record() -> void:
 	if resumed_best_cs>0: data.set_value("resume","best_cs",resumed_best_cs)
 	weekly.write(data)
 	data.set_value("display","quality",quality.mode)
+	if night: data.set_value("display","night",true)
 	var text := SAVE_FORMAT.encode(data)
 	if web: web.offerSave(text)
 	elif native_save: native_save.offer(text)
@@ -354,6 +353,10 @@ func web_command(args: Array) -> void:
 		"art_style":
 			if phase=="paused" and args.size()==2 and args[1] in ["normal","oil"]:
 				oil_paint.visible=args[1]=="oil"
+				save_record()
+		"night":
+			if phase in ["intro","paused"] and args.size()==2 and args[1] is bool and args[1]!=night:
+				set_night(args[1])
 				save_record()
 		"jump":
 			if phase=="interrupted": resume_run()
@@ -558,6 +561,8 @@ func _input(event: InputEvent) -> void:
 		elif event.pressed:
 			if key == KEY_ENTER and phase in ["won","intro"] and not web:
 				start_run(practice_start,phase=="intro" and not resume_point.is_empty(),weekly.active)
+			elif key==KEY_N and phase in ["intro","paused"] and not web:
+				web_command(["night",not night])
 			elif key==KEY_J and phase=="intro" and not web:
 				web_command(["weekly"])
 			elif key>=KEY_1 and key<=KEY_5 and phase=="intro" and not web:
@@ -989,6 +994,16 @@ func frame_climber(back: Vector3, delta: float, snap: bool) -> void:
 		camera.fov = move_toward(camera.fov,field_of_view,delta*60.)
 	camera.look_at(camera.position+framing,Vector3.UP)
 
+func set_night(enabled: bool) -> void:
+	night=enabled
+	env.sky.sky_material.set_shader_parameter("night",night)
+	env.ambient_light_color=Color("bfd5ff") if night else Color("c5dfff")
+	env.ambient_light_energy=.56 if night else .53
+	env.fog_light_color=Color("283465") if night else Color("93accd")
+	env.fog_density=.002 if night else .0029
+	art.set_night(night)
+	if web: web.nightScene(night)
+
 func apply_quality() -> void:
 	if not adjust_rendering: return
 	art.street_life.detail_level(quality.level)
@@ -1035,8 +1050,8 @@ func update_hud() -> void:
 	# catch more of the amber light above the cool street canyon.
 	var warmth:=smoothstep(5.,20.,player.position.y)
 	art.street_life.wind.set_shader_parameter("breeze",smoothstep(3.,13.,player.position.y))
-	light.light_color=Color("ffdfae").lerp(Color("ffb77e"),warmth)
-	light.light_energy=.61+.17*warmth
+	light.light_color=Color("ffe0bf").lerp(Color("ccdfff"),warmth) if night else Color("ffdfae").lerp(Color("ffb77e"),warmth)
+	light.light_energy=.48+.12*warmth if night else .61+.17*warmth
 	var next:=art.destination(ledge,alternate)
 	if aiming_at_aerial(): next=3
 	landing_ring.visible = show_route_ring and phase == "playing" and next>=0
@@ -1150,6 +1165,7 @@ func update_hud() -> void:
 			if phase=="won": native_label.text="練習完成 · Enter 再練一次"
 			native_label.text+="\n區段練習 · "+practice_name
 		elif resumed_ascent: native_label.text+="\n續玩攀登"
+		if phase in ["intro","paused"]: native_label.text+="\nN   "+("轉到黃昏" if night else "花燈夜港")
 		if phase in ["paused","won"]: native_label.text+="\nBackspace · 主畫面    V · 精彩重播"
 		if native_save.status in ["error","blocked","conflict"]:
 			native_label.text+="\n存檔未更新 · "+error_string(native_save.last_error) if native_save.status=="error" else "\n今局暫存 · 存檔受阻或已由另一個實例更新"

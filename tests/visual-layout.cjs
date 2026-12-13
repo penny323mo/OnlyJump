@@ -36,7 +36,7 @@ async function checkIntro(page) {
     const issues = await page.evaluate(async () => {
       await document.fonts.ready;
       await new Promise(requestAnimationFrame);
-      const selector = '.brand,#mute,.intro-content>.route,h1,#introGuide,#intro button,.route-sign';
+      const selector = '.brand,#mute,#nightMode,.intro-content>.route,h1,#introGuide,#intro button,.route-sign';
       const boxes = [...document.querySelectorAll(selector)].map(node => {
         const {left,top,right,bottom,width,height} = node.getBoundingClientRect();
         const label = node.id || node.className || node.tagName;
@@ -56,12 +56,43 @@ async function checkIntro(page) {
   }
   assert.deepEqual(failures,[]);
   console.log('PASS returning-player actions and best time in '+sizes.length+' viewports');
+  const night=page.locator('#nightMode');
+  assert.equal(await night.getAttribute('aria-pressed'),'false');
+  await night.tap();
+  const saved=()=>page.locator('#saveStatus[data-save-state=saved]').waitFor({state:'attached',timeout:10000});
+  await saved();
+  await page.reload();
+  await page.locator('#start[data-state=ready]').waitFor({timeout:60000});
+  assert.equal(await night.getAttribute('aria-pressed'),'true');
+  await page.locator('#resumeAscent').waitFor();
+  await page.locator('#start').tap();
+  await page.locator('body[data-mode=playing]').waitFor();
+  assert(await night.isHidden());
+  await page.locator('#pause').tap();
+  const report=await page.locator('#report').innerText();
+  assert.match(report,/8 次起跳/);
+  await page.locator('#hintOptions summary').tap();
+  assert(await page.locator('#nightOption').isChecked());
+  assert(await page.locator('input[value=oil]').isChecked());
+  await page.locator('#nightOption').uncheck();
+  await saved();
+  assert.equal(await page.locator('#report').innerText(),report);
+  assert(await page.locator('input[value=oil]').isChecked());
+  await page.reload();
+  await page.locator('#start[data-state=ready]').waitFor({timeout:60000});
+  assert.equal(await night.getAttribute('aria-pressed'),'false');
+  await page.locator('#resumeAscent').waitFor();
+  console.log('PASS night and dusk persist independently of oil paint and the resumed climb');
 }
 
 (async()=>{
   const browser = await webkit.launch();
   try {
     const page = await browser.newPage({isMobile:true,hasTouch:true,deviceScaleFactor:1});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    page.on('console',m=>{if(/^(SCRIPT ERROR|SHADER ERROR|ERROR):/.test(m.text()))errors.push(m.text())});
     await checkIntro(page);
+    assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -2,11 +2,15 @@ extends Node3D
 
 # Background props share one vertex-colour material. No collision or live shadows.
 var paint := StandardMaterial3D.new()
+var crossing: StandardMaterial3D
 var box_mesh := BoxMesh.new()
 var route := Curve3D.new()
 var markets: Array[Transform3D]=[]
 var drying_roofs: Array[Vector3]=[]
 var wind:=ShaderMaterial.new()
+const Lanterns=preload("res://game/harbour_lanterns.gd")
+var lanterns: Lanterns
+var detail:=0
 var buses: MultiMesh
 var optional_detail: Array[MultiMesh]=[]
 var water_towers: Array[Transform3D] = []
@@ -16,6 +20,7 @@ func _init() -> void:
 	paint.vertex_color_use_as_albedo = true
 	paint.vertex_color_is_srgb = true
 	paint.roughness = .85
+	crossing=paint.duplicate()
 
 func add_box(surface: SurfaceTool, centre: Vector3, size: Vector3, colour: Color, pitch := 0., roll := 0.) -> void:
 	var arrays := box_mesh.surface_get_arrays(0)
@@ -27,7 +32,7 @@ func add_box(surface: SurfaceTool, centre: Vector3, size: Vector3, colour: Color
 		surface.set_normal(rotation*normals[index])
 		surface.add_vertex(centre+rotation*(vertices[index]*size))
 
-func instances(surface: SurfaceTool, placements: Array[Transform3D]) -> MultiMesh:
+func instances(surface: SurfaceTool, placements: Array[Transform3D], finish: Material=null) -> MultiMesh:
 	surface.index()
 	var group := MultiMesh.new()
 	group.transform_format = MultiMesh.TRANSFORM_3D
@@ -36,7 +41,7 @@ func instances(surface: SurfaceTool, placements: Array[Transform3D]) -> MultiMes
 	for i in placements.size(): group.set_instance_transform(i,placements[i])
 	var batch := MultiMeshInstance3D.new()
 	batch.multimesh = group
-	batch.material_override = paint
+	batch.material_override = finish if finish else paint
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(batch)
 	return group
@@ -153,6 +158,7 @@ func build_buses() -> void:
 
 func advance(time: float) -> void:
 	if wind.shader: wind.set_shader_parameter("wind_clock",time)
+	if lanterns and lanterns.visible: lanterns.advance(time)
 	var length := route.get_baked_length()
 	for i in buses.instance_count:
 		var at := fposmod(10.+time*2.4+i*length/3.,length)
@@ -261,9 +267,24 @@ func finish_roofs() -> void:
 	optional_detail.append(instances(garden,roof_gardens))
 
 func detail_level(level: int) -> void:
+	detail=level
+	if lanterns: lanterns.detail_level(level)
 	# Remove whole optional roof installations, never playable scenery.
 	for group in optional_detail:
 		group.visible_instance_count=roundi(group.instance_count*(1.-.33*level))
+
+func set_night(enabled: bool) -> void:
+	# Keep distant striped canopies below the brightness of playable objects.
+	paint.albedo_color=Color("8b97b3") if enabled else Color.WHITE
+	crossing.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED if enabled else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	if enabled and not lanterns:
+		lanterns=Lanterns.new()
+		add_child(lanterns)
+		lanterns.detail_level(detail)
+	if lanterns:
+		lanterns.visible=enabled
+		var clock: Variant=wind.get_shader_parameter("wind_clock")
+		if enabled: lanterns.advance(clock if clock is float else 0.)
 
 # The harbour crossing is one static mesh, with no physics or shadow pass.
 func harbour_bridge() -> void:
@@ -300,7 +321,7 @@ func harbour_bridge() -> void:
 		for i in range(-3,4):
 			add_box(span,cabin+Vector3.RIGHT*i,Vector3(.12,.93,2.9),cable)
 	add_box(span,hull+Vector3(-1.9,3.65,0),Vector3(.94,1.45,1.15),lacquer)
-	instances(span,[Transform3D(Basis.IDENTITY,Vector3(-16,0,-83))])
+	instances(span,[Transform3D(Basis.IDENTITY,Vector3(-16,0,-83))],crossing)
 
 func _ready() -> void:
 	harbour_bridge()

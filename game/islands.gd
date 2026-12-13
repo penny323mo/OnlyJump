@@ -18,6 +18,7 @@ var branches := Branches.new()
 var pickups := preload("res://game/pickups.gd").new()
 var lost_property := preload("res://game/lost_property.gd").new()
 var street_life := preload("res://game/street_life.gd").new()
+var district_materials: Array[ShaderMaterial]=[]
 var aerial: MeshInstance3D
 var keys:=preload("res://game/playable_keyboard.gd").new()
 var platter:=preload("res://game/record_platter.gd").new()
@@ -115,6 +116,10 @@ func _ready() -> void:
 	city()
 	crane()
 	skyline()
+
+func set_night(enabled: bool) -> void:
+	for surface in district_materials: surface.set_shader_parameter("night",enabled)
+	street_life.set_night(enabled)
 
 # Keep the deck and character silhouettes. Rivets, labels and small loose
 # fittings still receive shadows, without a separate light pass for each.
@@ -262,6 +267,7 @@ func streetscape(scene: PackedScene, instances: Array[Transform3D]) -> void:
 		if source and part.mesh.get_surface_count()==1:
 			var finish := ShaderMaterial.new()
 			finish.shader = preload("res://game/district.gdshader")
+			district_materials.append(finish)
 			finish.set_shader_parameter("palette",source.albedo_texture)
 			finish.set_shader_parameter("street_shade",preload("res://assets/city/street-shade.png"))
 			var road := scene == ROAD or scene == CROSSING
@@ -297,6 +303,7 @@ func city() -> void:
 	# clearance to the backing plane across the entire tiled district.
 	var shore := ShaderMaterial.new()
 	shore.shader = preload("res://game/harbour.gdshader")
+	district_materials.append(shore)
 	var coast := box(self,Vector3(0,-12.38,-13),Vector3(310,.4,310),"889697")
 	coast.material_override = shore
 	coast.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -394,6 +401,7 @@ func skyline() -> void:
 	blocks.multimesh=batch
 	var glass := ShaderMaterial.new()
 	glass.shader=preload("res://game/skyline.gdshader")
+	district_materials.append(glass)
 	blocks.material_override=glass
 	blocks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(blocks)

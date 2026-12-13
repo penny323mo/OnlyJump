@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+uniform bool night=false;
 varying vec2 map_pos;
 void vertex() {
 	map_pos = (MODEL_MATRIX*vec4(VERTEX,1.)).xz;
@@ -26,6 +27,10 @@ void fragment() {
 		colour = mix(colour,vec3(.21,.40,.40),turf*.83);
 		colour = mix(colour,vec3(.25,.31,.41),max(roads.x,roads.y)*.54);
 		colour = mix(colour,vec3(.76,.63,.50),smoothstep(-2.2,-.8,shore));
+		if(night){
+			colour*=vec3(.23,.31,.50);
+			colour+=vec3(.77,.36,.13)*smoothstep(-1.65,-.2,shore)*(.62+.25*sin(map_pos.x*1.4));
+		}
 	} else {
 		float head = dot(map_pos,vec2(-.37,-.93));
 		float across = dot(map_pos,vec2(.93,-.37));
@@ -40,6 +45,17 @@ void fragment() {
 		colour = mix(vec3(.44,.46,.49),colour,smoothstep(.8,1.5,shore));
 		colour = mix(colour,vec3(.33,.49,.63),smoothstep(81.,122.,extent));
 		colour = mix(colour,vec3(.24,.36,.51),smoothstep(108.,153.,extent));
+		if(night){
+			vec2 water=map_pos+vec2(16.,83.);
+			float ripples=.52+.48*sin(phase+sin(across*.84));
+			float lanes=abs(abs(water.x+.83*sin(head*.82))-32.);
+			float glow=exp(-lanes*.33-abs(water.y)*.055);
+			float moonlit=exp(-.11*abs(dot(map_pos,vec2(.96,-.276))))*smoothstep(45.,81.,head);
+			colour=vec3(.038,.12,.255)+vec3(.22,.45,.65)*moonlit*(.48+ripples*.52);
+			colour+=vec3(1.,.34,.08)*glow*(.19+.72*wave);
+			colour+=vec3(.25,.53,.67)*exp(-abs(water.y)*.20)*(.35+wave*.51);
+			colour=mix(colour,vec3(.05,.085,.21),smoothstep(110.,155.,extent));
+		}
 	}
 	ALBEDO = colour;
 }

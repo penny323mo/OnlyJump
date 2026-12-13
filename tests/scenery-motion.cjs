@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { webkit } = require(process.env.PLAYWRIGHT_LIB || 'playwright');
 
-async function measure(browser, width, height, url) {
+async function measure(browser, width, height, url, night) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   try {
     await page.addInitScript(() => {
@@ -21,6 +21,10 @@ async function measure(browser, width, height, url) {
       });
     });
     await page.goto(url);
+    if(night){
+      await page.locator('#nightMode:enabled').tap({timeout:90000});
+      await page.locator('body[data-night=true]').waitFor();
+    }
     await page.locator('#start:enabled').tap({ timeout: 90000 });
     await page.addStyleTag({ content: 'header,#hud,#touch,#pickupHint{visibility:hidden!important}' });
     await page.evaluate(() => window.pan(.72,-.20));
@@ -84,9 +88,9 @@ async function measure(browser, width, height, url) {
 (async () => {
   const browser = await webkit.launch();
   try {
-    for (const [w,h] of [[594,368],[951,585]]) {
-      const { still,moving,samples } = await measure(browser,w,h,process.argv[2] || 'http://127.0.0.1:8137/');
-      console.log(w + '×' + h, { still,moving,samples });
+    for (const night of [false,true]) for (const [w,h] of [[594,368],[951,585]]) {
+      const { still,moving,samples } = await measure(browser,w,h,process.argv[2] || 'http://127.0.0.1:8137/',night);
+      console.log(night?'night':'dusk',w + '×' + h, { still,moving,samples });
       assert.equal(still,0,'stationary samples must be free of animation');
       assert(moving/samples < .0022,'too many abrupt edge changes during the subpixel pan');
     }
