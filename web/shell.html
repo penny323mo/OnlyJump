@@ -582,6 +582,66 @@ body[data-mode=won] #panelTitle::before{content:"";display:inline-block;width:26
   #finalMarks{margin:4px auto}
 }
 @media(max-width:385px){#overlay .panel:has(#shareFive:not([hidden])){padding:18px 12px}}
+#roundSummary,#panelActions{display:contents}
+#overlay .panel:has(#landingLab:not([hidden])){
+  width:min(400px,96vw);padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+}
+#overlay .panel:has(#landingLab:not([hidden])) :is(#roundSummary,#panelActions){display:block;min-width:0}
+#overlay .panel:has(#landingLab:not([hidden])) .route{display:none}
+#overlay .panel:has(#landingLab:not([hidden])) h2{font-size:23px;margin:0}
+#overlay .panel:has(#landingLab:not([hidden])) #timing{font-size:14px;margin:6px 0;padding:7px 11px;line-height:1.4}
+#overlay .panel:has(#landingLab:not([hidden])) #report{margin:3px 0 0;font-size:12px;text-align:center;line-height:1.4}
+#pickLanding{display:block;color:#385366;font-size:12px;font-weight:700}
+#pickLanding:not([hidden])+#finalMarks{gap:5px;margin:5px auto 7px}
+#finalMarks b:has(button){flex:1;height:auto;border:0;border-radius:9px}
+#finalMarks button{background:none;border:0;display:grid;justify-items:center;gap:2px;width:100%;padding:6px 0;border-radius:9px;font-size:15px;line-height:1.15}
+#finalMarks button small{font-size:11px;font-weight:700}
+#finalMarks button[aria-pressed=true]{box-shadow:0 0 0 1px #fffae4,0 0 0 3px #112e46}
+#landingLab{color:#fff6dc;background:radial-gradient(ellipse at 50% 40%,#1a5264,#102b43 80%);
+  display:grid;align-items:center;justify-items:center;grid-template-columns:minmax(0,1fr);
+  border-radius:14px;gap:4px;padding:13px;text-align:center;font-size:14px}
+.aimReadout{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+#aimGap{color:#87efce;font-weight:750;font-size:13px;font-variant-numeric:tabular-nums}
+#aimPlot{display:block;width:min(100%,178px)}
+#aimKey{color:#b4d9e3;font-size:11px}
+#trainJump{width:100%;background:#ffcb57;color:#0c2a42;border-radius:10px;font-weight:850;min-height:43px;border:none;margin-top:4px}
+#landingLab button:focus-visible{outline-color:#fff;outline-offset:2px}
+@media(min-width:560px){
+  #overlay .panel:has(#landingLab:not([hidden])){width:min(697px,96vw);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:16px;grid-template-rows:1fr auto}
+  #landingLab{grid-area:1/2/3/3}
+}
+@media(max-height:475px) and (min-width:560px){
+  #overlay .panel:has(#landingLab:not([hidden])){padding:10px 13px;gap:5px 12px}
+  #landingLab{padding:9px;gap:2px}
+  #aimPlot{width:clamp(94px,calc(100dvh - 193px),159px)}
+  #overlay .panel:has(#landingLab:not([hidden])) #timing{padding:6px 10px;margin:4px 0}
+  #overlay .panel:has(#landingLab:not([hidden])) #openFilm{margin-top:0}
+}
+@media(max-width:559px),(max-height:310px){
+  #landingLab{grid-template-columns:1fr 1.5fr;gap:4px 8px;padding:10px;font-size:13px}
+  #aimPlot{grid-area:1/1/4/2;width:min(100%,124px)}
+  .aimReadout{display:grid;justify-content:center}
+  #trainJump{grid-column:1/-1}
+}
+@media(max-height:360px),(max-width:559px) and (max-height:600px){
+  #overlay .panel:has(#landingLab:not([hidden])){padding:6px 10px;gap:4px 10px}
+  #roundSummary:has(#pickLanding:not([hidden])){position:relative}
+  #pickLanding{position:absolute;right:0;top:5px;font-size:11px}
+  #overlay .panel:has(#landingLab:not([hidden])) h2{font-size:18px;gap:5px}
+  #overlay .panel:has(#landingLab:not([hidden])) h2::before{width:19px;height:22px}
+  #overlay .panel:has(#landingLab:not([hidden])) #timing{font-size:12px;padding:5px 7px;white-space:normal;line-height:1.24;margin:4px 0}
+  #overlay .panel:has(#landingLab:not([hidden])) #report{margin:1px 0}
+  #overlay .panel:has(#landingLab:not([hidden])) #openFilm{margin:0;padding:6px 10px}
+  #duelResult{display:flex;justify-content:space-evenly;gap:2px;align-items:center;font-size:11px}
+  #duelLead{font-size:12px;flex-shrink:0}
+  #pickLanding:not([hidden])+#finalMarks{margin:5px 0}
+  #landingLab{padding:7px;gap:3px}
+  #aimPlot{width:min(100%,104px)}
+  #trainJump{margin:0}
+}
+@media(max-height:300px) and (min-width:600px){
+  #overlay .panel:has(#landingLab:not([hidden])){grid-template-columns:1.34fr 1fr}
+}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -603,7 +663,28 @@ $GODOT_HEAD_INCLUDE
 <section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div id="rivalLine" hidden><small>好友</small><div id="rivalMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
-<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><div id="finalMarks" class="postmarks" hidden></div><div id="duelResult" hidden><strong id="duelLead"></strong><span id="duelTimes"></span></div><p id="report"></p>
+<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+<div id="roundSummary"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p>
+<span id="pickLanding" hidden></span><div id="finalMarks" class="postmarks" hidden></div>
+<div id="duelResult" hidden><strong id="duelLead"></strong><span id="duelTimes"></span></div><p id="report"></p></div>
+<aside id="landingLab" hidden aria-label="落點分析">
+  <div class="aimReadout" aria-live="polite"><strong id="aimStop"></strong><span id="aimGap"></span></div>
+  <svg id="aimPlot" viewBox="-106 -106 212 212" role="img">
+    <defs><pattern id="aimGrid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" fill="none" stroke="#d0fffa" stroke-opacity=".14"/></pattern></defs>
+    <rect x="-100" y="-100" width="200" height="200" rx="100" fill="url(#aimGrid)"/>
+    <circle r="96" fill="none" stroke="#91d9d9" stroke-dasharray="1 9.05" stroke-width="5"/>
+    <path d="M-6 -96L0 -104L6 -96Z" fill="#fff5d3"/>
+    <circle id="ring-sea" fill="#107a78" stroke="#64f2cf" stroke-width="3"/>
+    <circle id="ring-gold" fill="#ffbd39" stroke="#ffe9a6" stroke-width="3"/>
+    <path d="M-90 0H90M0 -90V90" stroke="#fffde6" stroke-opacity=".65" stroke-dasharray="4 4"/>
+    <circle r="3" fill="#15394a"/>
+    <g id="oldFoot"><circle r="15" stroke="#0a243c" stroke-width="6" fill="none"/><circle r="15" stroke="white" stroke-width="3" fill="none"/></g>
+    <g id="newFoot"><circle r="8" fill="#ed4725" stroke="#132f44" stroke-width="6"/><circle r="8" fill="#ed4725" stroke="white" stroke-width="3"/></g>
+  </svg>
+  <small id="aimKey"></small><strong id="aimTip"></strong>
+  <button id="trainJump"></button>
+</aside>
+<div id="panelActions">
 <button class="primary" id="continue"></button><button id="shareFive" hidden>分享戰書 ↗</button>
 <button id="openFilm" hidden>▶ 精彩重播</button>
 <fieldset id="buttonSizes"><legend>右手按掣大小</legend>
@@ -634,7 +715,7 @@ $GODOT_HEAD_INCLUDE
 <p id="ghostTip" hidden>正式攀登會記錄錄音帶至電子琴。練習影子按區段分開記錄。</p>
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
-<button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></section>
+<button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></div></section>
 <dialog id="filmPanel" aria-labelledby="filmTitle">
 <canvas id="filmPreview" width="540" height="960" aria-label="直屏重播"></canvas>
 <div id="filmTools">
@@ -877,7 +958,7 @@ const openLostProperty=()=>{
   el('lostPropertyBook').showModal();
 };
 el('startPrecision').onclick=()=>{el('lostPropertyBook').close();send('precision')};
-let shownTicket='',updateFive;
+let shownTicket='',updateFive,showCoach,drillStop=0;
 function updateTicket(ticket){
   if(ticket===shownTicket)return;
   shownTicket=ticket;
@@ -1105,16 +1186,22 @@ window.OnlyJumpUI = {
     el('openLostProperty').disabled=false;
     if(typeof FiveChallenge!=='undefined'){
       updateFive=FiveChallenge.attach({el,phase:()=>mode,begin:()=>send('precision'),paint:paintMarks});
+      showCoach=FiveChallenge.coach(el,station=>send('drill',station));
     }
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="") {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="",drill=0,chart="") {
+    drillStop=drill;
     updateTicket(ticket);
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
     if(changed){
       mode=document.body.dataset.mode=next;
+      if(showCoach){
+        showCoach(chart,drill);
+        el('pickLanding').hidden=!chart;
+      }
       el('intro').hidden=el('legend').hidden=!intro;
       el('nightMode').hidden=!intro;
       el('look').hidden=el('pause').hidden=el('hud').hidden=!scene;
@@ -1171,7 +1258,7 @@ window.OnlyJumpUI = {
       setText('coach',(ledge+1)+'/3 · '+lesson);
       el('coach').setAttribute('aria-label',lesson+'，撳一下略過教學');
     }
-    setText('sectionName',interrupted?'已暫停':ticket?(duel || '五跳挑戰'):delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
+    setText('sectionName',interrupted?'已暫停':drill?'單跳特訓 · 第 '+drill+' 跳':ticket?(duel || '五跳挑戰'):delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
@@ -1222,13 +1309,15 @@ window.OnlyJumpUI = {
     setText('notice',message);
     setHidden('notice',!message || catching);
     if(won || next==='paused'){
-      setHidden('finalMarks',!ticket);
-      setText('panelTitle',won?(ticket?'五跳挑戰完成':delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
+      setHidden('finalMarks',!ticket && !(drill && won));
+      setText('panelTitle',won?(drill?'單跳特訓':ticket?'五跳挑戰完成':delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
-      setText('report',ticket?(won?(duel?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
-      setText('continue',won?(ticket?'再挑戰一次 ↗':delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
-      setText('reset',ticket?'重新挑戰':delivery?'重新送件':practiceName?'重練今段':'重新開始');
+      if(drill){
+        if(!won)setText('report','由上一站起跳，第一次落地就計分。特訓唔會改動原局成績。');
+      }else setText('report',ticket?(won?(duel?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
+      setText('continue',won?(drill?'重賽五跳 ↗':ticket?'再挑戰一次 ↗':delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
+      setText('reset',drill?'再練呢一跳':ticket?'重新挑戰':delivery?'重新送件':practiceName?'重練今段':'重新開始');
       setHidden('reset',won);
     }
     if (changed) {
@@ -1236,7 +1325,7 @@ window.OnlyJumpUI = {
       if (playing) restoreFocus();
       else if (intro) el('start').focus({preventScroll:true});
       else if (interrupted) el('resumeHere').focus({preventScroll:true});
-      else el('continue').focus({preventScroll:true});
+      else el(won && drill?'trainJump':'continue').focus({preventScroll:true});
     }
   }
 };
@@ -1266,7 +1355,7 @@ el('jump').onclick=e=>{if(e.detail===0 && sceneControlsAvailable())sendControl('
 el('pause').onclick=()=>send('pause');
 el('resumeHere').onclick=()=>{if(sceneControlsAvailable())send('resume')};
 el('mute').onclick=()=>{send('mute');restoreFocus()};
-el('continue').onclick=()=>send(mode==='won'?'restart':'pause');
+el('continue').onclick=()=>send(mode==='won'?(drillStop?'precision':'restart'):'pause');
 el('reset').onclick=()=>offerNewRun('restart');
 el('menu').onclick=()=>send('menu');
 function interrupt() {

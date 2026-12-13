@@ -42,6 +42,9 @@ func run() -> void:
 	game.player.position=Land.ROUTE[4]+Vector3.LEFT*.51
 	game.on_landing(4,1.)
 	if not check(score.marks==[20,0,60],"skipping forfeits a mark, outer ring scores 60"):return
+	var offsets=score.get("offsets")
+	if not check(offsets!=null and offsets.size()==3 and offsets[1]==null,"first contacts retain an offset, skips have no invented landing"):return
+	if not check(offsets[0][0]>80 and offsets[0][1]<-30 and offsets[2][0]<-40,"right and forward are relative to the previous station, even on a bend"):return
 	game.toggle_pause()
 	var frozen:=game.elapsed
 	await frames(15)
@@ -53,6 +56,41 @@ func run() -> void:
 	game.player.position=Land.ROUTE[6]
 	game.on_landing(6,1.)
 	if not check(game.phase=="won" and score.marks==[20,0,60,0,100] and score.best==best,"exact total, skipped targets and session best"):return
+	for invalid in [0,6,1.5,"2"]:
+		game.web_command(["drill",invalid])
+		if not check(game.phase=="won","reject invalid drill number"):return
+	for station in range(1,6):
+		game.web_command(["drill",float(station)])
+		await frames(12)
+		if not check(game.phase=="playing" and game.ledge==station and game.practice_goal==station+1 and score.visible and score.position.distance_to(Land.ROUTE[station+1])<.15,"drill spawns on the actual preceding object, facing its target"):return
+		game.web_command(["drill",station%5+1])
+		if not check(game.ledge==station,"no mid-jump station switch"):return
+		if not await leap(station+1):return
+		if not check(game.phase=="won" and score.marks.size()==1 and score.total()>0 and score.offsets.size()==1 and score.best==best,"single landing, no fabricated five-jump best"):return
+	game.web_command(["restart"])
+	await frames(10)
+	game.web_command(["jump"])
+	await frames(65)
+	if not check(game.phase=="won" and game.ledge==5 and score.marks==[0] and score.offsets==[null],"landing back on the takeoff object is a miss"):return
+	game.web_command(["drill",3])
+	await frames(10)
+	game.on_landing(5,1.)
+	if not check(game.phase=="won" and score.marks==[0],"overshooting the selected object is a miss"):return
+	game.web_command(["restart"])
+	await frames(8)
+	game.toggle_pause()
+	if not check(not score.visible and game.ledge==3,"pause keeps drill selection"):return
+	game.web_command(["restart"])
+	await frames(8)
+	if not check(game.phase=="playing" and game.ledge==3 and score.marks.is_empty(),"repeat selected drill from pause"):return
+	game.player.position=Vector3.DOWN*11.
+	await frames(8)
+	if not check(game.phase=="won" and score.marks==[0] and score.best==best,"street miss has no score or best"):return
+	if not check(game.resume_point==point and saved==FileAccess.get_file_as_bytes(course_test_save) and game.practice_times.records.is_empty() and not game.practice_unlocks,"drills leave progress untouched"):return
+	game.web_command(["precision"])
+	await frames(10)
+	if not check(game.phase=="playing" and game.ledge==1 and game.practice_goal==6 and score.marks.is_empty(),"return to a clean full challenge"):return
+	print("PASS five individual landing drills, misses, offsets, pause and full rematch")
 	game.web_command(["restart"])
 	for id in range(2,7):
 		game.player.position=Land.ROUTE[id]

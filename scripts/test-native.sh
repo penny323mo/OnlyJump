@@ -35,6 +35,10 @@ run_suite course_layout fixed 100 course_layout \
   'PASS course mesh placement, lift travel and collapsing props'
 run_suite opening fixed 14000 opening \
   'PASS nine forgiving walk jumps and a continuous ordinary climb to the camera'
+run_suite takeoff fixed 1000 takeoff \
+  'PASS immediate takeoff, arm drive, knee lift, attached boots and unchanged apex on five characters'
+run_suite disc fixed 1100 disc \
+  'PASS neon game disc boarding, rim, ride, interruption, cassette jump, return and bookmark isolation'
 run_suite practice_review fixed 90 practice_review \
   'PASS practice miss direction, moving target and two-second limit'
 run_suite district fixed 180 district \
@@ -49,7 +53,8 @@ run_suite arcade fixed 1400 arcade \
   'PASS billboard, bowling strike, secret room and girder return'
 run_suite delivery_rescue fixed 1400 delivery_rescue \
   'PASS milk van fall, suspension, balloon lift, dryer flight and timed reset'
-run_suite precision fixed 1600 precision \
+run_suite precision fixed 2400 precision \
+  'PASS five individual landing drills, misses, offsets, pause and full rematch' \
   'PASS five precision jumps, first contacts, shortcuts, retry, perfect score and ascent isolation'
 run_suite weekly fixed 2200 weekly \
   'PASS weekly dispatch, retry, stamps, independent clocks and bookmark isolation'
@@ -58,7 +63,7 @@ run_suite grip_window fixed 900 skill_routes \
 run_suite rescue fixed 2000 skill_routes \
   'PASS four forecast rescues, main route directions, no-hit and independent switch'
 run_suite preview fixed 90 skill_routes \
-  'PASS twelve branch previews, exits, live collapse timing and unavailable surfaces'
+  'PASS thirteen branch previews, exits, live collapse timing and unavailable surfaces'
 run_suite section_shadows fixed 900 section_shadows \
   'PASS three practice sections, fastest and clean playback, split deltas and invalid traces'
 run_suite practice_ghost fixed 2500 practice_ghost \

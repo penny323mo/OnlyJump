@@ -63,6 +63,7 @@ var animations: AnimationPlayer
 var pose := ""
 var foot_shadow := preload("res://game/foot_shadow.gd").new()
 var stance := preload("res://game/ground_stance.gd").new()
+var flight := preload("res://game/jump_pose.gd").new()
 var heading := Node3D.new()
 signal landed(ledge: int, strength: float)
 signal jumped(from_spring: bool)
@@ -91,6 +92,7 @@ func build(art) -> void:
 	rig = courier.find_children("*","Skeleton3D",true,false)[0]
 	costumes.setup(art,rig,model)
 	stance.build(rig,costumes.parts)
+	flight.spine=rig.find_bone("Abdomen")
 	model.add_child(exhaust)
 	exhaust.add_child(flames)
 	for side: float in [-1,1]:
@@ -110,6 +112,8 @@ func build(art) -> void:
 		art.tube(heading,Vector3(0,0,-0.85),Vector3(side*.16,0,-0.60),.034,"f5ab43")
 
 func reset_at(p: Vector3) -> void:
+	flight.release(rig)
+	flight.reset()
 	stance.release()
 	foot_shadow.hide()
 	end_grab_pose()
@@ -243,6 +247,7 @@ func settle_on_platform(body: Node3D) -> void:
 	platform_yaw=body.global_rotation.y
 
 func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
+	flight.release(rig)
 	if ability_time>0 and not jet_armed:
 		ability_time=maxf(0.,ability_time-delta)
 		if ability_time<TIMER_EPSILON: equip("")
@@ -329,6 +334,8 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 		air_speed = horizontal.length()
 		grab.attempt=LedgeGrab.Attempt.JUMP
 		jump_count += 1
+		if air_jump: flight.reset()
+		else: flight.launch(air_speed,jump_count)
 		jumped.emit(boosted)
 	elif on_floor_before:
 		# Ground contact below clears this unless the step actually leaves the rim.
@@ -393,6 +400,7 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 			equip("")
 	var floor_contact: KinematicCollision3D
 	if is_on_floor():
+		flight.reset()
 		grab.attempt=LedgeGrab.Attempt.NONE
 		stop_stunt()
 		for i in get_slide_collision_count():
@@ -487,14 +495,14 @@ func aim_bone(bone: int, child: int, target: Vector3) -> void:
 	rig.set_bone_global_pose(bone,xform)
 
 func animate(delta: float, move: Vector2, running: bool, floor_contact: KinematicCollision3D) -> void:
-	model.rotation.y = lerp_angle(model.rotation.y,atan2(-aim.x,-aim.y),minf(1,delta*18))
+	model.rotation.y = lerp_angle(model.rotation.y,atan2(-aim.x,-aim.y),minf(1,delta*(26 if is_on_floor() else 20)))
 	# Let the shoulders lead a running takeoff, then unfold before touchdown.
 	# The lean only poses the model; the feet and the landing guide use physics.
 	var lean := 0.
 	if not is_on_floor() and hook.time_left<=0. and not jet_armed and stunt_time<=0.:
 		var horizontal := Vector2(velocity.x,velocity.z)
 		var speed := horizontal.length()
-		lean = -.14*smoothstep(0.,RUN_SPEED,speed)*smoothstep(-1.8,4.8,velocity.y)
+		lean = -.24*smoothstep(0.,RUN_SPEED,speed)*smoothstep(-1.8,4.8,velocity.y)
 		if ability!="jet":
 			lean += .23*air_brake_amount(horizontal,move)*smoothstep(.6,2.2,speed)
 	model.rotation.x = lerpf(model.rotation.x,lean,1.-exp(-20.*delta))
@@ -519,11 +527,13 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 			animations.pause()
 		# Extend at takeoff, tuck at the apex and reach for the actual floor.
 		var phase:=clampf((JUMP_SPEED-velocity.y)/(2.*JUMP_SPEED),0.,1.)
-		var sample_time:=lerpf(.205,.50,phase)
-		if velocity.y<0. and not hit.is_empty():
-			var clearance:=global_position.y-float(hit.position.y)
+		var sample_time:=lerpf(.225,.50,phase)
+		var clearance:=global_position.y-float(hit.position.y) if not hit.is_empty() else INF
+		if velocity.y<0.:
 			sample_time=lerpf(.50,sample_time,smoothstep(.10,.55,clearance))
 		animations.seek(sample_time,true)
+		if stunt_time<=0. and hook.time_left<=0. and (ability!="jet" or jet_armed):
+			flight.apply(rig,model,stance.legs,arms,velocity.y,clearance,delta)
 	elif move.length_squared()>.016: set_pose("Running" if running else "Walking")
 	else: set_pose("Idle")
 	heading.visible = not spring_pad and is_on_floor() and move.length_squared()>.016
@@ -541,4 +551,4 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 func set_pose(next: String) -> void:
 	if next != pose:
 		pose = next
-		animations.play(next,.10)
+		animations.play(next,.055 if next in ["Running","Walking"] else .10)

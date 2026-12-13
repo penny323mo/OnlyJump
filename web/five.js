@@ -30,6 +30,79 @@ const FiveChallenge=(()=>{
     return '同分'+(run.cs<rival.cs?'快 ':'慢 ')+(Math.abs(run.cs-rival.cs)/100).toFixed(2)+' 秒';
   }
 
+  // Offsets in centimetres, right and forward from the previous station.
+  // A skipped landing has no coordinates. Never infer a hit from its score.
+  const distance=hit=>hit?Math.hypot(...hit):Infinity;
+  function focusStop(offsets){
+    return offsets.reduce((best,hit,i)=>distance(hit)>distance(offsets[best])?i:best,0);
+  }
+  function advice(hit,points){
+    if(!hit)return '未落到目標，對準再試一次';
+    if(points===100)return '正中金心！保持呢個節奏';
+    const [x,y]=hit;
+    if(Math.abs(x)>Math.abs(y))return x>0?'偏右，試吓向左微調':'偏左，試吓向右微調';
+    return y>0?'跳過龍，試吓早少少起跳':'差少少，試吓遲啲起跳';
+  }
+  function coach(el,train){
+    const chart=el('landingLab'),row=el('finalMarks');
+    const names=Array.from(document.querySelectorAll('.fiveStops span'),s=>s.textContent);
+    let round=null;
+    function show(i,attempt,drill){
+      const current=i===drill-1;
+      const hit=current?attempt.offsets[0]:round.offsets[i];
+      const old=current?round.offsets[i]:null;
+      const points=current?attempt.marks[0]:round.marks[i];
+      const cm=hit?Math.round(distance(hit)):null;
+      el('aimStop').textContent=(current?'今跳':'第 '+(i+1)+' 跳')+' · '+names[i];
+      el('aimGap').textContent=hit?'距靶心 '+cm+' cm':current?'未命中':'跳過咗';
+      el('aimTip').textContent=advice(hit,points);
+      el('trainJump').textContent=current?'再練呢一跳 ↗':'專練呢一跳 ↗';
+      el('trainJump').onclick=()=>train(i+1);
+      // Fit both contacts on a single scale. The engine owns the two radii.
+      const scale=83/Math.max(round.sea+12,hit?distance(hit):0,old?distance(old):0);
+      for(const key of ['gold','sea'])el('ring-'+key).setAttribute('r',round[key]*scale);
+      for(const [id,point] of [['oldFoot',old],['newFoot',hit]]){
+        const marker=el(id);
+        marker.style.display=point?'':'none';
+        if(point)marker.setAttribute('transform','translate('+point[0]*scale+' '+(-point[1]*scale)+')');
+      }
+      for(const [j,button] of Array.from(row.querySelectorAll('button')).entries()){
+        button.setAttribute('aria-pressed',String(i===j));
+      }
+      el('aimKey').textContent=old?'○ 原局　● 今跳':'由上一站向前望 ↑';
+      el('aimPlot').setAttribute('aria-label',hit?
+        '相對靶心，'+(hit[0]<0?'左':'右')+Math.round(Math.abs(hit[0]))+' 厘米，'+(hit[1]<0?'前差':'超出')+Math.round(Math.abs(hit[1]))+' 厘米':'未有落點');
+    }
+    return (data,drill)=>{
+      chart.hidden=!data;
+      if(!data){
+        for(const button of row.querySelectorAll('button')){
+          button.parentNode.textContent=button.firstChild.textContent;
+        }
+        return;
+      }
+      const attempt=JSON.parse(data);
+      if(!drill)round=attempt;
+      el('pickLanding').textContent=drill?'原局分數 · 揀一站再練':'撳分數睇落點';
+      // Only a full run supplies the score strip. Drills never replace it.
+      for(const [i,chip] of Array.from(row.children).entries()){
+        const button=document.createElement('button'),name=document.createElement('small');
+        name.textContent=names[i];
+        button.append(String(round.marks[i] || '×'),name);
+        button.setAttribute('aria-label',names[i]+' '+round.marks[i]+' 分，睇落點');
+        button.onclick=()=>show(i,attempt,drill);
+        chip.replaceChildren(button);
+      }
+      if(drill){
+        const now=attempt.offsets[0],then=round.offsets[drill-1];
+        const delta=now && then?Math.round(distance(then))-Math.round(distance(now)):0;
+        el('report').textContent=!now?'今次未落到目標':!then?'今次成功落到目標':
+          delta?'比原局'+(delta>0?'近':'遠')+' '+Math.abs(delta)+' cm':'同原局一樣咁近';
+      }
+      show(drill?drill-1:focusStop(round.offsets),attempt,drill);
+    };
+  }
+
   function attach({el,phase,begin,paint}){
     const card=el('fiveCard'),field=el('fiveURL'),status=el('shareStatus');
     let pending=true, rival=null, invitation=null, finished=null, shareURL='';
@@ -139,6 +212,6 @@ const FiveChallenge=(()=>{
     offer();
     return update;
   }
-  return {read,link,clock,margin,outcome,attach};
+  return {read,link,clock,margin,outcome,focusStop,advice,coach,attach};
 })();
 if(typeof module!=='undefined')module.exports=FiveChallenge;

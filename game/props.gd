@@ -223,8 +223,13 @@ func coffee_table(b: StaticBody3D) -> void:
 	for x in [-1,1]:
 		for z in [-1,1]:
 			tube(b,Vector3(x*1.19,-.18,z*1.05),Vector3(x*1.40,-1.36,z*1.23),.085,"6c4435")
-	box(b,Vector3(-1.14,0.039,0.48),Vector3(0.69,0.066,0.83),"d45c44").rotation.y = -0.16
-	label(b,Vector3(-1.13,0.077,0.49),"FORM",0.16,"fff0c7",true).rotation.y = -0.16
+	var sleeve:=box(b,Vector3(-1.14,.039,.48),Vector3(.69,.066,.83),"1451be")
+	sleeve.rotation.y=-.16
+	var print_ink:=ShaderMaterial.new()
+	print_ink.shader=preload("res://game/night_drive.gdshader")
+	print_ink.set_shader_parameter("sleeve",true)
+	sleeve.material_override=print_ink
+	label(b,Vector3(-1.16,.078,.62),"NIGHT DRIVE",.082,"fff0c7",true).rotation.y=-.16
 
 func television(b: StaticBody3D) -> void:
 	surface_scan(deck(b,Vector3(3.15,2.05,1.91),"92694a",.15),preload("res://assets/surfaces/walnut.webp"),2.25,.72,.38)

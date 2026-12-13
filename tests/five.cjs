@@ -4,6 +4,19 @@ const five=require('../web/five.js');
 
 const site='https://example.org/OnlyJump/?temporary=1&lite=1&v=old#five=1-33333-999';
 const run={marks:[20,60,0,100,100],cs:1037};
+test('coach starts with a skipped stop or the most distant first contact',()=>{
+  assert.equal(five.focusStop([[21,0],null,[40,50],null,[0,0]]),1);
+  assert.equal(five.focusStop([[20,0],[0,-60],[40,50],[0,0],[42,42]]),2);
+  assert.equal(five.focusStop([[0,0],[0,0],[0,0],[0,0],[0,0]]),0);
+});
+test('course-relative coaching corrects the larger error and respects actual gold scores',()=>{
+  assert.match(five.advice([20,-90],20),/遲/);
+  assert.match(five.advice([20,90],20),/早/);
+  assert.match(five.advice([40,-4],60),/向左/);
+  assert.match(five.advice([-40,4],60),/向右/);
+  assert.match(five.advice([0,-28],100),/金心/);
+  assert.match(five.advice(null,0),/未落/);
+});
 test('share only the completed player ticket, without settings or the invitation',()=>{
   assert.equal(five.link(site,run),'https://example.org/OnlyJump/#five=1-12033-1037');
   assert.equal(five.link(site,{marks:[100,100],cs:100}),null);

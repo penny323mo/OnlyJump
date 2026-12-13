@@ -6,6 +6,7 @@ const WINDOW := 8.
 const STEP := 1./20.
 const MAX_SAMPLES := 161
 const Arcade = preload("res://game/breakfast_route.gd")
+const Branches = preload("res://game/branch_routes.gd")
 var recent: Array[Dictionary]=[]
 var highlight: Array[Dictionary]=[]
 var clip: Array[Dictionary]=[]
@@ -30,7 +31,7 @@ func configure(player: Node, camera: Camera3D, art: Node) -> void:
 	cast=player
 	lens=camera
 	var b=art.branches
-	movers.assign([art.platter,b.fan,b.lift,b.lift.plate,b.level,b.pendulum,b.tape.blade,
+	movers.assign([art.platter,b.fan,b.lift,b.lift.plate,b.level,b.pendulum,b.tape.blade,b.disc,
 		b.bodies[b.DRAWER],b.bodies[b.BOARD],b.bodies[Arcade.VAN],b.bodies[Arcade.BALLOON],
 		b.bodies[Arcade.TOAST],b.bodies[Arcade.BUTTER],b.bodies[Arcade.SIGN],b.arcade.ball,
 		b.arcade.shutter,b.arcade.pins,b.arcade.sparks])
@@ -52,6 +53,7 @@ func mark(label: String, time: float) -> void:
 
 func jump(time: float, boosted: bool, id: int) -> void:
 	takeoff=cast.position
+	if id==Branches.DISC: mark("霓虹光碟飛越",time)
 	if boosted:
 		var label:="汽水噴射" if id==Arcade.SODA else ("風筒救場" if id==Arcade.DRYER else "彈跳飛越")
 		mark("連環彈射" if time-last_spring<3. else label,time)

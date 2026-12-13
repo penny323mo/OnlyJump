@@ -27,8 +27,14 @@ const TAPE := 112
 const TRACK := 113
 const CARGO_NET := 114
 const CARGO_PALLET := 115
+const DISC := 127
+const CONSOLE := 128
+const GameDisc = preload("res://game/game_disc.gd")
+var disc: GameDisc
 # Each branch lists its position, equivalent main-route stage and next stop.
 const STOPS := {
+	DISC: ["霓虹遊戲光碟",Vector3(2.95,1.32,-5.68),2,6],
+	CONSOLE: ["白翼遊戲機",Vector3(5.16,2.86,-5.90),2,DISC],
 	Arcade.VAN: ["牛奶貨車",Vector3(5.5,8.12,-29.82),11,Arcade.BALLOON],
 	Arcade.BALLOON: ["氣球吊環",Vector3(12.57,8.83,-28.35),12,Arcade.DRYER],
 	Arcade.DRYER: ["巨型風筒",Vector3(12.38,11.05,-24.54),13,14],
@@ -57,9 +63,10 @@ const STOPS := {
 	SHEET: ["接人被單",Vector3(-6.94,17.32,-7.04),20,21],
 	COIL: ["斜頭彈簧",Vector3(-4.35,18.02,-5.58),21,23],
 }
-const FORKS := {0:BED,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,12:Arcade.TOASTER,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
+const FORKS := {0:BED,1:DISC,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,12:Arcade.TOASTER,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
 const RESCUES := [CARGO_NET,TRACK,SHEET,AWNING,Arcade.VAN]
 const APPROACH_HINTS := {
+	DISC: "踩入金圈起飛 · 停定跳去%s",
 	Arcade.TOASTER: "踩爐彈出兩塊多士 · 跳去%s",
 	CARGO_PALLET: "繞低一層 · 經窄木棧板返%s",
 	BED: "跳過兩站 · 踩中細金圈，彈上%s",
@@ -84,6 +91,7 @@ var clock := 0.0
 var fan: RooftopFan
 
 func approach_hint(id: int, exit_name: String) -> String:
+	if id==DISC and disc.time>=0.:return "等光碟返位 · 搭去%s" % exit_name
 	if DROP_AFTER.has(id):
 		if bodies[id].collision_layer==0:
 			return "等%s返位 · 再去%s" % [STOPS[id][0],exit_name]
@@ -99,7 +107,10 @@ func approach_hint(id: int, exit_name: String) -> String:
 func build(art: Props, main: Array) -> void:
 	for id: int in STOPS:
 		var b: StaticBody3D
-		if id in [Arcade.VAN,Arcade.BALLOON]:
+		if id==DISC:
+			disc=GameDisc.new()
+			b=disc
+		elif id in [Arcade.VAN,Arcade.BALLOON]:
 			b=AnimatableBody3D.new()
 		elif id in [BED,COIL,Arcade.SODA,Arcade.DRYER]:
 			b=SpringPad.new()
@@ -133,6 +144,8 @@ func build(art: Props, main: Array) -> void:
 		art.add_child(b)
 		b.position=STOPS[id][1]
 		match id:
+			DISC: disc.build(art)
+			CONSOLE: GameDisc.console(art,b)
 			CARGO_NET:
 				build_cargo_net(art,b)
 			CARGO_PALLET:
@@ -263,6 +276,7 @@ func target(id: int) -> Vector3:
 	return body.position
 
 func reset() -> void:
+	disc.reset()
 	arcade.reset()
 	tape.reset()
 	pendulum.reset()
@@ -280,6 +294,7 @@ func land(id: int) -> void:
 	if DROP_AFTER.has(id) and not timers.has(id): timers[id]=0.
 
 func advance(delta: float, occupied: int, foot: Vector3) -> void:
+	disc.advance(delta,occupied==DISC,foot)
 	arcade.advance(delta,occupied,foot)
 	tape.advance(delta,occupied==TAPE,foot)
 	pendulum.advance(delta)

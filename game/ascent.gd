@@ -37,7 +37,7 @@ var highest_checkpoint := 0
 var practice_unlocks := 0
 var film:=preload("res://game/highlights.gd").new()
 var jump_review := preload("res://game/jump_review.gd").new()
-enum Challenge { NONE, WEEKLY, PRECISION }
+enum Challenge { NONE, WEEKLY, PRECISION, DRILL }
 var challenge:=Challenge.NONE
 var precision:=preload("res://game/precision.gd").new()
 var weekly:=preload("res://game/weekly_delivery.gd").new()
@@ -150,6 +150,7 @@ func _ready() -> void:
 	camera_sweep.exclude = camera_ray.exclude + art.detailed_props
 	player.landed.connect(on_landing)
 	player.jumped.connect(on_jump)
+	art.branches.disc.chime.connect(func(pitch: float): play_sound(art.keys.TONE,pitch))
 	player.stance.stepped.connect(on_step)
 	player.grab.palms_set.connect(on_grip)
 	add_child(camera)
@@ -295,7 +296,13 @@ func web_command(args: Array) -> void:
 		"weekly":
 			if phase=="intro": start_run(0,false,Challenge.WEEKLY)
 		"precision":
-			if phase=="intro": start_run(0,false,Challenge.PRECISION)
+			if phase=="intro" or (challenge==Challenge.DRILL and phase in ["paused","won"]):
+				start_run(0,false,Challenge.PRECISION)
+		"drill":
+			if phase!="won" or challenge not in [Challenge.PRECISION,Challenge.DRILL]: return
+			if args.size()!=2 or not (args[1] is int or args[1] is float): return
+			if args[1]>=precision.START and args[1]<precision.GOAL and args[1]==int(args[1]):
+				start_run(int(args[1]),false,Challenge.DRILL)
 		"practice":
 			if phase=="intro" and args.size() in [2,3]:
 				if args.size()==3 and str(args[2]) in practice_ghost.MODES: practice_ghost.mode=str(args[2])
@@ -332,7 +339,7 @@ func web_command(args: Array) -> void:
 					if phase=="interrupted": recenter_camera=true
 			return
 		"branch":
-			if phase=="playing" and Islands.Branches.FORKS.has(ledge):
+			if phase=="playing" and can_branch():
 				alternate=not alternate
 				face_target()
 		"align":
@@ -378,6 +385,9 @@ func clear_controls() -> void:
 	sprint = false
 	player.jump_buffer = 0
 	if web: web.clearInputs()
+
+func can_branch() -> bool:
+	return not precision.drill and not (challenge==Challenge.PRECISION and ledge==1) and Islands.Branches.FORKS.has(ledge)
 
 func show_intro() -> void:
 	film.reset()
@@ -469,6 +479,9 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	if mode==Challenge.PRECISION:
 		from_checkpoint=precision.START
 		restore=false
+	elif mode==Challenge.DRILL:
+		if from_checkpoint<precision.START or from_checkpoint>=precision.GOAL: return
+		restore=false
 	elif mode==Challenge.WEEKLY:
 		# Honour the displayed ticket when the book spans a Monday rollover.
 		from_checkpoint=weekly.job().from
@@ -479,13 +492,14 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	if web: web.practiceMiss("")
 	film.reset()
 	challenge=mode
-	precision.reset()
+	precision.reset(from_checkpoint+1 if mode==Challenge.DRILL else 0)
 	weekly.result=""
 	practice_start=from_checkpoint
 	return_until=0.
 	player.grab.manual=practice_start!=0 and manual_grip
 	practice_goal=0
 	if challenge==Challenge.PRECISION: practice_goal=precision.GOAL
+	elif challenge==Challenge.DRILL: practice_goal=precision.drill
 	elif challenge==Challenge.WEEKLY: practice_goal=weekly.job().goal
 	elif practice_start: practice_goal=Islands.CHECKPOINTS[Islands.CHECKPOINTS.find(from_checkpoint)+1]
 	practice_best=art.stop_position(from_checkpoint).y
@@ -575,8 +589,10 @@ func _input(event: InputEvent) -> void:
 				start_run(practice_start,phase=="intro" and not resume_point.is_empty(),challenge)
 			elif key==KEY_N and phase in ["intro","paused"] and not web:
 				web_command(["night",not night])
-			elif key==KEY_T and phase=="intro" and not web:
+			elif key==KEY_T and not web:
 				web_command(["precision"])
+			elif key>=KEY_1 and key<=KEY_5 and phase=="won" and not web:
+				web_command(["drill",key-KEY_1+1])
 			elif key==KEY_J and phase=="intro" and not web:
 				web_command(["weekly"])
 			elif key>=KEY_1 and key<=KEY_5 and phase=="intro" and not web:
@@ -650,6 +666,16 @@ func end_practice_flight(miss: bool) -> void:
 		if not review.is_empty(): web.practiceMiss(JSON.stringify(review))
 	jump_review.clear()
 
+func finish_drill(index: int) -> void:
+	if index==practice_goal:
+		var points:=precision.land(index,player.position,Islands.ROUTE)
+		play_sound(art.keys.TONE,1.5 if points==100 else 1.)
+	precision.finish()
+	phase="won"
+	rooftop_ambience.silence()
+	landing_guide.hide()
+	hud_clock=.06
+
 func on_landing(index: int, strength: float) -> void:
 	if phase != "playing": return
 	film.land(elapsed,index)
@@ -662,8 +688,15 @@ func on_landing(index: int, strength: float) -> void:
 	if practice_start:
 		end_practice_flight(art.stage(index)<art.stage(ledge))
 		if challenge==Challenge.NONE and index!=practice_start: practice_ghost.land(index,elapsed)
+	if challenge==Challenge.DRILL:
+		# Settling onto the start pad isn't an attempt. A jump back onto
+		# that same pad or landing on a different prop ends the attempt.
+		if index!=practice_start or player.jump_count>0:
+			ledge=index
+			finish_drill(index)
+		return
 	if challenge==Challenge.PRECISION:
-		var points:=precision.land(index,player.position,art.stop_position(index))
+		var points:=precision.land(index,player.position,Islands.ROUTE)
 		if points>=60 and index!=practice_goal:
 			play_sound(art.keys.TONE,1.5 if points==100 else 1.)
 	if art.stage(index) < art.stage(ledge):
@@ -845,6 +878,10 @@ func _physics_process(delta: float) -> void:
 		film.takeoff=Vector3.INF
 		if practice_start: end_practice_flight(true)
 		clear_controls()
+		if challenge==Challenge.DRILL:
+			finish_drill(-1)
+			update_hud()
+			return
 		if practice_start: segment_ghost.reset_run()
 		else: segment_ghost.street_fall()
 		var count := player.jump_count
@@ -1085,9 +1122,9 @@ func update_hud() -> void:
 	light.light_energy=.48+.12*warmth if night else .61+.17*warmth
 	var next:=art.destination(ledge,alternate)
 	if aiming_at_aerial(): next=3
-	var trial:=challenge==Challenge.PRECISION
-	if trial and phase=="playing" and precision.marks.size()<precision.GOAL-precision.START:
-		precision.show_target(Islands.ROUTE[precision.START+precision.marks.size()+1],elapsed)
+	var trial:=challenge in [Challenge.PRECISION,Challenge.DRILL]
+	if trial and phase=="playing" and precision.next_target()<=precision.GOAL:
+		precision.show_target(Islands.ROUTE[precision.next_target()],elapsed)
 	else: precision.hide()
 	landing_ring.visible = show_route_ring and phase == "playing" and next>=0 and not trial
 	if landing_ring.visible and art.branches.bodies.has(next):
@@ -1104,6 +1141,7 @@ func update_hud() -> void:
 	var rider_hint:=""
 	if phase=="playing" and player.is_on_floor() and not player.grab.active:
 		rider_hint=art.branches.arcade.hint(ledge)
+		if ledge==Islands.Branches.DISC: rider_hint=art.branches.disc.hint()
 		if ledge==Islands.Branches.TAPE:
 			rider_hint=art.branches.tape.rider_hint(player.position)
 		elif player.grounded_ledge==Islands.Branches.FAN and not player.jet_armed:
@@ -1133,7 +1171,10 @@ func update_hud() -> void:
 		elif segment_ghost.enabled and elapsed<practice_ghost.delta_until:
 			pace=practice_ghost.delta_text
 		else: pace=section_record
-	if trial:
+	if precision.drill:
+		pace="瞄準金心 · 只計呢一跳"
+		result=art.stop_name(practice_goal)+" · "+(("%d / 100 分" % precision.total()) if phase=="won" else "單跳特訓")
+	elif trial:
 		pace=precision.last_hit if not precision.last_hit.is_empty() else "金心 100 · 外圈 60 · 圈外 20"
 		result=precision.report() if phase=="won" else "五跳挑戰 · %d / 500 分" % precision.total()
 	elif challenge==Challenge.WEEKLY:
@@ -1163,7 +1204,8 @@ func update_hud() -> void:
 		if not hand_prompt.is_empty(): message=hand_prompt
 		elif player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
 		var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
-		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,Islands.Branches.FORKS.has(ledge),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection,manual_grip,rescue_hints,challenge==Challenge.WEEKLY,JSON.stringify(precision.marks) if trial else "")
+		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,can_branch(),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection,manual_grip,rescue_hints,challenge==Challenge.WEEKLY,JSON.stringify(precision.marks) if challenge==Challenge.PRECISION else "",
+			practice_start if precision.drill else 0,precision.chart() if trial and phase=="won" else "")
 		var show_pickups:=phase=="playing" and not player.spring_pad and not player.grab.active and player.hook.time_left<=0 and not tracking_aerial()
 		var hint: Node3D=art.pickups.visible_hint(camera,player) if show_pickups else null
 		if hint:
@@ -1200,7 +1242,10 @@ func update_hud() -> void:
 					var record := practice_times.record_line(id)
 					native_label.text+="\n%d  練習 · %s%s" % [i+6,art.stop_name(id)," · "+record if not record.is_empty() else ""]
 		elif trial:
-			if phase=="won": native_label.text="五跳挑戰完成 · Enter 再試一次"
+			if phase=="won":
+				native_label.text="單跳特訓 · T 重賽五跳" if precision.drill else "五跳挑戰完成"
+				native_label.text+="\n1–5 · 單跳特訓    Enter · 再試一次"
+			elif phase=="playing" and precision.drill: native_label.text+="\n"+result
 			elif phase=="playing": native_label.text+="\n五跳挑戰 · %d / 500 分" % precision.total()
 		elif challenge==Challenge.WEEKLY:
 			if phase=="won": native_label.text="委託完成 · Enter 再送一次"

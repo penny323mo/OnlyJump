@@ -812,6 +812,39 @@ async function friendChallenge(browser) {
     await b.locator('#shareFive').tap();
     assert.match(await b.locator('#fiveURL').inputValue(),/#five=1-33003-[1-9][0-9]*$/);
     await b.locator('#closeFive').tap();
+    await b.locator('#landingLab').waitFor({timeout:5000});
+    assert.match(await b.locator('#aimStop').innerText(),/皮喼/);
+    assert(await b.locator('#newFoot').isHidden());
+    for(const [width,height] of [[320,480],[390,844],[640,280],[568,320],[768,1024],[844,390]]){
+      await b.setViewportSize({width,height});
+      const fits=await b.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
+        const panel=document.querySelector('#overlay .panel');
+        return panel.scrollWidth<=panel.clientWidth+1 && ['#menu','#continue','#trainJump','#shareFive'].every(id=>{
+          const rect=document.querySelector(id).getBoundingClientRect();
+          return rect.height>0 && rect.top>=0 && rect.bottom<=innerHeight && rect.left>=0 && rect.right<=innerWidth;
+        });
+      });
+      assert(fits,width+'x'+height+' result and training controls');
+    }
+    await b.locator('#trainJump').tap();
+    await b.locator('#sectionName').filter({hasText:'單跳特訓 · 第 3 跳'}).waitFor({timeout:6000});
+    assert(await b.locator('#rivalMarks').isHidden());
+    await drive(b,'qa_land',4);
+    await b.locator('#report').filter({hasText:'成功落到目標'}).waitFor({timeout:6000});
+    assert(await b.locator('#shareFive').isHidden() && await b.locator('#duelResult').isHidden());
+    assert.equal(await b.locator('#finalMarks [data-points="0"]').count(),2);
+    await b.locator('#finalMarks button').nth(1).tap();
+    await b.locator('#trainJump').tap();
+    await b.locator('#pause').tap();
+    await b.locator('#reset').tap();
+    await b.locator('#sectionName').filter({hasText:'第 2 跳'}).waitFor({timeout:6000});
+    await drive(b,'qa_land',3);
+    await b.locator('#oldFoot').waitFor({timeout:6000});
+    assert.match(await b.locator('#timing').innerText(),/100 \/ 100/);
+    assert.deepEqual(await inspectSave(b),before);
+    console.log('PASS six landing charts, skipped station, single jumps, comparison, unchanged original card and bookmark');
     await b.locator('#continue').tap();
     await b.locator('#rivalMarks').waitFor();
     assert.equal(await b.locator('#precisionScore').innerText(),'0');
