@@ -342,7 +342,7 @@ body[data-night=true] #intro .route{color:#ace6ff}
 }
 #hud[data-precision] :is(.height-row,.route-progress,.stats:has(#ledge)){display:none}
 #scoreTicket{display:flex;align-items:center;gap:8px;margin:3px 0 5px}
-#precisionScore{color:var(--gold);font:800 italic 32px/1 BarlowPoster,sans-serif;min-width:1.16em}
+#precisionScore{color:var(--gold);font:800 italic 32px/1 BarlowPoster,sans-serif;min-width:37px}
 .postmarks{display:flex;gap:3px;align-items:center}
 .postmarks b{display:grid;place-items:center;width:20px;height:20px;background:#102d42;border:1px dashed #b8cfd6;
   color:#b8cfd6;border-radius:50%;font:800 10px/1 system-ui}
@@ -520,6 +520,68 @@ body[data-mode=won] #panelTitle::before{content:"";display:inline-block;width:26
   #intro .intro-actions{margin-top:5px}
   #legend{display:none}
 }
+/* A score ticket folds at the perforation on a short landscape screen. */
+#fiveCard{position:relative;color:#133349;border:0;border-radius:20px;background:var(--paper);padding:0;
+  width:min(374px,92vw);max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 18px);
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 14px);box-shadow:0 18px 70px #03152591}
+#fiveCard::backdrop{background:#04182c99;backdrop-filter:blur(5px)}
+.fivePass{position:relative;background:radial-gradient(ellipse at 95% 3%,#215d71,transparent 68%),#102e46;
+  color:#fff4dd;padding:23px 21px 19px;font-variant-numeric:tabular-nums}
+.fivePrint{color:#96ebd6;font-size:12px;font-weight:750;letter-spacing:.08em}
+.fivePrint span{font:italic 800 19px/1 BarlowPoster,sans-serif}
+#cardTitle{font-size:clamp(25px,6vw,30px);line-height:1.2;letter-spacing:.035em;margin:16px 0 3px}
+.fiveSeal{position:absolute;right:8%;top:19%;width:29%;transform:rotate(10deg)}
+.fiveValue{display:flex;gap:6px;align-items:baseline;line-height:1;margin-bottom:15px;font-size:13px;font-weight:700}
+#cardPoints{font:italic 800 60px/1 BarlowPoster,sans-serif;color:#ffd060}
+#cardTime{margin-left:auto;font-size:14px;letter-spacing:.015em}
+#cardMarks,.fiveStops{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;text-align:center}
+#cardMarks b{height:34px;width:34px;justify-self:center;font-size:13px}
+.fiveStops{color:#d8ecee;font-weight:700;font-size:12px;margin-top:6px}
+.fiveStub{padding:20px 22px 16px;border-top:2px dashed #b0aca0;display:grid;align-items:center}
+.fiveStub strong{font-size:17px}
+.fiveStub p{font-size:13px;color:#345064;line-height:1.6;margin:6px 0 13px}
+#fiveCard button,#shareFive{background:#ffd060;color:#102d42;border:none;font-weight:800;border-radius:11px;min-height:42px;font-size:14px}
+#fiveCard #closeFive{position:absolute;right:8px;top:7px;background:#112c4166;color:white;font:400 24px/1 system-ui;width:40px;border-radius:50%}
+#fiveCard button:focus-visible{outline:3px solid #eb8334;outline-offset:1px}
+#fiveCard #soloFive,#fiveCard #nativeFive{color:#173c4d;background:#d1eddf}
+#acceptFive,#soloFive{width:100%}
+#soloFive{margin-top:6px}
+#fiveURL{width:100%;min-width:0;user-select:text;-webkit-user-select:text;padding:9px;background:#fffcf2;border:1px solid #a2afa9;border-radius:8px;color:#19465c;font:16px/1.3 system-ui;margin:11px 0}
+.fiveActions{display:flex;gap:7px}.fiveActions button{flex:1}
+#shareStatus{display:block;color:#2d5a5d;font-size:12px;margin-top:8px;line-height:1.35}
+#fiveCard #shareActions{min-width:0}
+#rivalLine{display:flex;gap:8px;align-items:center;margin:1px 0 7px}
+#rivalLine small{text-align:center;font:700 11px/1.2 system-ui;min-width:37px;color:#b9d6df}
+#rivalMarks [data-next]{outline:2px solid #fff;outline-offset:2px}
+#rivalMarks b:not([data-next]){opacity:.8}
+#duelResult{display:grid;gap:2px;text-align:center;font-size:12px;color:#274757;font-variant-numeric:tabular-nums}
+#duelLead{font-size:17px;color:#116457}
+#shareFive{padding:8px 14px}
+#overlay .panel:has(#shareFive:not([hidden])) #continue{display:inline-flex;justify-content:center;width:calc(100% - 119px);min-width:0;min-height:42px;margin:0 5px 5px 0;padding:9px 6px}
+#overlay .panel #shareFive{width:109px;vertical-align:baseline}
+@media (orientation:landscape) and (min-width:510px) and (max-height:550px){
+  #fiveCard[open]{display:grid;grid-template-columns:1.17fr 1fr;width:min(630px,96vw)}
+  .fivePass{padding:18px 15px}
+  #cardTitle{margin-top:12px}
+  .fiveStub{border:0;border-left:2px dashed #b0aca0;min-width:0;padding:28px 16px 14px}
+  #fiveCard #closeFive{top:2px;right:2px;color:#143b50;background:transparent}
+  #fiveCard .fiveStub strong{font-size:15px}
+  .fiveStub p{font-size:12px}
+  #fiveCard #closeFive:focus-visible{outline-offset:-4px}
+}
+@media(max-height:380px) and (orientation:landscape){
+  #hud[data-precision] .alt-card{padding:6px 10px}
+  #hud[data-precision] #precisionScore{font-size:26px;min-width:37px}
+  #rivalLine{margin:0 0 3px}
+  #scoreTicket{margin:2px 0 3px}
+  #overlay .panel:has(#shareFive:not([hidden])){padding:8px 16px}
+  #overlay .panel:has(#shareFive:not([hidden])) #timing{padding:5px 10px;line-height:1.25}
+  #overlay .panel:has(#shareFive:not([hidden])) #report{margin:3px 0 6px}
+  #duelResult{display:flex;gap:8px;align-items:center;justify-content:center}
+  #duelLead{font-size:14px}
+  #finalMarks{margin:4px auto}
+}
+@media(max-width:385px){#overlay .panel:has(#shareFive:not([hidden])){padding:18px 12px}}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -538,11 +600,11 @@ $GODOT_HEAD_INCLUDE
 <div class="launch"><button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="resumeAscent" hidden>繼續攀登<small id="resumePlace"></small></span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div>
 <div class="intro-actions"><button class="secondary" id="newAscent" hidden>由頭開始</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div id="rivalLine" hidden><small>好友</small><div id="rivalMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
-<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><div id="finalMarks" class="postmarks" hidden></div><p id="report"></p>
-<button class="primary" id="continue"></button>
+<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><div id="finalMarks" class="postmarks" hidden></div><div id="duelResult" hidden><strong id="duelLead"></strong><span id="duelTimes"></span></div><p id="report"></p>
+<button class="primary" id="continue"></button><button id="shareFive" hidden>分享戰書 ↗</button>
 <button id="openFilm" hidden>▶ 精彩重播</button>
 <fieldset id="buttonSizes"><legend>右手按掣大小</legend>
 <label><input type="radio" name="buttonSize" value="compact"><span>細</span></label>
@@ -624,6 +686,38 @@ $GODOT_HEAD_INCLUDE
 </section>
 <p>正式攀登時行近失物即可尋回。</p>
 <ul id="lostPropertyItems"></ul>
+</dialog>
+<dialog id="fiveCard" aria-labelledby="cardTitle">
+  <div class="fivePass">
+    <div class="fivePrint"><span>ONLYJUMP</span>　/　五跳挑戰</div>
+    <h2 id="cardTitle">好友約戰</h2>
+    <svg viewBox="0 0 112 96" aria-hidden="true" class="fiveSeal">
+      <g fill="none" stroke="#82e7d1" stroke-width="2">
+        <circle cx="64" cy="46" r="42" stroke-dasharray="3 3"/><circle cx="64" cy="46" r="37"/>
+        <path d="M2 36h22M9 44h24M4 52h20" stroke-linecap="round" stroke-width="4"/>
+      </g>
+      <path fill="#ffc651" d="m64 15 8.8 18.2 20.2 3-14.6 14.1 3.5 20L64 61 46 70.3l3.5-20-14.6-14.1 20.2-3Z"/>
+      <text x="63" y="56" fill="#15334a" font-family="BarlowPoster,sans-serif" font-size="28" text-anchor="middle">5</text>
+    </svg>
+    <div class="fiveValue"><strong id="cardPoints"></strong><span> / 500 分</span><b id="cardTime"></b></div>
+    <div id="cardMarks" class="postmarks"></div>
+    <div class="fiveStops"><span>木茶几</span><span>電視</span><span>皮喼</span><span>波鞋</span><span>錄音帶</span></div>
+  </div>
+  <div class="fiveStub">
+    <div id="inviteActions">
+      <strong>瞄準金心，五站鬥高分</strong>
+      <p>每站只計第一次着地，同分鬥快。<br>你嘅攀登進度會保留。</p>
+      <button id="acceptFive">接受挑戰 ↗</button>
+      <button id="soloFive">自己練習</button>
+    </div>
+    <div id="shareActions" hidden>
+      <strong>叫朋友挑戰你嘅分數</strong>
+      <input readonly id="fiveURL" aria-label="五跳挑戰連結">
+      <div class="fiveActions"><button id="copyFive">複製連結</button><button id="nativeFive" hidden>分享 ↗</button></div>
+      <small id="shareStatus" role="status"></small>
+    </div>
+  </div>
+  <button id="closeFive" aria-label="關閉戰書">×</button>
 </dialog>
 <dialog class="panel" id="graphicsRecovery" aria-labelledby="graphicsTitle"><h2 id="graphicsTitle">3D 畫面中斷</h2><p>重新開局會返回天台起點。輕量模式會降低解像度，並關閉陰影同油畫效果。</p><button class="primary" id="recoverGraphics">以輕量模式重開</button></dialog>
 <noscript>請開啟 JavaScript 載入遊戲。</noscript>
@@ -783,7 +877,7 @@ const openLostProperty=()=>{
   el('lostPropertyBook').showModal();
 };
 el('startPrecision').onclick=()=>{el('lostPropertyBook').close();send('precision')};
-let shownTicket='';
+let shownTicket='',updateFive;
 function updateTicket(ticket){
   if(ticket===shownTicket)return;
   shownTicket=ticket;
@@ -792,16 +886,17 @@ function updateTicket(ticket){
   if(!ticket)return;
   const marks=JSON.parse(ticket);
   setText('precisionScore',String(marks.reduce((a,b)=>a+b,0)));
-  for(const row of [el('scoreMarks'),el('finalMarks')]){
-    for(let i=0;i<5;i++){
-      const chip=row.children[i] || row.appendChild(document.createElement('b'));
-      const points=marks[i];
-      if(points===undefined)delete chip.dataset.points;
-      else if(chip.dataset.points!==String(points))chip.dataset.points=points;
-      const glyph=points===100 && row.id==='scoreMarks'?'★':points===0?'×':points??'·';
-      if(chip.textContent!==String(glyph))chip.textContent=glyph;
-      chip.setAttribute('aria-label','第'+(i+1)+'站'+(points===undefined?'未到':points+' 分'));
-    }
+  for(const row of [el('scoreMarks'),el('finalMarks')])paintMarks(row,marks);
+}
+function paintMarks(row,marks){
+  for(let i=0;i<5;i++){
+    const chip=row.children[i] || row.appendChild(document.createElement('b'));
+    const points=marks[i];
+    if(points===undefined)delete chip.dataset.points;
+    else if(chip.dataset.points!==String(points))chip.dataset.points=points;
+    const glyph=points===100 && ['scoreMarks','rivalMarks'].includes(row.id)?'★':points===0?'×':points??'·';
+    if(chip.textContent!==String(glyph))chip.textContent=glyph;
+    chip.setAttribute('aria-label','第'+(i+1)+'站'+(points===undefined?'未到':points+' 分'));
   }
 }
 el('startJob').onclick=()=>{el('lostPropertyBook').close();send('weekly')};
@@ -1008,6 +1103,9 @@ window.OnlyJumpUI = {
     clearTimeout(bootTimer);
     el('pickCast').disabled = el('mute').disabled = el('nightMode').disabled = false;
     el('openLostProperty').disabled=false;
+    if(typeof FiveChallenge!=='undefined'){
+      updateFive=FiveChallenge.attach({el,phase:()=>mode,begin:()=>send('precision'),paint:paintMarks});
+    }
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
   update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="") {
@@ -1031,6 +1129,7 @@ window.OnlyJumpUI = {
       el('pauseLostProperty').hidden=next!=='paused';
       if(next!=='paused') el('controlGuide').open=false;
     }
+    const duel=updateFive?.(next,ticket,elapsed);
     hasFoothold=Boolean(resumeName) && !practiceName;
     if(intro || next==='paused'){
       updateLostProperty(collection);
@@ -1072,7 +1171,7 @@ window.OnlyJumpUI = {
       setText('coach',(ledge+1)+'/3 · '+lesson);
       el('coach').setAttribute('aria-label',lesson+'，撳一下略過教學');
     }
-    setText('sectionName',interrupted?'已暫停':ticket?'五跳挑戰':delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
+    setText('sectionName',interrupted?'已暫停':ticket?(duel || '五跳挑戰'):delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
@@ -1127,7 +1226,7 @@ window.OnlyJumpUI = {
       setText('panelTitle',won?(ticket?'五跳挑戰完成':delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
-      setText('report',ticket?(won?'用時 '+timer(elapsed)+' · '+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
+      setText('report',ticket?(won?(duel?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
       setText('continue',won?(ticket?'再挑戰一次 ↗':delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
       setText('reset',ticket?'重新挑戰':delivery?'重新送件':practiceName?'重練今段':'重新開始');
       setHidden('reset',won);
@@ -1259,6 +1358,7 @@ function showSaveStatus(state) {
 }
 </script>
 <script src="./controls.js" defer></script>
+<script src="./five.js" defer></script>
 <script src="./replay.js" defer></script>
 <script src="./save.js" defer></script>
 <script src="$GODOT_URL" defer></script>

@@ -751,6 +751,82 @@ async function precisionChallenge(browser) {
   } finally { await context.close(); }
 }
 
+async function friendChallenge(browser) {
+  const host=await newContext(browser);
+  const guest=await newContext(browser);
+  try{
+    // Test the payload and denial paths without ever sending or copying externally.
+    await host.addInitScript(()=>{
+      Object.defineProperty(navigator,'share',{value:async data=>{
+        window.qaShare=data;
+        throw new DOMException('Cancelled','AbortError');
+      }});
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
+        if(window.denyCopy)throw new DOMException('Denied','NotAllowedError');
+        window.qaCopy=text;
+      }}});
+    });
+    const a=await open(host,base.href+'?temporary=1&lite=1#five=1-33333-1');
+    await a.locator('#acceptFive').tap();
+    await a.locator('#rivalMarks').waitFor();
+    await drive(a,'qa_land',3);
+    await a.locator('#sectionName').filter({hasText:'你落後 100 分'}).waitFor({timeout:6000});
+    await drive(a,'qa_land',6);
+    await a.locator('#shareFive').tap();
+    const link=await a.locator('#fiveURL').inputValue();
+    const target=new URL(link);
+    assert.equal(target.origin+target.pathname,base.origin+base.pathname);
+    assert.equal(target.search,'');
+    assert.match(target.hash,/^#five=1-03003-[1-9][0-9]*$/);
+    assert.equal(await a.locator('#duelLead').textContent(),'差 300 分');
+    await a.locator('#nativeFive').tap();
+    await a.locator('#copyFive').tap();
+    assert.equal(await a.evaluate(()=>window.qaShare.url),link);
+    assert.equal(await a.evaluate(()=>window.qaCopy),link);
+    await a.evaluate(()=>window.denyCopy=true);
+    await a.locator('#copyFive').tap();
+    await a.locator('#shareStatus').filter({hasText:'長按'}).waitFor();
+    assert.equal(await a.locator('#fiveURL').evaluate(el=>el.selectionEnd-el.selectionStart),link.length);
+    assert.deepEqual(a.qaErrors,[]);
+    await a.close();
+
+    await seedLegacy(guest);
+    const b=await open(guest,link);
+    await b.locator('#fiveCard').waitFor();
+    assert.equal(await b.locator('#cardPoints').innerText(),'200');
+    await b.locator('#closeFive').tap();
+    await b.locator('#resumeAscent').waitFor();
+    await b.locator('#mute').tap();
+    await state(b,'saved');
+    const before=await inspectSave(b);
+    assert(before.current.includes('foothold={'));
+    await b.locator('#openLostProperty').tap();
+    await b.locator('#startPrecision').tap();
+    await b.locator('#acceptFive').tap();
+    await drive(b,'qa_land',2);
+    await b.locator('#sectionName').filter({hasText:'你領先 100 分'}).waitFor({timeout:6000});
+    await drive(b,'qa_land',3);
+    await b.locator('#scoreMarks b:nth-child(2)[data-points="100"]').waitFor();
+    await drive(b,'qa_land',6);
+    await b.locator('#duelLead').filter({hasText:'贏咗 100 分'}).waitFor();
+    await b.locator('#shareFive').tap();
+    assert.match(await b.locator('#fiveURL').inputValue(),/#five=1-33003-[1-9][0-9]*$/);
+    await b.locator('#closeFive').tap();
+    await b.locator('#continue').tap();
+    await b.locator('#rivalMarks').waitFor();
+    assert.equal(await b.locator('#precisionScore').innerText(),'0');
+    assert.equal(await b.locator('#rivalMarks [data-next]').count(),1);
+    await b.locator('#pause').tap();
+    await b.locator('#menu').tap();
+    await b.locator('#resumeAscent').waitFor();
+    assert.deepEqual(await inspectSave(b),before);
+    await b.locator('#start').tap();
+    await b.locator('#sectionName').filter({hasText:'續玩攀登'}).waitFor({timeout:6000});
+    assert.deepEqual(b.qaErrors,[]);
+    console.log('PASS two isolated players, per-stop lead, counterchallenge, share cancellation, denied clipboard and preserved climb');
+  }finally{await host.close();await guest.close();}
+}
+
 async function weeklyAndQuality(browser) {
   const context=await newContext(browser);
   try{
@@ -808,6 +884,7 @@ async function main() {
       await practiceRescues(browser);
       await weeklyAndQuality(browser);
       await precisionChallenge(browser);
+      await friendChallenge(browser);
       await recoveryAndModes(browser);
       await faultCases(browser);
       await incompatibleAndCorrupt(browser);

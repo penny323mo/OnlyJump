@@ -30,6 +30,10 @@
 
 挑戰毋須解鎖，唔會改動攀登、練習、委託紀錄或續玩位置。今次最高分可以重玩再挑戰，重新載入網頁或者關閉遊戲就會清除。
 
+網頁版完成五跳後，撳「分享戰書」就可以複製連結，支援系統分享嘅裝置亦可以直接揀分享方式。朋友開連結會見到你五站嘅分數同時間。撳「接受挑戰」即刻比賽，撳「自己練習」就單獨玩。關閉戰書後，可以喺同一頁經「失物簿 → 五跳挑戰」再打開。
+
+比賽期間，左上角會比較雙方去到同一站嘅累計分數，白圈標示朋友下一站攞幾多分。總分相同就鬥快，時間計到百分之一秒。重試仍然對同一張戰書，玩到一半收到新連結，返主畫面先會換。連結只包含五站分數同用時，唔會帶埋存檔、設定或者玩家身份。分數由玩家裝置提供，適合朋友之間比拼，未經伺服器認證。
+
 主畫面開「失物簿」撳「接單出發」，Godot 桌面版按 J。每週委託喺澳門時間星期一凌晨零時輪換。你可以由士多布篷送電車票去錄音帶，由吊貨網送鎖匙去失物招領枱，或者由被單送明信片上太陽傘。重試沿用接單時嘅路線，返主畫面再開失物簿先換單。
 
 委託毋須解鎖練習段，集齊失物亦可以玩。每條路線首次完成會有一張紀念貼紙，冇能力加成。本週最快同零跌時間分開計，唔會改動正式成績、練習影子、收藏或續玩位置。
@@ -152,10 +156,12 @@ python3 -m http.server 8137 --bind 127.0.0.1 --directory build/web
 ```sh
 godot --headless --import
 bash scripts/test-native.sh "$(mktemp -d "${TMPDIR:?}/onlyjump-native.XXXXXX")"
-node --test tests/touch-controls.cjs
+node --test tests/touch-controls.cjs tests/five.cjs
 ```
 
 本機裝有 Playwright 同 WebKit 時，可以開住上面嘅本機伺服器，執行 `node tests/iphone-duo.cjs`。測試會用短手暴龍跑跳上腳凳，再喺同一局切換十組 iPhone Duo 視窗尺寸，逐次驗證雙指操作同跳躍次數。[WebKit 公布嘅 Safari 尺寸表](https://webkit.org/blog/18486/webkit-features-for-safari-27-1/#viewport-sizes)
+
+執行 `node tests/five-web.cjs http://127.0.0.1:8137/` 會用六個視窗尺寸驗證戰書，並測試接戰、重試、轉對手、單人練習同無效連結。預設用 WebKit，可設 `OJ_BROWSER=chromium` 改用 Chromium。另有 `tests/save_web.cjs` 用本機 QA 匯出版測試兩個玩家互傳戰書、拒絕剪貼簿權限同保留攀登存檔。
 
 執行 `node tests/replay-web.cjs http://127.0.0.1:8137/` 會用本機暫存模式，驗證重播、旋轉畫面、解碼影片、返回暫停畫面同再跳。可設 `OJ_BROWSER=chromium` 改用 Chromium。設定 `SHOT` 指向測試輸出目錄時會一併下載影片同儲存截圖。
 
