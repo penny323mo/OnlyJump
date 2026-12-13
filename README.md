@@ -120,6 +120,8 @@ iPhone Duo 可以用外屏、展開嘅內屏，或者 Safari 雙視窗玩。摺�
 
 主畫面右上角撳月亮「花燈夜港」，就可以喺黃昏同夜景之間切換。途中想轉光線，可以喺「暫停 → 遊戲選項」撳「花燈夜港」，Godot 桌面版喺主畫面或暫停時按 N。花燈會隨風飄，暫停時停低。花燈只係風景，唔可以踩上去。
 
+雨後天台嘅水窪會映出黃昏雲層或者夜港燈火。速遞員條紅頸巾會跟住跑速、起跳同下墜飄動，慢鏡重播亦會跟返嗰一刻嘅動作。預設鏡頭近咗少少，雙指縮放仍然可以調遠近。一般畫風會柔化遠景，輕量版、省電畫質同油畫會略過呢層效果。
+
 喺「暫停 → 遊戲選項 → 畫風」可揀「一般」或「油畫」。畫風同夜景可以自由配搭，存檔成功後下次開遊戲會記住。舊存檔預設係黃昏。
 
 下一站嘅物件名喺左上角。標示下一站嘅橙圈預設收埋，可喺「暫停 → 遊戲選項」開啟，預計落點亦可以獨立開關。助跑時，青白十字會標示而家起跳嘅預計落點。如果只有鞋邊夠到，標記會喺掂到嘅位置變成黃箭嘴，指向有位企嗰邊。[睇舊版梳化示範邊緣同坐墊嘅落點分別](https://penny323mo.github.io/OnlyJump/landing-marks.webp)
@@ -153,6 +155,19 @@ python3 -m http.server 8137 --bind 127.0.0.1 --directory build/web
 
 開啟 <http://127.0.0.1:8137/>。若 Godot 未加入 PATH，可將 `GODOT_BIN` 設為 Godot 執行檔路徑。
 
+### 重建場景光影
+
+三張環境貼圖同街區陰影圖已經跟遊戲提供，正常匯出無需重建。改咗街區佈局或陽光方向，先同步 `district.gdshader` 同 `bake-street-shade.gd` 嘅投影參數。以下指令喺已匯入資源嘅工作副本執行，會更新 `assets/city` 入面嘅產物。最後一步要有 OpenGL 畫面同可寫入嘅暫存目錄。
+
+```sh
+godot --headless --script scripts/bake-clouds.gd
+godot --headless --script scripts/bake-street-shade.gd
+godot --headless --import
+godot --audio-driver Dummy --script scripts/bake-depot.gd
+```
+
+雲圖記錄雲層遮蔽、直射光同高空散射。街區陰影圖記錄沿光線投影到路面嘅最高遮擋物。天台倒影由固定位置拍攝半球環境，會跟視角改變，但唔會即時映出玩家同移動平台。
+
 ## 部署與驗證
 
 推送至 main 會觸發 GitHub Actions，下載指定版本的 Godot、核對 SHA-256、匯出單執行緒 WebGL 2 版本、以遊戲物理驗證整段路線，再發佈至 GitHub Pages。可在 Actions 手動重新部署。
@@ -174,6 +189,8 @@ node --test tests/touch-controls.cjs tests/five.cjs
 執行 `node tests/weekly-camera.cjs` 會喺本機暫存模式重現士多布篷委託，量度波鞋擋住鏡頭時嘅畫面更新間距，再起跳同暫停核對次數。預設用 Chromium，可設 `OJ_BROWSER=webkit` 改用 WebKit。
 
 執行 `node tests/scenery-motion.cjs` 可以重播外屏同內屏嘅慢速轉鏡。測試會先確認六個街景取樣區喺定鏡時冇變化，再逐幀量度轉鏡時嘅像素跳變。
+
+用 `node tests/scenery-motion.cjs 'http://127.0.0.1:8137/?lite=1'` 可以套用同一門檻驗證輕量模式。呢個模式會喺外牆同天際線著色時降低遠處細節嘅對比，省返讀取畫面深度嘅工序。
 
 執行 `node tests/startup.cjs` 可以分別模擬四種遊戲檔案下載失敗、斷線同慢網絡，驗證撳「重新載入」或繼續等之後入到場並完成第一跳。
 

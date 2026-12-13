@@ -6,8 +6,15 @@ func run() -> void:
 	root.add_child(game)
 	var sky: ShaderMaterial=game.get_world_3d().environment.sky.sky_material
 	var dusk:=game.light.light_color
+	var rooftop: ShaderMaterial=game.art.concrete
+	var day_probe: Texture2D=rooftop.get_shader_parameter("reflection")
+	if not check(sky.get_shader_parameter("atmosphere") is Texture2D and day_probe!=null,"clouds and wet roof available at startup"):return
 	if not check(not sky.get_shader_parameter("night"),"older saves open at dusk"):return
 	game.web_command(["night",true])
+	var moon_probe: Texture2D=rooftop.get_shader_parameter("reflection")
+	if not check(moon_probe!=null and day_probe!=moon_probe,"night has its own reflected skyline"):return
+	for finish in game.art.scanned_finishes:
+		if not check(finish.get_shader_parameter("reflection")==moon_probe,"varnish follows the harbour lights"):return
 	if not check(sky.get_shader_parameter("night")==true and game.light.light_color!=dusk,"night changes sky and course lighting together"):return
 	game.muted=true
 	game.start_run()
@@ -25,19 +32,23 @@ func run() -> void:
 	var wind: float=cloth.get_shader_parameter("wind_clock")
 	game.toggle_pause()
 	var position:=game.player.position
+	var scarf:=game.player.costumes.scarf_motion
 	var elapsed:=game.elapsed
 	var lamps:=game.art.street_life.find_child("HarbourLanterns",true,false) as MultiMeshInstance3D
 	if not check(lamps!=null and lamps.is_visible_in_tree(),"night lanterns visible"):return
 	game.web_command(["night",false])
+	if not check(rooftop.get_shader_parameter("reflection")==day_probe,"switching back restores sunset reflections"):return
 	if not check(not lamps.is_visible_in_tree() and not sky.get_shader_parameter("night"),"returning to dusk hides lights"):return
 	game.web_command(["night",true])
 	game.web_command(["night","false"])
 	if not check(lamps.is_visible_in_tree(),"invalid preference ignored"):return
 	await frames(10)
+	if not check(game.player.costumes.scarf_motion==scarf,"scarf stops with the runner"):return
 	if not check(game.player.position==position and game.elapsed==elapsed,"light changes preserve paused runner and timer"):return
 	if not check(cloth.get_shader_parameter("wind_clock")==wind,"fabric freezes during interruption"):return
 	game.toggle_pause()
 	await frames(6)
+	if not check(game.player.costumes.scarf_motion.x>scarf.x,"scarf advances after deliberate resume"):return
 	if not check(cloth.get_shader_parameter("wind_clock")>wind,"fabric resumes on deliberate input"):return
 	if not check(game.art.street_life.find_children("*","CollisionObject3D",true,false).is_empty(),"new scenery cannot interfere with landings"):return
 	print("PASS harbour district has wind-driven cloth, frozen pause and no extra collision")

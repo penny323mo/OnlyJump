@@ -82,7 +82,8 @@ func snapshot(time: float) -> Dictionary:
 		if movers[i].visible: visible|=1<<i
 	return {"time":time,"body":cast.model.global_transform,"turn":cast.stunt_pivot.transform,
 		"bones":bones,"camera":lens.global_transform,"fov":lens.fov,"surfaces":surfaces,
-		"visible":visible,"jet":cast.exhaust.visible,"flame":cast.flames.visible}
+		"visible":visible,"jet":cast.exhaust.visible,"flame":cast.flames.visible,
+		"scarf":cast.costumes.scarf_motion}
 
 func capture(time: float) -> void:
 	if recent and time-recent.back().time<STEP-.0001: return
@@ -141,6 +142,7 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	if model.origin.distance_squared_to(b.body.origin)>9.: blend=0. if blend<.5 else 1.
 	cast.model.global_transform=model.interpolate_with(b.body,blend)
 	cast.stunt_pivot.transform=a.turn.interpolate_with(b.turn,blend)
+	cast.costumes.pose_scarf(a.scarf.lerp(b.scarf,blend))
 	cast.exhaust.visible=a.jet
 	cast.flames.visible=a.flame
 	for i in a.bones.size(): cast.rig.set_bone_pose(i,a.bones[i].interpolate_with(b.bones[i],blend))

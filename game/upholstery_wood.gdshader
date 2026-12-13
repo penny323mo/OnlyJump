@@ -2,6 +2,7 @@ shader_type spatial;
 
 // R is measured surface tone, GB are tangent-space normal X and Y.
 uniform sampler2D scan : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D reflection : source_color, repeat_disable, filter_linear_mipmap;
 uniform vec4 dye : source_color;
 uniform float metres_per_tile = 1.;
 uniform float relief = .38;
@@ -52,7 +53,16 @@ void fragment() {
 	colour = mix(colour,vec3(.93,.76,.52),.13*bevel*fibre.r);
 	if (buttoned) {
 		float grazing = 1.-clamp(dot(NORMAL,VIEW),0.,1.);
-		colour += vec3(.055,.17,.16)*grazing*grazing;
+		float nap = smoothstep(.29,.79,fibre.r);
+		colour *= .74+.36*nap;
+		EMISSION = vec3(.031,.29,.26)*(.42+.58*grazing*grazing)*shade;
+	} else if (matte<.8) {
+		// Varnished wood and enamel share the roof's distant highlights.
+		vec3 reflected=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+		float angle=1.-clamp(dot(NORMAL,VIEW),0.,1.);
+		vec2 probe=reflected.xz/(1.+abs(reflected.y))*.5+.5;
+		vec3 light=textureLod(reflection,probe,3.8).rgb;
+		EMISSION=light*(.075+.24*angle*angle)*smoothstep(-.15,.16,reflected.y);
 	}
 	ALBEDO = colour*shade;
 	ROUGHNESS = clamp(matte+.12*(.5-fibre.r),.5,1.);

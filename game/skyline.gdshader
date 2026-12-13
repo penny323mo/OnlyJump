@@ -1,6 +1,7 @@
 shader_type spatial;
-render_mode unshaded;
+render_mode unshaded, fog_disabled;
 uniform bool night=false;
+uniform bool economy=false;
 varying vec3 location;
 varying vec3 facing;
 varying float block;
@@ -19,8 +20,9 @@ void fragment() {
 	vec2 edge=(curtain ? vec2(.42,.40) : vec2(.27,.26))-abs(fract(uv)-.5);
 	vec2 coverage=smoothstep(-.75*footprint,.75*footprint,edge);
 	float detail=1.-smoothstep(.20,.63,max(footprint.x,footprint.y));
-	float light=fract(sin(dot(floor(uv),vec2(19.5,72.8))+block)*13271.);
-	float sun=max(0.,dot(facing,vec3(-.4,.57,-.72)));
+	if(economy) detail*=.51;
+	float light=fract(sin(dot(floor(uv),vec2(19.5,72.8))+round(block*256.)/256.)*13271.);
+	float sun=max(0.,dot(facing,normalize(vec3(-.72,1.,-1.82))));
 	vec3 stone=mix(vec3(.15,.24,.38),vec3(.43,.33,.42),block);
 	vec3 wall=stone+vec3(.42,.22,.08)*sun;
 	float reflection=smoothstep(-7.,20.,location.y);
@@ -44,5 +46,16 @@ void fragment() {
 		vec3 slate=mix(vec3(.048,.08,.178),vec3(.145,.19,.34),block*.57+sun*.36);
 		vec3 pane=mix(vec3(.095,.23,.38),neon,office);
 		ALBEDO=mix(slate,pane,windows*.61)+vec3(.025,.075,.14)*glint;
+	}
+	float deep = smoothstep(45.,143.,distance(location,CAMERA_POSITION_WORLD));
+	float glare = max(0.,dot(normalize(location-CAMERA_POSITION_WORLD),normalize(vec3(-.36,.207,-.91))));
+	vec3 haze = night ? vec3(.10,.13,.28) : mix(vec3(.36,.31,.42),vec3(1.,.49,.27),pow(glare,10.));
+	float coast = step(location.z,-113.);
+	float esplanade = (1.-smoothstep(.0,1.7,abs(location.y+10.3)))*coast;
+	ALBEDO = mix(ALBEDO,haze,(night ? .26 : .58)*deep);
+	ALBEDO += vec3(1.,.57,.22)*esplanade*(night?.79:.25);
+	if(economy) {
+		vec3 mist=night ? vec3(.073,.118,.235) : mix(vec3(.356,.301,.367),haze,.26);
+		ALBEDO=mix(ALBEDO,mist,night?.31:.77);
 	}
 }

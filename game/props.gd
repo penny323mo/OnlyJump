@@ -5,6 +5,7 @@ extends Node3D
 var materials := {}
 var bevel_meshes := {}
 var trim_meshes := {}
+var scanned_finishes: Array[ShaderMaterial]=[]
 
 func material(tint: String) -> StandardMaterial3D:
 	if not materials.has(tint):
@@ -31,6 +32,7 @@ func surface_scan(part: MeshInstance3D, texture: Texture2D, tile: float, roughne
 	finish.set_shader_parameter("matte",roughness)
 	finish.set_shader_parameter("relief",relief)
 	finish.set_shader_parameter("buttoned",buttoned)
+	scanned_finishes.append(finish)
 	part.material_override = finish
 
 func piece(parent: Node3D, mesh: Mesh, pos: Vector3, tint: String) -> MeshInstance3D:

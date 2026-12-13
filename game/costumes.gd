@@ -8,19 +8,58 @@ var parts: Dictionary = {}
 var art: Props
 var rig: Skeleton3D
 var model: Node3D
+var silk:=ShaderMaterial.new()
+var scarf_motion:=Vector3.ZERO
 
 func setup(world_art: Props, skeleton: Skeleton3D, character_model: Node3D) -> void:
 	art=world_art
 	rig=skeleton
 	model=character_model
 	for mesh in rig.find_children("*","MeshInstance3D",true,false): parts[str(mesh.name)]=mesh
+	silk.shader=preload("res://game/courier_scarf.gdshader")
+	var helmet:=ShaderMaterial.new()
+	helmet.shader=preload("res://game/courier_helmet.gdshader")
+	var jacket:=StandardMaterial3D.new()
+	jacket.albedo_color=Color("ff9c31")
+	jacket.rim_enabled=true
+	jacket.rim=.41
+	jacket.rim_tint=.68
+	jacket.roughness=.82
+	var visor:=StandardMaterial3D.new()
+	visor.albedo_color=Color("143247")
+	visor.metallic=.67
+	visor.roughness=.19
+	for mesh: MeshInstance3D in parts.values():
+		for i in mesh.mesh.get_surface_count():
+			var finish:=mesh.mesh.surface_get_material(i)
+			if finish.resource_name=="Main":
+				mesh.set_surface_override_material(i,helmet if mesh.name=="Head" else jacket)
+			elif mesh.name=="Head" and finish.resource_name=="Black":
+				mesh.set_surface_override_material(i,visor)
 	delivery_bag()
+
+func pose_scarf(motion: Vector3) -> void:
+	scarf_motion=motion
+	if key=="courier": silk.set_shader_parameter("motion",motion)
 
 # A high-contrast mail flap keeps the runner readable from the chase camera.
 func delivery_bag() -> void:
 	var back := joint("Torso_2")
+	var ribbon:=PlaneMesh.new()
+	ribbon.orientation=PlaneMesh.FACE_Z
+	ribbon.size=Vector2(1.,.16)
+	ribbon.subdivide_width=16
+	var tail:=MeshInstance3D.new()
+	tail.mesh=ribbon
+	tail.extra_cull_margin=1.
+	tail.material_override=silk
+	tail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	back.add_child(tail)
+	tail.position=Vector3(-.13,.103,.18)
+	oval(back,Vector3(0,.097,.014),Vector3(.52,.13,.48),"ef3120")
+	pose_scarf(Vector3.ZERO)
 	art.box(back,Vector3(0,-.05,.159),Vector3(.36,.30,.156),"163552",.047)
-	art.box(back,Vector3(0,.013,.224),Vector3(.37,.15,.05),"18acac",.022)
+	art.box(back,Vector3(0,.013,.224),Vector3(.37,.15,.05),"25dfd7",.022)
 	for side: float in [-1.,1.]:
 		art.box(back,Vector3(side*.072,.013,.253),Vector3(.17,.032,.013),"fff0ae",.005).rotation.z=side*.44
 		art.box(back,Vector3(side*.139,-.145,.236),Vector3(.035,.057,.022),"f5a338",.005)

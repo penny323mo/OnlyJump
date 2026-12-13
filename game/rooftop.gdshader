@@ -1,5 +1,6 @@
 shader_type spatial;
 uniform sampler2D concrete_scan : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D reflection : source_color, repeat_disable, filter_linear_mipmap;
 varying vec3 slab;
 void vertex(){slab=VERTEX;}
 float grain(vec2 p){
@@ -38,6 +39,20 @@ void fragment(){
 	ALBEDO=mix(finish,vec3(.95,.97,.78)*(.90+.20*stone.r),max(lane*dash*approach,toe)*top);
 	vec3 relief=vec3(stone.g*2.-1.,0.,1.-stone.b*2.);
 	NORMAL=normalize(NORMAL+.45*mat3(VIEW_MATRIX)*MODEL_NORMAL_MATRIX*relief);
-	ROUGHNESS=.95;
-	SPECULAR=.15;
+	// Broken film after rain. Retain grit on the higher dry patches and
+	// keep takeoff paint legible even when facing the low sun.
+	float basin=sin(p.x*2.1+p.y*.87)+.62*cos(p.y*3.6-p.x)+.28*sin(p.x*5.+p.y*6.);
+	float depth=.53+.15*basin-.78*stone.r+.12*tile;
+	float wet=smoothstep(.08,.34,depth)*top*(1.-seam*.87)
+		*(1.-max(tip,max(outline,max(lane*dash*approach,toe)))*.89);
+	vec3 up=mat3(VIEW_MATRIX)*vec3(0.,1.,0.);
+	NORMAL=normalize(mix(NORMAL,up,.91*wet));
+	vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+	vec2 probe=ray.xz/(1.+max(0.,ray.y))*.5+.5;
+	vec3 rooftops=textureLod(reflection,probe,2.35-1.6*wet).rgb;
+	float fresnel=pow(1.-max(0.,dot(NORMAL,VIEW)),3.);
+	ALBEDO*=1.-.68*wet;
+	EMISSION=rooftops*wet*(.29+.56*fresnel);
+	ROUGHNESS=mix(.94,.28,wet);
+	SPECULAR=mix(.15,.32,wet);
 }

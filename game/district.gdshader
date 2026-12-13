@@ -1,11 +1,12 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode unshaded, cull_disabled, fog_disabled;
 
 uniform sampler2D palette : source_color, filter_linear, repeat_disable;
 uniform sampler2D street_shade : filter_linear_mipmap, repeat_disable;
 uniform sampler2D surface_scan : repeat_enable, filter_linear_mipmap;
 uniform bool roadway = false;
 uniform bool night=false;
+uniform bool economy=false;
 varying vec3 world;
 varying vec3 facade;
 varying vec3 wall_normal;
@@ -16,7 +17,7 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 normal_world = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	wall_normal = normal_world;
-	sun = max(dot(normal_world, vec3(-.4,.57,-.72)),0.0);
+	sun = max(dot(normal_world, normalize(vec3(-.72,1.,-1.82))),0.0);
 	height_above_street = world.y + 11.9;
 	// Stable paint per address, including the side that faces away from camera.
 	vec2 block = floor(MODEL_MATRIX[3].xz / 7.0 + 0.5);
@@ -25,17 +26,36 @@ void vertex() {
 	         hue < .78 ? vec3(.98,.74,.41) : vec3(.28,.53,.78);
 }
 
+// Project onto the same street plane as scripts/bake-street-shade.gd.
+// Compare before averaging so a tower never casts a translucent grey fringe.
+float sunshine(vec3 point) {
+	float h = point.y+11.9;
+	vec2 uv = (point.xz+h*vec2(.72,1.82))/144.+.5;
+	if(economy) return 1.-smoothstep(h+.24,h+1.2,48.*textureLod(street_shade,uv,1.).r);
+	vec2 d = vec2(.55/1024.,.55/1024.);
+	vec4 heights = 48.*vec4(textureLod(street_shade,uv+d,0.).r,
+		textureLod(street_shade,uv-d,0.).r,textureLod(street_shade,uv+vec2(d.x,-d.y),0.).r,
+		textureLod(street_shade,uv-vec2(d.x,-d.y),0.).r);
+	return 1.-dot(smoothstep(vec4(h+.24),vec4(h+.61),heights),vec4(.25));
+}
+
 void fragment() {
 	vec3 ink = texture(palette,UV).rgb;
 	float stripe = floor(UV.x*16.0);
 	vec3 paint = ink;
+	float lit = night ? 0. : sunshine(world);
+	vec3 eye = world-CAMERA_POSITION_WORLD;
+	float range = length(eye);
+	float towards_sun = max(0.,dot(normalize(eye),normalize(vec3(-.36,.207,-.91))));
+	float glint = pow(towards_sun,12.);
 	if (roadway) {
-		float lit = texture(street_shade,world.xz/144.0+.5).r;
 		float value = dot(ink,vec3(.24,.58,.18));
 		paint = mix(vec3(.09,.15,.23),vec3(.92,.85,.71),value);
 		float grit = texture(surface_scan,world.xz/5.).r;
 		paint *= .84+.29*grit;
-		paint *= mix(vec3(.48,.61,.81),vec3(1.22,1.09,.91),lit);
+		paint *= mix(vec3(.24,.36,.54),vec3(1.20,.85,.55),lit);
+		float film = smoothstep(.37,.69,grit);
+		paint += vec3(.94,.48,.20)*lit*film*pow(towards_sun,6.)*.62;
 		// The road kit includes thin lamp posts. Their silhouettes are much
 		// narrower than road markings and need gentler highlights at distance.
 		float post = smoothstep(.4,1.2,height_above_street);
@@ -47,7 +67,11 @@ void fragment() {
 			vec2 offset=vec2(min(kerb.x,kerb.y)-1.68,mod(lane.y+3.5,7.)-3.5);
 			offset.x*=1.32;
 			float pool=exp(-.58*dot(offset,offset));
-			paint=paint*vec3(.22,.32,.53)+vec3(.64,.30,.08)*pool*(.52+.42*grit);
+			paint=paint*vec3(.46,.52,.76)+vec3(.95,.43,.10)*pool*(.48+.72*film);
+		}
+		if(economy) {
+			vec3 asphalt=night ? vec3(.072,.097,.172) : vec3(.29,.27,.31);
+			paint=mix(paint,asphalt,.72*smoothstep(11.,23.,range));
 		}
 	} else {
 		vec3 lights=vec3(0.);
@@ -80,6 +104,7 @@ void fragment() {
 			vec2 facade_uv=vec2(plane.x/1.85,(height_above_street-.35)/2.75);
 			vec2 pane=abs(fract(facade_uv)-.5);
 			vec2 blur=max(fwidth(facade_uv),vec2(.002));
+			if(economy) blur=max(blur*1.7,vec2(.061));
 			vec2 frame=1.-smoothstep(vec2(.24,.26)-blur,vec2(.24,.26)+blur,pane);
 			vec2 glass=1.-smoothstep(vec2(.19,.21)-blur,vec2(.19,.21)+blur,pane);
 			float visibility=(1.-smoothstep(.13,.42,max(blur.x,blur.y)))*smoothstep(1.8,2.5,height_above_street);
@@ -89,6 +114,7 @@ void fragment() {
 			reflection=mix(reflection,vec3(1.,.74,.36),smoothstep(.73,.84,room));
 			paint=mix(paint,paint*.65,frame.x*frame.y*visibility);
 			paint=mix(paint,reflection,glass.x*glass.y*visibility*.96);
+			if(economy) lights=vec3(glass.x*glass.y*visibility);
 			if(night){
 				vec3 lamp=mix(vec3(.125,.46,.65),vec3(1.,.67,.32),step(.41,room));
 				vec2 soft=1.-smoothstep(vec2(.19,.21)-1.45*blur,vec2(.19,.21)+1.45*blur,pane);
@@ -97,20 +123,23 @@ void fragment() {
 		}
 		// Distant sills are often thinner than one phone pixel. Ease their
 		// contrast against the neighbourhood palette as they recede.
-		float distant = smoothstep(8.,37.,distance(CAMERA_POSITION_WORLD,world));
+		float distant = smoothstep(14.,46.,range);
 		// Compress contrast *after* lighting. Otherwise a subpixel sill can
 		// alternate between a lit top and shaded underside on adjacent frames.
-		float bounce = smoothstep(0.0,4.0,height_above_street);
-		paint *= mix(vec3(.53,.69,.85),vec3(1.31,1.12,.90),sun) * (.74+.26*bounce);
-		// Sun-bleached roof membrane, cool walls and shadow under the eaves.
+		float bounce = smoothstep(0.0,9.0,height_above_street);
 		float roof = smoothstep(.65,.94,wall_normal.y);
-		paint = mix(paint, mix(vec3(.27,.39,.43),vec3(.71,.63,.52),skin),roof*.52);
-		paint *= .81+.19*smoothstep(-.68,-.05,wall_normal.y);
-		vec3 address_tone = mix(facade*vec3(.65,.73,.82),vec3(.33,.46,.59),.53);
-		paint = mix(paint,address_tone,.18+.49*distant);
+		paint = mix(paint, mix(vec3(.15,.23,.28),vec3(.65,.60,.52),skin),roof*.61);
+		// Skylight, warm reflected light at the cornice, and direct sun are
+		// separate terms. The shaded sides keep their relief after sunset.
+		vec3 fill = mix(vec3(.22,.32,.49),vec3(.48,.53,.64),bounce);
+		fill += vec3(.19,.15,.11)*roof;
+		vec3 key = vec3(1.17,.66,.29)*lit*sqrt(sun);
+		paint *= (fill+key)*(.52+.48*smoothstep(-.68,-.05,wall_normal.y));
+		paint += vec3(.44,.17,.06)*lit*roof*(.37+.63*glint);
+		paint = mix(paint,facade*.24+vec3(.045,.066,.11),.30*distant);
 		// Laundry balconies shade the wall below the projecting rails.
 		float bay=floor(world.x/7.+.5)+floor(world.z/7.+.5);
-		if(vertical && mod(bay,3.)==0.){
+		if(vertical && !economy && mod(bay,3.)==0.){
 			vec2 laundry=vec2((plane.x+.31*plane.y)/1.16,plane.y/3.45);
 			vec2 blur=max(fwidth(laundry),vec2(.002));
 			vec2 folds=abs(fract(laundry)-.5);
@@ -118,12 +147,25 @@ void fragment() {
 			paint*=1.-.21*shade.x*shade.y*(1.-distant);
 		}
 		if(night){
-			vec3 blue=paint*vec3(.25,.31,.52)+vec3(.012,.019,.045);
-			blue+=facade.bgr*vec3(.09,.065,.095)*roof;
+			vec3 blue=paint*vec3(.28,.39,.69)+vec3(.010,.013,.040);
+			blue+=facade.bgr*vec3(.05,.08,.13)*roof;
 			// Fade bright window edges before they become subpixel slivers.
 			float falloff=smoothstep(7.,29.,distance(CAMERA_POSITION_WORLD,world));
-			paint=blue+lights*(.84-.575*falloff);
+			paint=blue+lights*(.94-.48*falloff);
+		}
+		if(economy) {
+			// No depth copy in this mode. Keep each building's broad colour
+			// and height gradient when its thin ledges slip below one pixel.
+			vec3 block=night ? vec3(.034,.060,.15)+facade*.057 :
+				facade*vec3(.126,.115,.145)+vec3(.153,.172,.219)+vec3(.16,.093,.082)*bounce;
+			float simplify=smoothstep(5.,15.,range);
+			paint=mix(paint,block,.21+.67*simplify);
+			if(wall_finish) paint+=lights*(night ? vec3(.16) : vec3(-.073,-.048,-.019));
 		}
 	}
+	float air = smoothstep(5.,67.,range);
+	vec3 haze = night ? vec3(.13,.16,.35) : mix(vec3(.31,.36,.50),vec3(1.,.45,.23),glint);
+	paint=mix(paint,haze,air*.60);
+	if (!night) paint+=vec3(.57,.22,.08)*glint*smoothstep(4.,39.,range);
 	ALBEDO = paint;
 }

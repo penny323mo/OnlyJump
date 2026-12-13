@@ -3,7 +3,7 @@ extends Node3D
 const Islands = preload("res://game/islands.gd")
 const Climber = preload("res://game/climber.gd")
 const SKY_SHADER = preload("res://game/sky.gdshader")
-const DEFAULT_CAMERA_REACH := 6.8
+const DEFAULT_CAMERA_REACH := 5.75
 const CLOSEST_ZOOM := 3.6
 const FARTHEST_ZOOM := 11.0
 const FULL_BODY_DISTANCE := 2.65
@@ -20,6 +20,7 @@ var player := Climber.new()
 var camera := Camera3D.new()
 var light:=DirectionalLight3D.new()
 var oil_paint := ColorRect.new()
+var distance_focus: MeshInstance3D
 var night:=false
 var env:=Environment.new()
 var landing_guide := preload("res://game/landing_guide.gd").new()
@@ -100,6 +101,7 @@ func _ready() -> void:
 	var sky := Sky.new()
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = SKY_SHADER
+	sky_mat.set_shader_parameter("atmosphere",preload("res://assets/city/clouds.webp"))
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -113,7 +115,8 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
-	light.rotation_degrees = Vector3(-36,-151,0)
+	# Match the city light map's (.72, 1.82) street projection.
+	light.rotation_degrees = Vector3(-27.06,-158.41,0)
 	light.light_color = Color("ffdfae")
 	light.light_energy = 0.61
 	light.shadow_enabled = not lightweight
@@ -157,6 +160,18 @@ func _ready() -> void:
 	camera.make_current()
 	camera.fov = 54
 	camera.far = 320
+	if not lightweight:
+		var quad:=QuadMesh.new()
+		quad.size=Vector2(2,2)
+		var focus:=ShaderMaterial.new()
+		focus.shader=preload("res://game/distance_focus.gdshader")
+		focus.render_priority=Material.RENDER_PRIORITY_MIN
+		distance_focus=MeshInstance3D.new()
+		distance_focus.mesh=quad
+		distance_focus.material_override=focus
+		distance_focus.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		camera.add_child(distance_focus)
+		distance_focus.position.z=-1.
 	add_child(audio)
 	add_child(footfall)
 	stride_audio.max_polyphony=2
@@ -173,6 +188,7 @@ func _ready() -> void:
 	paint_material.shader=preload("res://game/oil_paint.gdshader")
 	oil_paint.material=paint_material
 	oil_paint.hide()
+	oil_paint.visibility_changed.connect(update_focus)
 	var data: ConfigFile
 	if web:
 		var snapshot: JavaScriptObject = web.initialSave()
@@ -835,6 +851,8 @@ func _physics_process(delta: float) -> void:
 	var leaving:=practice_start!=0 and player.is_on_floor()
 	var before:=player.position
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
+	var pace:=Vector2(player.velocity.x,player.velocity.z).length()
+	player.costumes.pose_scarf(Vector3(elapsed,minf(1.,pace/5.),clampf(player.velocity.y/9.,-1.,1.)))
 	if practice_start and phase=="playing" and not player.is_on_floor():
 		if leaving:
 			var target:=art.destination(ledge,alternate)
@@ -911,10 +929,10 @@ func _physics_process(delta: float) -> void:
 
 func intro_camera() -> void:
 	camera.fov = 52
-	camera.position = Vector3(6.3+sin(menu_time*0.11)*0.27,3.94,9.55)
+	camera.position = Vector3(3.85+sin(menu_time*0.11)*0.21,3.07,6.42)
 	var viewport_size := get_viewport().get_visible_rect().size
 	var portrait := viewport_size.x < viewport_size.y
-	camera.look_at(Vector3(.1 if portrait else -5.45,.38 if portrait else 2.36,-3.5), Vector3.UP)
+	camera.look_at(Vector3(.1 if portrait else -4.14,.38 if portrait else 2.29,-3.5), Vector3.UP)
 
 func orbit(dx: float, dy: float) -> void:
 	frame_aerial=false
@@ -1055,14 +1073,21 @@ func frame_climber(back: Vector3, delta: float, snap: bool) -> void:
 func set_night(enabled: bool) -> void:
 	night=enabled
 	env.sky.sky_material.set_shader_parameter("night",night)
-	env.ambient_light_color=Color("bfd5ff") if night else Color("c5dfff")
-	env.ambient_light_energy=.56 if night else .53
-	env.fog_light_color=Color("283465") if night else Color("93accd")
-	env.fog_density=.002 if night else .0029
+	env.ambient_light_color=Color("94b7ff") if night else Color("bfd4ff")
+	env.ambient_light_energy=.52 if night else .51
+	env.fog_light_color=Color("293769") if night else Color("df8b73")
+	env.fog_density=.0018 if night else .0022
 	art.set_night(night)
 	if web: web.nightScene(night)
 
+func update_focus() -> void:
+	var economy:=not distance_focus or quality.level==2
+	if distance_focus:
+		distance_focus.visible=not oil_paint.visible and not economy
+	art.set_economy(economy)
+
 func apply_quality() -> void:
+	update_focus()
 	if not adjust_rendering: return
 	art.street_life.detail_level(quality.level)
 	web.renderQuality(quality.mode,quality.level)
@@ -1118,8 +1143,8 @@ func update_hud() -> void:
 	# catch more of the amber light above the cool street canyon.
 	var warmth:=smoothstep(5.,20.,player.position.y)
 	art.street_life.wind.set_shader_parameter("breeze",smoothstep(3.,13.,player.position.y))
-	light.light_color=Color("ffe0bf").lerp(Color("ccdfff"),warmth) if night else Color("ffdfae").lerp(Color("ffb77e"),warmth)
-	light.light_energy=.48+.12*warmth if night else .61+.17*warmth
+	light.light_color=Color("ffdfba").lerp(Color("ccdfff"),warmth) if night else Color("ffce92").lerp(Color("ffb77e"),warmth)
+	light.light_energy=.72+.06*warmth if night else .98+.08*warmth
 	var next:=art.destination(ledge,alternate)
 	if aiming_at_aerial(): next=3
 	var trial:=challenge in [Challenge.PRECISION,Challenge.DRILL]

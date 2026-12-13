@@ -19,6 +19,7 @@ var pickups := preload("res://game/pickups.gd").new()
 var lost_property := preload("res://game/lost_property.gd").new()
 var street_life := preload("res://game/street_life.gd").new()
 var district_materials: Array[ShaderMaterial]=[]
+var concrete:=ShaderMaterial.new()
 var aerial: MeshInstance3D
 var keys:=preload("res://game/playable_keyboard.gd").new()
 var platter:=preload("res://game/record_platter.gd").new()
@@ -119,7 +120,15 @@ func _ready() -> void:
 
 func set_night(enabled: bool) -> void:
 	for surface in district_materials: surface.set_shader_parameter("night",enabled)
+	var reflection:=preload("res://assets/city/depot-night.webp") if enabled else preload("res://assets/city/depot-dusk.webp")
+	concrete.set_shader_parameter("reflection",reflection)
+	for finish in scanned_finishes: finish.set_shader_parameter("reflection",reflection)
 	street_life.set_night(enabled)
+
+func set_economy(enabled: bool) -> void:
+	for surface in district_materials:
+		if surface.shader!=preload("res://game/harbour.gdshader"):
+			surface.set_shader_parameter("economy",enabled)
 
 # Keep the deck and character silhouettes. Rivets, labels and small loose
 # fittings still receive shadows, without a separate light pass for each.
@@ -201,7 +210,6 @@ func model_prop(body: StaticBody3D, scene: PackedScene, span: float, angles: Vec
 
 func rooftop(b: StaticBody3D) -> void:
 	var roof := solid(b,Vector3.DOWN*.18,Vector3(7.65,.36,5.36),"91a49b")
-	var concrete := ShaderMaterial.new()
 	concrete.shader=preload("res://game/rooftop.gdshader")
 	concrete.set_shader_parameter("concrete_scan",preload("res://assets/surfaces/concrete.webp"))
 	roof.material_override=concrete
@@ -303,6 +311,7 @@ func city() -> void:
 	# clearance to the backing plane across the entire tiled district.
 	var shore := ShaderMaterial.new()
 	shore.shader = preload("res://game/harbour.gdshader")
+	shore.set_shader_parameter("chop",preload("res://assets/surfaces/concrete.webp"))
 	district_materials.append(shore)
 	var coast := box(self,Vector3(0,-12.38,-13),Vector3(310,.4,310),"889697")
 	coast.material_override = shore
@@ -392,6 +401,22 @@ func skyline() -> void:
 			towers.append(Transform3D(Basis().scaled(Vector3(width*.7,3.1,width*.62)),Vector3(x,h-10.4,z)))
 			if i%2==0:
 				towers.append(Transform3D(Basis().scaled(Vector3(.26,4.3,.26)),Vector3(x,h-6.8,z)))
+	# A second waterfront beyond the bridge, including stepped hotels and
+	# an observation deck. These share the existing instanced skyline draw.
+	towers.append(Transform3D(Basis().scaled(Vector3(238.,2.,24.)),Vector3(0,-11.9,-127.)))
+	for i in 49:
+		var x:=(i-24)*4.8
+		var z:=-122.-rng.randf_range(0.,13.)
+		var h:=rng.randf_range(5.,13.)+10.*pow(.5+.5*sin(i*.69),3.)
+		var width:=rng.randf_range(2.6,4.7)
+		towers.append(Transform3D(Basis().scaled(Vector3(width,h,width*.84)),Vector3(x,h*.5-12.18,z)))
+		if i%5==0:
+			for step in 3:
+				var w:=width*(.83-step*.21)
+				towers.append(Transform3D(Basis().scaled(Vector3(w,2.6,w)),Vector3(x,h-10.9+2.5*step,z)))
+	for section: Vector3 in [Vector3(1.8,35.,5.),Vector3(4.6,2.8,22.),
+			Vector3(5.3,.65,23.6),Vector3(2.7,2.,24.7),Vector3(.51,9.,30.)]:
+		towers.append(Transform3D(Basis().scaled(Vector3(section.x,section.y,section.x)),Vector3(14.,section.z,-119.)))
 	var batch := MultiMesh.new()
 	batch.transform_format=MultiMesh.TRANSFORM_3D
 	batch.mesh=BoxMesh.new()
