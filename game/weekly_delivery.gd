@@ -9,7 +9,6 @@ const JOBS := [
 	{"from":B.CARGO_NET,"goal":18,"label":"碼頭鎖匙","stamp":1},
 	{"from":B.SHEET,"goal":24,"label":"晴空明信片","stamp":2},
 ]
-var active:=false
 var week:=0
 var saved_week:=-1
 var stamps:=0

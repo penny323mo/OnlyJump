@@ -49,6 +49,8 @@ run_suite arcade fixed 1400 arcade \
   'PASS billboard, bowling strike, secret room and girder return'
 run_suite delivery_rescue fixed 1400 delivery_rescue \
   'PASS milk van fall, suspension, balloon lift, dryer flight and timed reset'
+run_suite precision fixed 1600 precision \
+  'PASS five precision jumps, first contacts, shortcuts, retry, perfect score and ascent isolation'
 run_suite weekly fixed 2200 weekly \
   'PASS weekly dispatch, retry, stamps, independent clocks and bookmark isolation'
 run_suite grip_window fixed 900 skill_routes \

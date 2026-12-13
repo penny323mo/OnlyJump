@@ -65,7 +65,7 @@ async function open(context, address=base.href) {
   page.on('pageerror',error=>{page.qaErrors.push(error.message)});
   page.qaErrors=[];
   page.on('console',message=>{
-    if(message.type()==='error' && /^(SCRIPT ERROR|ERROR):/.test(message.text())) page.qaErrors.push(message.text());
+    if(message.type()==='error' && /^(SCRIPT ERROR|SHADER ERROR|ERROR):/.test(message.text())) page.qaErrors.push(message.text());
   });
   await page.goto(address);
   try { await ready(page); }
@@ -674,6 +674,83 @@ async function practiceRescues(browser) {
   } finally { await context.close(); }
 }
 
+async function checkTargetLabel(page) {
+  await page.evaluate(()=>{
+    const ui=window.OnlyJumpUI;
+    const hint=ui.pickupHint;
+    window.clearTarget=[];
+    ui.pickupHint=function(...args){
+      const result=hint.apply(this,args);
+      const tag=document.getElementById('pickupHint');
+      const [l,t,r,b]=args.slice(15);
+      if(!tag.hidden && args[2].includes('飛爪') && r>l && b>t && l>0 && r<1 && t>0 && b<1){
+        const box=tag.getBoundingClientRect();
+        window.clearTarget.push(box.right<=l*innerWidth || box.left>=r*innerWidth ||
+          box.bottom<=t*innerHeight || box.top>=b*innerHeight);
+      }
+      return result;
+    };
+  });
+  await page.locator('#align').tap();
+  await page.waitForFunction(()=>window.clearTarget.length>=4,null,{timeout:5000});
+  assert((await page.evaluate(()=>window.clearTarget)).every(Boolean),'hook label covers the suitcase target');
+}
+
+async function precisionChallenge(browser) {
+  const context=await newContext(browser);
+  try {
+    await seedLegacy(context);
+    const page=await open(context);
+    await page.setViewportSize({width:844,height:390});
+    await page.locator('#resumeAscent').waitFor();
+    await page.locator('#mute').tap();
+    await state(page,'saved');
+    const before=await inspectSave(page);
+    assert(before.current.includes('foothold={'));
+    await page.locator('#openLostProperty').tap();
+    await page.locator('#startPrecision').tap();
+    await page.locator('#sectionName').filter({hasText:'五跳挑戰'}).waitFor({timeout:6000});
+    assert.equal(await page.locator('#precisionScore').innerText(),'0');
+    for(let id=2;id<=6;id++){
+      await drive(page,'qa_land',id);
+      const row=id===6?'finalMarks':'scoreMarks';
+      await page.locator('#'+row+' b:nth-child('+(id-1)+')[data-points="100"]').waitFor({timeout:6000});
+      assert.equal(await page.locator('#precisionScore').textContent(),String((id-1)*100));
+      if(id===3){
+        await checkTargetLabel(page);
+        await page.locator('#pause').tap();
+        await page.locator('#pauseLostProperty').tap();
+        assert(await page.locator('#startPrecision').isHidden());
+        await page.locator('#closeLostProperty').tap();
+        await page.locator('#continue').tap();
+        await drive(page,'qa_land',2);
+        await page.locator('#nextProp').filter({hasText:'膽機電視'}).waitFor({timeout:6000});
+        assert.equal(await page.locator('#precisionScore').innerText(),'200');
+      }
+    }
+    assert.match(await page.locator('#timing').innerText(),/五連正中.*500 \/ 500/);
+    assert.equal(await page.locator('#finalMarks [data-points="100"]').count(),5);
+    await page.locator('#continue').tap();
+    await page.locator('#scoreTicket').waitFor({timeout:6000});
+    assert.equal(await page.locator('#scoreMarks [data-points]').count(),0);
+    await drive(page,'qa_land',6);
+    await page.locator('body[data-mode=won]').waitFor({timeout:6000});
+    assert.equal(await page.locator('#finalMarks [data-points="0"]').count(),4);
+    assert.match(await page.locator('#timing').innerText(),/100 \/ 500[^]*本次最高 500/);
+    await page.locator('#menu').tap();
+    await page.locator('#resumeAscent').waitFor({timeout:6000});
+    assert.deepEqual(await inspectSave(page),before);
+    await page.reload();
+    await ready(page);
+    await page.locator('#start').tap();
+    await page.locator('#sectionName').filter({hasText:'續玩攀登'}).waitFor({timeout:6000});
+    assert(await page.locator('#scoreTicket').isHidden());
+    assert(await page.locator('#height').isVisible());
+    assert.deepEqual(page.qaErrors,[]);
+    console.log('PASS five-jump scorecard, pause, repeat landing, session best, clean retry and untouched bookmark');
+  } finally { await context.close(); }
+}
+
 async function weeklyAndQuality(browser) {
   const context=await newContext(browser);
   try{
@@ -730,6 +807,7 @@ async function main() {
       await practiceRoutes(browser);
       await practiceRescues(browser);
       await weeklyAndQuality(browser);
+      await precisionChallenge(browser);
       await recoveryAndModes(browser);
       await faultCases(browser);
       await incompatibleAndCorrupt(browser);

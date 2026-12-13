@@ -77,7 +77,8 @@ async function orbit(page) {
         throw Error('Pickup outside safe area at camera step '+angle);
       const hit=Array.from(controls).find(node=>overlaps(box,visible(node)));
       if (hit) throw Error('Pickup overlaps '+(hit.id||hit.className)+' at camera step '+angle);
-      if(projected.length!==12 || !projected.every(Number.isFinite)) throw Error('Missing pickup, climber or landing bounds');
+      if(projected.length!==16 || !projected.every(Number.isFinite)) throw Error('Missing pickup, climber or landing bounds');
+      if(projected.slice(12).some(n=>n!==0)) throw Error('Precision target leaked into a normal climb');
       for(const [i,subject] of ['pickup','climber','landing cross'].entries()){
         const [x1,y1,x2,y2]=projected.slice(i*4,i*4+4);
         const rect={left:x1*innerWidth,top:y1*innerHeight,right:x2*innerWidth,bottom:y2*innerHeight};

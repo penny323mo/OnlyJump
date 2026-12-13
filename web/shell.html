@@ -126,7 +126,7 @@ body[data-button-size=compact]{--action-scale:.85}body[data-button-size=large]{-
 #practiceChoices{display:grid;gap:8px;margin-top:14px}
 #practiceChoices button{display:grid;gap:4px;text-align:left;margin:0}
 .practice-record{font:600 11px/1.35 system-ui;color:#475a51;font-variant-numeric:tabular-nums}
-#openLostProperty::after{content:'本週';font-size:10px;padding:1px 4px;background:var(--gold);color:#112c43;border-radius:4px}
+#openLostProperty::after{content:'挑戰';font-size:10px;padding:1px 4px;background:var(--gold);color:#112c43;border-radius:4px}
 @media(max-width:715px),(max-height:360px){#openLostProperty::after{display:none}}
 #lostPropertyBook{padding:20px;width:min(425px,92vw)}
 #dispatch{padding:15px 16px;border-radius:12px;background:linear-gradient(117deg,#12364c 62%,#19465c);color:#fff5dd;position:relative}
@@ -329,6 +329,33 @@ body[data-night=true] #intro .route{color:#ace6ff}
 #coach{background:transparent;padding:4px 0;margin:-4px 0;border:0;color:var(--sea);font:750 12px/1.3 system-ui;pointer-events:auto}
 #coach::after{content:" ×";color:var(--paper);margin-left:4px}
 #intro .intro-actions button:hover{border-color:var(--sea)}
+#startPrecision{background:#12364c;color:#fff5dd;display:flex;align-items:center;justify-content:center;
+  gap:7px;border:0;border-radius:20px;margin:0 5px;padding:5px 13px 5px 7px;min-height:40px;font-size:14px;font-weight:800}
+#startPrecision svg{width:28px;height:28px}
+#startPrecision:active{background:#126357}
+@media(max-width:370px){
+  #lostPropertyBook{padding:12px}
+  #lostPropertyBook h2{font-size:19px;margin:0}
+  #startPrecision{font-size:12px;padding:4px 8px 4px 5px;gap:3px}
+  #startPrecision svg{width:21px}
+  #closeLostProperty{margin:0;padding:8px}
+}
+#hud[data-precision] :is(.height-row,.route-progress,.stats:has(#ledge)){display:none}
+#scoreTicket{display:flex;align-items:center;gap:8px;margin:3px 0 5px}
+#precisionScore{color:var(--gold);font:800 italic 32px/1 BarlowPoster,sans-serif;min-width:1.16em}
+.postmarks{display:flex;gap:3px;align-items:center}
+.postmarks b{display:grid;place-items:center;width:20px;height:20px;background:#102d42;border:1px dashed #b8cfd6;
+  color:#b8cfd6;border-radius:50%;font:800 10px/1 system-ui}
+.postmarks [data-points]{border:1px solid #fff6d4;color:#112d44;background:#e7cfad}
+.postmarks [data-points="100"]{background:var(--gold);font-size:14px}
+.postmarks [data-points="60"]{background:var(--sea)}
+.postmarks [data-points="0"]{color:#ffd7c8;background:#873a2d}
+#finalMarks{justify-content:center;gap:7px;margin:7px auto}
+#finalMarks b{width:30px;height:30px;font-size:12px;border-color:#28465a}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes stamp{from{transform:scale(1.5) rotate(-19deg)}to{transform:none}}
+  #scoreMarks [data-points]{animation:stamp .23s ease-out}
+}
 #openLostProperty::before{content:"";width:11px;height:12px;border:1.5px solid currentColor;border-radius:2px;box-shadow:inset 3px 0 0 #ffca67}
 .route-sign{margin-left:auto;border-radius:10px}
 .flag-icon{border-color:var(--gold)}.flag-icon:after{background:var(--gold)}
@@ -511,10 +538,10 @@ $GODOT_HEAD_INCLUDE
 <div class="launch"><button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="resumeAscent" hidden>繼續攀登<small id="resumePlace"></small></span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div>
 <div class="intro-actions"><button class="secondary" id="newAscent" hidden>由頭開始</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
-<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><p id="report"></p>
+<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p><div id="finalMarks" class="postmarks" hidden></div><p id="report"></p>
 <button class="primary" id="continue"></button>
 <button id="openFilm" hidden>▶ 精彩重播</button>
 <fieldset id="buttonSizes"><legend>右手按掣大小</legend>
@@ -585,7 +612,8 @@ $GODOT_HEAD_INCLUDE
 </div>
 <p id="shadowHelp"></p></dialog>
 <dialog class="panel" id="lostPropertyBook" aria-labelledby="lostPropertyTitle">
-<div class="cast-header"><h2 id="lostPropertyTitle">失物簿</h2><button class="secondary" id="closeLostProperty">返回</button></div>
+<div class="cast-header"><h2 id="lostPropertyTitle">失物簿</h2>
+<button id="startPrecision" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#6fefd0" stroke="#fff7cb" stroke-width="2"/><circle cx="16" cy="16" r="10" fill="#ffc850" stroke="#12364c" stroke-width="1.5"/><path d="m16 8 2.3 5 5.5.7-4 3.9 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.9 5.5-.7Z" fill="#12364c"/></svg>五跳挑戰 ↗</button><button class="secondary" id="closeLostProperty">返回</button></div>
 <section id="dispatch" aria-label="每週委託">
 <svg viewBox="0 0 72 78" aria-hidden="true"><path d="M8 16 26 2h20l18 14v58H8Z" fill="#ffd16c" stroke="#fff3cf" stroke-width="3"/><circle cx="36" cy="12" r="5" fill="#12364c"/><path d="M21 45h30m-15 12V27m-11 9 11-10 11 10" fill="none" stroke="#16394b" stroke-width="5"/><path d="M18 65h36" stroke="#16394b" stroke-width="5" stroke-dasharray="3 2 1 2"/></svg>
 <div class="route">每週委託　/　逢週一換單</div>
@@ -754,6 +782,28 @@ const openLostProperty=()=>{
   if(mode==='intro') send('weekly_preview');
   el('lostPropertyBook').showModal();
 };
+el('startPrecision').onclick=()=>{el('lostPropertyBook').close();send('precision')};
+let shownTicket='';
+function updateTicket(ticket){
+  if(ticket===shownTicket)return;
+  shownTicket=ticket;
+  el('hud').toggleAttribute('data-precision',Boolean(ticket));
+  setHidden('scoreTicket',!ticket);
+  if(!ticket)return;
+  const marks=JSON.parse(ticket);
+  setText('precisionScore',String(marks.reduce((a,b)=>a+b,0)));
+  for(const row of [el('scoreMarks'),el('finalMarks')]){
+    for(let i=0;i<5;i++){
+      const chip=row.children[i] || row.appendChild(document.createElement('b'));
+      const points=marks[i];
+      if(points===undefined)delete chip.dataset.points;
+      else if(chip.dataset.points!==String(points))chip.dataset.points=points;
+      const glyph=points===100 && row.id==='scoreMarks'?'★':points===0?'×':points??'·';
+      if(chip.textContent!==String(glyph))chip.textContent=glyph;
+      chip.setAttribute('aria-label','第'+(i+1)+'站'+(points===undefined?'未到':points+' 分'));
+    }
+  }
+}
 el('startJob').onclick=()=>{el('lostPropertyBook').close();send('weekly')};
 el('openLostProperty').onclick=openLostProperty;
 el('pauseLostProperty').onclick=openLostProperty;
@@ -908,7 +958,7 @@ window.OnlyJumpUI = {
   offerSave:text=>saveSession.offer(text),
   retrySave:()=>{void saveSession.retry()},
 
-  pickupHint(x,y,name,x1=x,y1=y,x2=x,y2=y,bodyX1,bodyY1,bodyX2,bodyY2,markX1,markY1,markX2,markY2) {
+  pickupHint(x,y,name,x1=x,y1=y,x2=x,y2=y,bodyX1,bodyY1,bodyX2,bodyY2,markX1,markY1,markX2,markY2,stampX1,stampY1,stampX2,stampY2) {
     const tag=el('pickupHint');
     if(!name || x<0 || x>1 || y<0 || y>1){
       previousHint=null;
@@ -924,6 +974,7 @@ window.OnlyJumpUI = {
     const subjects=[item];
     if(bodyX1!==undefined)subjects.push(screenRect(bodyX1,bodyY1,bodyX2,bodyY2));
     if(markX2>markX1 && markY2>markY1)subjects.push(screenRect(markX1,markY1,markX2,markY2));
+    if(stampX2>stampX1 && stampY2>stampY1)subjects.push(screenRect(stampX1,stampY1,stampX2,stampY2));
     let xGoal=cx-w/2, yGoal=item.top-h-4;
     // Follow the same side of the moving pickup. Ease back towards the
     // preferred spot only through positions that clear this frame's obstacles.
@@ -959,7 +1010,8 @@ window.OnlyJumpUI = {
     el('openLostProperty').disabled=false;
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false) {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="") {
+    updateTicket(ticket);
     const changed = mode !== next;
     const playing = next === 'playing', intro = next === 'intro', won = next === 'won';
     const interrupted=next==='interrupted', scene=playing || interrupted;
@@ -983,6 +1035,7 @@ window.OnlyJumpUI = {
     if(intro || next==='paused'){
       updateLostProperty(collection);
       setHidden('startJob',!intro);
+      setHidden('startPrecision',!intro);
     }
     if(intro){
       setHidden('practiceMenu',!practiceUnlocks);
@@ -1019,7 +1072,7 @@ window.OnlyJumpUI = {
       setText('coach',(ledge+1)+'/3 · '+lesson);
       el('coach').setAttribute('aria-label',lesson+'，撳一下略過教學');
     }
-    setText('sectionName',interrupted?'已暫停':delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
+    setText('sectionName',interrupted?'已暫停':ticket?'五跳挑戰':delivery?'委託 · '+practiceName:(practiceName?'練習 · '+practiceName:(resumed?'續玩攀登':(laundry?'天台晾衣場':'失物天台'))));
     if(character!==selectedCast){
       selectedCast=character;
       cast.forEach(([id,name],i)=>{
@@ -1070,12 +1123,13 @@ window.OnlyJumpUI = {
     setText('notice',message);
     setHidden('notice',!message || catching);
     if(won || next==='paused'){
-      setText('panelTitle',won?(delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
+      setHidden('finalMarks',!ticket);
+      setText('panelTitle',won?(ticket?'五跳挑戰完成':delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
-      setText('report',(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
-      setText('continue',won?(delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
-      setText('reset',delivery?'重新送件':practiceName?'重練今段':'重新開始');
+      setText('report',ticket?(won?'用時 '+timer(elapsed)+' · '+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
+      setText('continue',won?(ticket?'再挑戰一次 ↗':delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
+      setText('reset',ticket?'重新挑戰':delivery?'重新送件':practiceName?'重練今段':'重新開始');
       setHidden('reset',won);
     }
     if (changed) {

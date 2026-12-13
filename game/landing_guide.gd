@@ -109,16 +109,6 @@ func mark_contact(player: Climber, body: CollisionObject3D, index: int, sole: Ve
 	mark_surface(hit.position,hit.normal,inside)
 	return true
 
-func screen_bounds(camera: Camera3D, viewport_size: Vector2) -> Rect2:
-	if not visible or camera.is_position_behind(global_position): return Rect2()
-	var bounds:=Rect2(camera.unproject_position(global_position)/viewport_size,Vector2.ZERO)
-	for x: float in [-.5,.5]:
-		for z: float in [-.5,.5]:
-			var corner:=to_global(Vector3(x,0,z)*MARK_SIZE)
-			if camera.is_position_behind(corner): return Rect2()
-			bounds=bounds.expand(camera.unproject_position(corner)/viewport_size)
-	return bounds
-
 # A four-tick sweep can touch a bevel that a runner slipping past it hits
 # side-on. Confirm the first contact using the runner's actual tick lengths.
 func first_impact(player: Climber, start: Transform3D, linear_step: Vector3, first_tick: int, ticks: int) -> float:
