@@ -10,6 +10,7 @@ var rig: Skeleton3D
 var model: Node3D
 var silk:=ShaderMaterial.new()
 var scarf_motion:=Vector3.ZERO
+var kit:=preload("res://game/courier_kit.gd").new()
 
 func setup(world_art: Props, skeleton: Skeleton3D, character_model: Node3D) -> void:
 	art=world_art
@@ -40,10 +41,16 @@ func setup(world_art: Props, skeleton: Skeleton3D, character_model: Node3D) -> v
 
 func pose_scarf(motion: Vector3) -> void:
 	scarf_motion=motion
-	if key=="courier": silk.set_shader_parameter("motion",motion)
+	if key=="courier":
+		silk.set_shader_parameter("motion",motion)
+		kit.visor.set_shader_parameter("motion",motion)
 
 # A high-contrast mail flap keeps the runner readable from the chase camera.
 func delivery_bag() -> void:
+	parts["Head"].hide()
+	for side in ["L","R"]: parts["Hand_"+side].hide()
+	kit.fit(self)
+	kit.visor.set_shader_parameter("reflection",art.concrete.get_shader_parameter("reflection"))
 	var back := joint("Torso_2")
 	var ribbon:=PlaneMesh.new()
 	ribbon.orientation=PlaneMesh.FACE_Z
@@ -55,14 +62,9 @@ func delivery_bag() -> void:
 	tail.material_override=silk
 	tail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	back.add_child(tail)
-	tail.position=Vector3(-.13,.103,.18)
+	tail.position=Vector3(-.16,.126,.18)
 	oval(back,Vector3(0,.097,.014),Vector3(.52,.13,.48),"ef3120")
-	pose_scarf(Vector3.ZERO)
-	art.box(back,Vector3(0,-.05,.159),Vector3(.36,.30,.156),"163552",.047)
-	art.box(back,Vector3(0,.013,.224),Vector3(.37,.15,.05),"25dfd7",.022)
-	for side: float in [-1.,1.]:
-		art.box(back,Vector3(side*.072,.013,.253),Vector3(.17,.032,.013),"fff0ae",.005).rotation.z=side*.44
-		art.box(back,Vector3(side*.139,-.145,.236),Vector3(.035,.057,.022),"f5a338",.005)
+	pose_scarf(scarf_motion)
 
 func joint(bone: String) -> Node3D:
 	var attach := BoneAttachment3D.new()
@@ -92,7 +94,8 @@ func select(id: String) -> void:
 	for mount in mounts: mount.free()
 	mounts.clear()
 	key=id
-	parts["Head"].visible=id in ["courier","cone"]
+	parts["Head"].visible=id=="cone"
+	for side in ["L","R"]: parts["Hand_"+side].visible=id!="courier"
 	parts["Torso"].visible=id in ["courier","cone"]
 	if id=="courier":
 		delivery_bag()

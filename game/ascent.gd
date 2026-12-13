@@ -142,7 +142,8 @@ func _ready() -> void:
 	add_child(segment_ghost)
 	add_child(player)
 	player.build(art)
-	film.configure(player,camera,art)
+	art.media.follow(player.model)
+	film.configure(player,camera,art,pose_motion)
 	landing_guide.configure(player,art.branches.lift)
 	var column := BoxShape3D.new()
 	column.size = Vector3(.30,player.BODY_HEIGHT+.06,.30)
@@ -546,6 +547,7 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	player.reset_at(practice_spawn(from_checkpoint))
 	practice_ghost.begin(0 if challenge!=Challenge.NONE else from_checkpoint,player.position)
 	if restore: restore_foothold()
+	pose_motion(Vector3(elapsed,0,0))
 	if practice_start: face_target()
 	game_camera(1.0,true)
 	update_hud()
@@ -837,6 +839,10 @@ func refresh_guidance(move: Vector2, delta: float) -> void:
 	if rescue_hints and player.is_on_floor() and elapsed<return_until and not alternate and ledge in Islands.Branches.RESCUES and not aiming_at_aerial():
 		rescue_message="%s 接返主線 · %s" % [direction_arrow(art.stop_position(target)-player.position),art.stop_name(target)]
 
+func pose_motion(motion: Vector3) -> void:
+	player.costumes.pose_scarf(motion)
+	art.media.pose(motion)
+
 func _physics_process(delta: float) -> void:
 	if phase=="interrupted" and recenter_camera: game_camera(delta,true)
 	if phase != "playing": return
@@ -852,7 +858,7 @@ func _physics_process(delta: float) -> void:
 	var before:=player.position
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
 	var pace:=Vector2(player.velocity.x,player.velocity.z).length()
-	player.costumes.pose_scarf(Vector3(elapsed,minf(1.,pace/5.),clampf(player.velocity.y/9.,-1.,1.)))
+	pose_motion(Vector3(elapsed,minf(1.,pace/5.),clampf(player.velocity.y/9.,-1.,1.)))
 	if practice_start and phase=="playing" and not player.is_on_floor():
 		if leaving:
 			var target:=art.destination(ledge,alternate)
@@ -1078,6 +1084,7 @@ func set_night(enabled: bool) -> void:
 	env.fog_light_color=Color("293769") if night else Color("df8b73")
 	env.fog_density=.0018 if night else .0022
 	art.set_night(night)
+	player.costumes.kit.visor.set_shader_parameter("reflection",art.concrete.get_shader_parameter("reflection"))
 	if web: web.nightScene(night)
 
 func update_focus() -> void:
@@ -1106,6 +1113,7 @@ func _process(delta: float) -> void:
 		apply_quality()
 	if phase == "intro":
 		menu_time += delta
+		pose_motion(Vector3(menu_time,0,0))
 		intro_camera()
 
 func marker_bounds(marker: Node3D, span: float, viewport_size: Vector2) -> Rect2:

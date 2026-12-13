@@ -23,12 +23,14 @@ var live: Dictionary
 var saved_parts: Dictionary
 var paused_nodes: Dictionary
 var movers: Array[Node3D]=[]
+var pose_motion: Callable
 var cast: Node
 var lens: Camera3D
 var sample_index:=0
 
-func configure(player: Node, camera: Camera3D, art: Node) -> void:
+func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable) -> void:
 	cast=player
+	pose_motion=apply_motion
 	lens=camera
 	var b=art.branches
 	movers.assign([art.platter,b.fan,b.lift,b.lift.plate,b.level,b.pendulum,b.tape.blade,b.disc,
@@ -142,7 +144,7 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	if model.origin.distance_squared_to(b.body.origin)>9.: blend=0. if blend<.5 else 1.
 	cast.model.global_transform=model.interpolate_with(b.body,blend)
 	cast.stunt_pivot.transform=a.turn.interpolate_with(b.turn,blend)
-	cast.costumes.pose_scarf(a.scarf.lerp(b.scarf,blend))
+	pose_motion.call(a.scarf.lerp(b.scarf,blend))
 	cast.exhaust.visible=a.jet
 	cast.flames.visible=a.flame
 	for i in a.bones.size(): cast.rig.set_bone_pose(i,a.bones[i].interpolate_with(b.bones[i],blend))

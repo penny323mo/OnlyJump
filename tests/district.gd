@@ -5,13 +5,25 @@ func run() -> void:
 	game.record_path=course_test_save
 	root.add_child(game)
 	var sky: ShaderMaterial=game.get_world_3d().environment.sky.sky_material
+	var wardrobe:=game.player.costumes
+	var mount_count:=wardrobe.mounts.size()
+	for id in ["bun","dino","fish","cone","courier"]:
+		wardrobe.select(id)
+		var shells:=wardrobe.rig.find_children("FlightHelmet","MeshInstance3D",true,false)
+		if not check(shells.size()==int(id=="courier") and wardrobe.parts["Head"].visible==(id=="cone"),"one correct head after swapping costumes"):return
+		if not check(wardrobe.parts["Hand_L"].visible==(id!="courier") and wardrobe.parts["Hand_R"].visible==(id!="courier"),"only courier wears fitted gloves"):return
+	if not check(wardrobe.mounts.size()==mount_count,"no accumulated costume mounts"):return
+	var media:=game.art.media
+	var dusk_spill:=media.spill.light_energy
 	var dusk:=game.light.light_color
 	var rooftop: ShaderMaterial=game.art.concrete
 	var day_probe: Texture2D=rooftop.get_shader_parameter("reflection")
 	if not check(sky.get_shader_parameter("atmosphere") is Texture2D and day_probe!=null,"clouds and wet roof available at startup"):return
 	if not check(not sky.get_shader_parameter("night"),"older saves open at dusk"):return
 	game.web_command(["night",true])
+	if not check(media.spill.light_energy>dusk_spill and media.reels.size()==2,"night spill and two tape hubs"):return
 	var moon_probe: Texture2D=rooftop.get_shader_parameter("reflection")
+	if not check(wardrobe.kit.visor.get_shader_parameter("reflection")==moon_probe,"visor reflects the active sky after switching costumes"):return
 	if not check(moon_probe!=null and day_probe!=moon_probe,"night has its own reflected skyline"):return
 	for finish in game.art.scanned_finishes:
 		if not check(finish.get_shader_parameter("reflection")==moon_probe,"varnish follows the harbour lights"):return
@@ -29,6 +41,7 @@ func run() -> void:
 	game.player.reset_at(game.art.stop_position(18))
 	await frames(12)
 	if not check(cloth.get_shader_parameter("breeze")>.85,"high roofs catch the wind"):return
+	var reel:=media.reels[0].rotation.y
 	var wind: float=cloth.get_shader_parameter("wind_clock")
 	game.toggle_pause()
 	var position:=game.player.position
@@ -43,11 +56,14 @@ func run() -> void:
 	game.web_command(["night","false"])
 	if not check(lamps.is_visible_in_tree(),"invalid preference ignored"):return
 	await frames(10)
+	if not check(media.reels[0].rotation.y==reel and media.screen.get_shader_parameter("motion")==scarf,"tape and television freeze through menu changes"):return
+	if not check(wardrobe.kit.visor.get_shader_parameter("motion")==scarf,"visor clock pauses with runner"):return
 	if not check(game.player.costumes.scarf_motion==scarf,"scarf stops with the runner"):return
 	if not check(game.player.position==position and game.elapsed==elapsed,"light changes preserve paused runner and timer"):return
 	if not check(cloth.get_shader_parameter("wind_clock")==wind,"fabric freezes during interruption"):return
 	game.toggle_pause()
 	await frames(6)
+	if not check(media.reels[0].rotation.y!=reel and media.reels[0].rotation==media.reels[1].rotation,"both tape spindles turn again"):return
 	if not check(game.player.costumes.scarf_motion.x>scarf.x,"scarf advances after deliberate resume"):return
 	if not check(cloth.get_shader_parameter("wind_clock")>wind,"fabric resumes on deliberate input"):return
 	if not check(game.art.street_life.find_children("*","CollisionObject3D",true,false).is_empty(),"new scenery cannot interfere with landings"):return

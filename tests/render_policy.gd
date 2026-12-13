@@ -20,6 +20,7 @@ func run() -> void:
 	game.record_path=course_test_save
 	root.add_child(game)
 	var policy:=game.quality
+	if not check(not game.art.media.spill.visible and not game.art.media.rim.visible,"economy disables local lights on reload"):return
 	if not check(not game.distance_focus.visible,"economy also skips the depth pass on reload"):return
 	for surface in game.art.district_materials:
 		if surface.shader==preload("res://game/harbour.gdshader"): continue
@@ -27,6 +28,7 @@ func run() -> void:
 	game.start_run()
 	game.toggle_pause()
 	game.web_command(["quality","full"])
+	if not check(game.art.media.spill.visible and game.art.media.rim.visible,"full quality restores both local lights"):return
 	if not check(game.distance_focus.visible,"locked detail restores the depth pass"):return
 	for surface in game.art.district_materials:
 		if surface.shader==preload("res://game/harbour.gdshader"): continue

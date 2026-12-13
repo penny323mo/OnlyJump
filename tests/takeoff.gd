@@ -18,9 +18,11 @@ func run() -> void:
 			game.web_command(["stick",0.,-1.])
 			game.web_command(["sprint",sprint])
 			await frames(8)
+			var glow:=game.art.media.rim.light_energy
 			var start:=p.position
 			game.web_command(["jump"])
 			await frames(1)
+			if not check(game.art.media.rim.light_energy>glow and game.art.media.motion.z>.6,"takeoff lights every costume immediately"):return
 			if not check(p.velocity.y>6. and p.position.y>start.y+.09,"first physics tick leaves the deck"):return
 			await frames(5)
 			var palm_a:=joint("Palm2.L")

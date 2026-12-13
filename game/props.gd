@@ -3,6 +3,8 @@ extends Node3D
 # The upper face of each load-bearing deck sits at local y=0. Smaller fittings
 # are visual. Imported props get their collision directly from their visible mesh.
 var materials := {}
+var media:=preload("res://game/rooftop_media.gd").new()
+const Trim=preload("res://game/painted_trim.gd")
 var bevel_meshes := {}
 var trim_meshes := {}
 var scanned_finishes: Array[ShaderMaterial]=[]
@@ -236,13 +238,20 @@ func coffee_table(b: StaticBody3D) -> void:
 func television(b: StaticBody3D) -> void:
 	surface_scan(deck(b,Vector3(3.15,2.05,1.91),"92694a",.15),preload("res://assets/surfaces/walnut.webp"),2.25,.72,.38)
 	box(b,Vector3(0,-1.02,0.91),Vector3(3.0,1.91,0.28),"393e42",0.13)
-	box(b,Vector3(-0.28,-1.0,1.055),Vector3(2.14,1.48,0.18),"93b5aa",0.17)
-	for j in 12:
-		box(b,Vector3(-0.28,-0.4-j*0.108,1.15),Vector3(1.90,0.012,0.008),"779d99")
+	var glass:=box(b,Vector3(-.28,-1.,1.055),Vector3(2.14,1.48,.18),"93b5aa",.17)
+	media.install(b,glass)
+	var trim:=Trim.new(self)
+	trim.block(Vector3(-.28,-1.,1.039),Vector3(2.24,1.58,.084),"ac8153",.042)
 	for j in 2:
-		cone(b,Vector3(1.13,-0.51-j*0.46,1.08),0.15,0.14,0.14,"c0b696",20).rotation.x=PI/2
+		var centre:=Vector3(1.13,-.51-j*.47,1.051)
+		trim.rod(centre,centre+Vector3.BACK*.028,.205,"151d2c")
+		trim.rod(centre,centre+Vector3.BACK*.119,.16,"ffc375")
+		trim.rod(centre+Vector3.BACK*.119,centre+Vector3.BACK*.138,.123,"724d38")
+		trim.block(centre+Vector3.BACK*.149,Vector3(.042,.24,.031),"ffe9b7",.012,.53-j*1.17)
+	trim.rod(Vector3(1.13,-1.26,1.05),Vector3(1.13,-1.26,1.079),.041,"52ffca",.92)
 	for j in 6:
-		box(b,Vector3(1.11,-1.39-j*0.056,1.06),Vector3(0.43,0.022,0.025),"a5997e")
+		trim.block(Vector3(1.11,-1.39-j*.056,1.06),Vector3(.43,.022,.025),"d0b489")
+	trim.attach(b,"Tuner")
 	for j in 8:
 		box(b,Vector3(0.94+j*0.063,0.007,-0.39),Vector3(0.028,0.012,0.63),"614f46")
 
@@ -257,6 +266,23 @@ func suitcase(b: StaticBody3D) -> void:
 	tube(b,Vector3(-0.34,-0.51,1.48),Vector3(0.34,-0.51,1.48),0.078,"523b32")
 	box(b,Vector3(-0.44,0.011,0.42),Vector3(0.94,0.016,.52),"e3c58b").rotation.y=-.16
 	label(b,Vector3(-0.44,0.026,0.42),"MACAU",0.20,"586369",true).rotation.y=-.16
+	var trim:=Trim.new(self)
+	for x in [-1,1]:
+		for z in [-1,1]:
+			trim.block(Vector3(x*1.707,-.121,z*1.112),Vector3(.303,.26,.301),"c48945",.083)
+			trim.rod(Vector3(x*1.697,.009,z*1.096),Vector3(x*1.697,.023,z*1.096),.039,"f9d695")
+		trim.block(Vector3(x*1.11,-.37,1.332),Vector3(.079,.111,.022),"583a2d")
+		for j in 13:
+			trim.block(Vector3(x*1.152,.03,(j-6)*.173),Vector3(.015,.007,.071),"d4a870")
+	# A printed harbour sunset sticker with two little sails.
+	var badge:=Vector3(.45,.005,-.39)
+	trim.rod(badge,badge+Vector3.UP*.012,.392,"fff1c0")
+	trim.rod(badge+Vector3.UP*.012,badge+Vector3.UP*.018,.343,"0c7280")
+	trim.rod(badge+Vector3(.094,.018,-.102),badge+Vector3(.094,.022,-.102),.145,"ff792e")
+	for j in 4:
+		trim.block(badge+Vector3(-.073,.027,-.117+j*.065),Vector3(.06*(j+1),.009,.05),"fff1c0")
+	trim.block(badge+Vector3(0,.027,.162),Vector3(.427,.009,.042),"f4b454")
+	trim.attach(b,"TravelStamps")
 
 func cassette(b: StaticBody3D) -> void:
 	deck(b,Vector3(3.80,0.31,2.22),"343940",0.13)
@@ -264,9 +290,29 @@ func cassette(b: StaticBody3D) -> void:
 	surface_scan(insert,preload("res://assets/surfaces/linen.webp"),1.35,.82,.13)
 	box(b,Vector3(0,0.045,-0.56),Vector3(3.23,0.023,0.29),"cb664c")
 	box(b,Vector3(0,0.044,0.08),Vector3(2.53,0.03,0.68),"4e5350",0.08)
-	for x in [-0.88,0.88]:
-		cone(b,Vector3(x,0.069,0.08),0.03,.268,.268,"e1d5af")
-		cone(b,Vector3(x,0.092,0.08),0.028,.13,.13,"323c42",8)
+	var trim:=Trim.new(self)
+	for x: float in [-.88,.88]:
+		trim.rod(Vector3(0,.06,0),Vector3(0,.079,0),.291,"152031")
+		trim.rod(Vector3(0,.079,0),Vector3(0,.088,0),.253,"efdfbb")
+		trim.rod(Vector3(0,.088,0),Vector3(0,.092,0),.152,"152031")
+		for j in 6:
+			var dir:=Vector3.RIGHT.rotated(Vector3.UP,PI*j/3.)
+			trim.rod(dir*.14+Vector3.UP*.09,dir*.14+Vector3.UP*.099,.035,"efdfbb")
+			trim.rod(dir*.204+Vector3.UP*.088,dir*.204+Vector3.UP*.093,.026,"ab7058")
+		var hub:=trim.attach(b,"TapeHubL" if x<0 else "TapeHubR")
+		hub.position=Vector3(x,0,.08)
+		media.reels.append(hub)
+	trim.block(Vector3(0,.067,.08),Vector3(1.05,.02,.417),"1a2531")
+	for j in 13:
+		var thick:=.19 if j%3==0 else .079
+		trim.block(Vector3((j-6)*.075,.08,.081),Vector3(.018,.009,thick),"ffe5af")
+	for x in [-1,1]:
+		for z in [-1,1]:
+			var at:=Vector3(1.736*x,.002,.925*z)
+			trim.rod(at,at+Vector3.UP*.016,.062,"c79c64")
+			trim.block(at+Vector3.UP*.016,Vector3(.081,.009,.022),"4a3636")
+		trim.block(Vector3(x*1.435,.044,.08),Vector3(.205,.019,.61),"0f9b9a")
+	trim.attach(b,"TapeScale")
 	label(b,Vector3(0,0.065,-0.57),"SIDE A    /    60",0.18,"fff0c9",true)
 
 func speaker(b: StaticBody3D, top: Vector3) -> void:

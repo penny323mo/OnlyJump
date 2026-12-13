@@ -124,8 +124,10 @@ func set_night(enabled: bool) -> void:
 	concrete.set_shader_parameter("reflection",reflection)
 	for finish in scanned_finishes: finish.set_shader_parameter("reflection",reflection)
 	street_life.set_night(enabled)
+	media.set_night(enabled)
 
 func set_economy(enabled: bool) -> void:
+	media.set_economy(enabled)
 	for surface in district_materials:
 		if surface.shader!=preload("res://game/harbour.gdshader"):
 			surface.set_shader_parameter("economy",enabled)
