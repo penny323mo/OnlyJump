@@ -46,6 +46,8 @@ run_suite district fixed 180 district \
   'PASS night harbour choice, paused switch, safe foothold and reload'
 run_suite render_policy fixed 180 render_policy \
   'PASS render policy, sustained load, cooldown and manual lock'
+run_suite mobile_props fixed 180 mobile_props \
+  'PASS mobile batches preserve prop geometry, shadow flags, collision and moving parts'
 run_suite highlights fixed 1800 highlights \
   'PASS eight-second highlights, half speed, preserved physics, saved launch and clean restart'
 run_suite airmail fixed 2300 airmail \

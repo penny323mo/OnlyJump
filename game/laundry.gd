@@ -149,6 +149,7 @@ func parasol(body: StaticBody3D) -> void:
 		fabric.set_shader_parameter("linen",preload("res://assets/surfaces/linen.webp"))
 		fabric.set_shader_parameter("dye",Color("df4e38" if stripe==0 else "f7e7bc"))
 		cloth.set_material(fabric)
+		if stripe==0: art.model_finishes.append(fabric)
 		for sector in range(stripe,8,2):
 			for half in 2:
 				var i := sector*2+half

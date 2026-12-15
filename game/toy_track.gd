@@ -31,6 +31,7 @@ func build(art: Props) -> void:
 	plastic.vertex_color_use_as_albedo=true
 	plastic.roughness=.46
 	ribbon.set_material(plastic)
+	art.model_finishes.append(plastic)
 	var under:=Vector3.DOWN*THICKNESS
 	for i in SLICES:
 		var t:=float(i)/SLICES

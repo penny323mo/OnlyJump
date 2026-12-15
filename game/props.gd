@@ -3,6 +3,8 @@ extends Node3D
 # The upper face of each load-bearing deck sits at local y=0. Smaller fittings
 # are visual. Imported props get their collision directly from their visible mesh.
 var materials := {}
+var palette_finishes: Dictionary[Vector2,StandardMaterial3D]={}
+var model_finishes: Array[Material]=[]
 var media:=preload("res://game/rooftop_media.gd").new()
 const Trim=preload("res://game/painted_trim.gd")
 var bevel_meshes := {}
@@ -82,6 +84,51 @@ func batch_static_trim(parent: Node3D) -> void:
 		trim.material_override = finish
 		trim.cast_shadow = shadow_mode
 		parent.add_child(trim)
+
+# Combine only rigid, opaque palette pieces on the same support. Run after
+# mobile shadow selection so even a tiny piece keeps its original cast mode.
+func batch_rigid_colours(parent: Node3D, moving: MeshInstance3D=null) -> void:
+	var groups:={}
+	for child in parent.get_children():
+		var part:=child as MeshInstance3D
+		if not part or part==moving or part.get_child_count() or not part.visible: continue
+		if not part.mesh or part.mesh.get_surface_count()!=1 or not part.basis.is_conformal(): continue
+		if part.visibility_range_end or part.material_overlay: continue
+		var finish:=part.material_override as StandardMaterial3D
+		if not finish or materials.find_key(finish)==null: continue
+		var key:=Vector3(finish.metallic,finish.roughness,part.cast_shadow)
+		if not groups.has(key): groups[key]=[]
+		groups[key].append(part)
+	for pieces: Array in groups.values():
+		if pieces.size()<2: continue
+		var first: MeshInstance3D=pieces[0]
+		var original:=first.material_override as StandardMaterial3D
+		var finish_key:=Vector2(original.metallic,original.roughness)
+		if not palette_finishes.has(finish_key):
+			var paint:=original.duplicate() as StandardMaterial3D
+			paint.albedo_color=Color.WHITE
+			paint.vertex_color_use_as_albedo=true
+			paint.vertex_color_is_srgb=true
+			palette_finishes[finish_key]=paint
+		var surface:=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var colours:=PackedColorArray()
+		for part: MeshInstance3D in pieces:
+			surface.append_from(part.mesh,0,part.transform)
+			var tint:=PackedColorArray()
+			tint.resize(part.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size())
+			tint.fill(part.material_override.albedo_color)
+			colours.append_array(tint)
+		var arrays:=surface.commit_to_arrays()
+		arrays[Mesh.ARRAY_COLOR]=colours
+		var mesh:=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		var trim:=MeshInstance3D.new()
+		trim.mesh=mesh
+		trim.material_override=palette_finishes[finish_key]
+		trim.cast_shadow=first.cast_shadow
+		parent.add_child(trim)
+		for part: MeshInstance3D in pieces: part.free()
 
 func rounded_box(size: Vector3, radius: float, smooth_bevel := true) -> ArrayMesh:
 	var half := size / 2

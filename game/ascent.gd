@@ -130,7 +130,9 @@ func _ready() -> void:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(light)
 	add_child(art)
-	if touch_web: art.mobile_shadows()
+	if touch_web:
+		art.mobile_shadows()
+		art.batch_mobile_props()
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.32
 	ring.outer_radius = 0.42
@@ -237,7 +239,8 @@ func warm_movement() -> void:
 	add_child(samples)
 	var tile:=BoxMesh.new()
 	var finishes: Array[Material]=[landing_guide.ink,player.foot_shadow.material,
-		airmail.planes[0].get_active_material(0),airmail.trails]
+		airmail.planes[0].get_active_material(0),airmail.trails,art.street_life.wind,
+		art.street_life.paint,art.branches.lift.lit]
 	# Camera occlusion swaps the tape measure to a shared alpha shader.
 	if not art.branches.tape.translucent.is_empty():
 		finishes.append(art.branches.tape.translucent.values()[0])
@@ -251,6 +254,19 @@ func warm_movement() -> void:
 			sample.position=Vector3(x,-.18,-1.)
 			sample.scale=Vector3.ONE*.01
 			samples.add_child(sample)
+	# The harbour crane is instanced and casts a shadow. Its two variants
+	# can otherwise first appear when switching from the title camera.
+	var beam:=MultiMeshInstance3D.new()
+	var group:=MultiMesh.new()
+	group.transform_format=MultiMesh.TRANSFORM_3D
+	group.mesh=tile
+	group.instance_count=1
+	group.set_instance_transform(0,Transform3D.IDENTITY)
+	beam.multimesh=group
+	beam.material_override=art.material("bf8453")
+	beam.position=Vector3(2.3,-.18,-1.)
+	beam.scale=Vector3.ONE*.01
+	samples.add_child(beam)
 	RenderingServer.frame_post_draw.connect(samples.queue_free,CONNECT_ONE_SHOT)
 
 func apply_save(data: ConfigFile) -> void:

@@ -71,6 +71,7 @@ static func console(art: Props, body: StaticBody3D) -> void:
 	var glaze:=ShaderMaterial.new()
 	glaze.shader=preload("res://game/whitewing.gdshader")
 	skin.set_material(glaze)
+	art.model_finishes.append(glaze)
 	var led:=StandardMaterial3D.new()
 	led.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	led.albedo_color=Color("52e8ff")

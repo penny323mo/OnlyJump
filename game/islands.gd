@@ -33,7 +33,6 @@ const SHOE = preload("res://assets/props/sneaker.glb")
 const STEREO = preload("res://assets/props/boombox.glb")
 const CAMERA = preload("res://assets/props/camera.glb")
 const CAR = preload("res://assets/props/car.glb")
-var model_finishes: Array[Material]=[]
 var detailed_props: Array[RID] = []
 const CITY := [preload("res://assets/city/building-small-a.glb"),preload("res://assets/city/building-small-c.glb"),preload("res://assets/city/building-small-d.glb"),preload("res://assets/city/building-garage.glb")]
 const ROAD = preload("res://assets/city/road-straight-lightposts.glb")
@@ -144,6 +143,22 @@ func mobile_shadows() -> void:
 			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for label_3d: Label3D in find_children("*","Label3D",true,false):
 		label_3d.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# Only direct children of these props are fixed relative to their parent.
+# The aerial, tape cover, keys, clock hands and spirit bubble animate separately.
+func batch_mobile_props() -> void:
+	for body in get_children():
+		if not body is StaticBody3D or not body.has_meta("ledge"): continue
+		var id: int=body.get_meta("ledge")
+		if id in [1,2,4,6,7,8,9,11,13,14,15,16,17,18,19,20,21,22,23,24,
+			Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.FAN,Branches.CARGO_NET,
+			Branches.CARGO_PALLET,Branches.TRACK,Branches.CONSOLE,Branches.SHEET,Branches.BED]:
+			batch_rigid_colours(body)
+	batch_rigid_colours(platter)
+	batch_rigid_colours(branches.level,branches.level.bubble)
+	batch_rigid_colours(branches.lift.plate)
+	for hand in branches.pendulum.second_hands: batch_rigid_colours(hand.get_parent())
+	for item in pickups.items.values(): batch_rigid_colours(item)
 
 func stage(id: int) -> int:
 	return Branches.STOPS[id][2] if Branches.STOPS.has(id) else id
