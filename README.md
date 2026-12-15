@@ -190,6 +190,8 @@ node --test tests/touch-controls.cjs tests/five.cjs
 
 執行 `node tests/weekly-camera.cjs` 會喺本機暫存模式重現士多布篷委託，量度波鞋擋住鏡頭時嘅畫面更新間距，再起跳同暫停核對次數。預設用 Chromium，可設 `OJ_BROWSER=webkit` 改用 WebKit。
 
+用 `node tests/mobile-pacing.cjs http://127.0.0.1:8137/` 量度內屏首次行路、跳躍同轉鏡嘅 WebGL 繪圖次數，同時核對原有解像度、4× 抗鋸齒、陰影同景深。最慢一幀只作參考，唔會用 Mac 跑出嚟嘅時間當成手機實測。再跑 `node tests/mobile-render-cost.cjs http://127.0.0.1:8137/`，驗證由天台連跳到錄音帶期間唔需要即場連結新着色器程式。
+
 執行 `node tests/scenery-motion.cjs` 可以重播外屏同內屏嘅慢速轉鏡。測試會先確認六個街景取樣區喺定鏡時冇變化，再逐幀量度轉鏡時嘅像素跳變。
 
 用 `node tests/scenery-motion.cjs 'http://127.0.0.1:8137/?lite=1'` 可以套用同一門檻驗證輕量模式。呢個模式會喺外牆同天際線著色時降低遠處細節嘅對比，省返讀取畫面深度嘅工序。

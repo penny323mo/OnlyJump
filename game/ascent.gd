@@ -176,7 +176,9 @@ func _ready() -> void:
 		distance_focus.material_override=focus
 		distance_focus.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		camera.add_child(distance_focus)
-		distance_focus.position.z=-1.
+		# The shader writes clip-space POSITION. Keep its culling bounds
+		# out of the moving lights so panning never changes its GL program.
+		distance_focus.position.z=-camera.far*.5 if web else -1.
 	add_child(audio)
 	add_child(footfall)
 	stride_audio.max_polyphony=2
@@ -212,6 +214,7 @@ func _ready() -> void:
 		if not valid_bookmark(resume_point): resume_point={}
 	if web:
 		web_callback = JavaScriptBridge.create_callback(web_command)
+		warm_movement()
 		RenderingServer.frame_post_draw.connect(func(): web.bindGame(web_callback), CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(draw_film_frame)
 	else:
@@ -225,6 +228,30 @@ func _ready() -> void:
 		native_label.add_theme_constant_override("outline_size",6)
 	intro_camera()
 	update_hud()
+
+# WebGL compiles different programs inside and outside a point light,
+# even for unshaded overlays. Draw both once under the opaque depot roof
+# before input starts. Reuse the real materials, without moving live props.
+func warm_movement() -> void:
+	var samples:=Node3D.new()
+	add_child(samples)
+	var tile:=BoxMesh.new()
+	var finishes: Array[Material]=[landing_guide.ink,player.foot_shadow.material,
+		airmail.planes[0].get_active_material(0),airmail.trails]
+	# Camera occlusion swaps the tape measure to a shared alpha shader.
+	if not art.branches.tape.translucent.is_empty():
+		finishes.append(art.branches.tape.translucent.values()[0])
+	finishes.append_array(art.model_finishes)
+	for x: float in [0.,2.3]:
+		for finish in finishes:
+			var sample:=MeshInstance3D.new()
+			sample.mesh=tile
+			sample.material_override=finish
+			sample.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sample.position=Vector3(x,-.18,-1.)
+			sample.scale=Vector3.ONE*.01
+			samples.add_child(sample)
+	RenderingServer.frame_post_draw.connect(samples.queue_free,CONNECT_ONE_SHOT)
 
 func apply_save(data: ConfigFile) -> void:
 	weekly.read(data)

@@ -33,6 +33,7 @@ const SHOE = preload("res://assets/props/sneaker.glb")
 const STEREO = preload("res://assets/props/boombox.glb")
 const CAMERA = preload("res://assets/props/camera.glb")
 const CAR = preload("res://assets/props/car.glb")
+var model_finishes: Array[Material]=[]
 var detailed_props: Array[RID] = []
 const CITY := [preload("res://assets/city/building-small-a.glb"),preload("res://assets/city/building-small-c.glb"),preload("res://assets/city/building-small-d.glb"),preload("res://assets/city/building-garage.glb")]
 const ROAD = preload("res://assets/city/road-straight-lightposts.glb")
@@ -181,6 +182,10 @@ func model_prop(body: StaticBody3D, scene: PackedScene, span: float, angles: Vec
 	var triangles := PackedVector3Array()
 	var bounds := AABB()
 	for node: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if OS.has_feature("web"):
+			for surface in node.mesh.get_surface_count():
+				var finish:=node.get_active_material(surface)
+				if finish and not model_finishes.has(finish): model_finishes.append(finish)
 		var relative := body.global_transform.affine_inverse()*node.global_transform
 		var points := relative*node.mesh.get_faces()
 		for p in points:

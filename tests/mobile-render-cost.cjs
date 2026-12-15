@@ -9,7 +9,13 @@ async function run() {
     });
     await page.addInitScript(() => {
       window.drawCount = 0;
+      window.programCount = 0;
       const gl = WebGL2RenderingContext.prototype;
+      const link = gl.linkProgram;
+      gl.linkProgram = function (...args) {
+        window.programCount++;
+        return link.apply(this, args);
+      };
       for (const name of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
         const draw = gl[name];
         gl[name] = function (...args) {
@@ -84,6 +90,9 @@ async function run() {
     await page.getByRole('button', { name: '開始攀登', exact: true }).tap({ timeout: 90000 });
     const shoeDraws = await page.evaluate(async () => {
       const frame = () => new Promise(requestAnimationFrame);
+      // Let the first gameplay frame finish before counting route-specific shaders.
+      for (let i = 0; i < 5; i++) await frame();
+      const initialPrograms = window.programCount;
       const align = document.getElementById('align');
       const draws = [];
       for (let target = 1; target <= 6; target++) {
@@ -107,6 +116,9 @@ async function run() {
           throw Error('Missing paper plane chain at landing ' + target);
         }
         for (let i = 0; i < 8; i++) await frame();
+      }
+      if (window.programCount !== initialPrograms) {
+        throw Error('New WebGL programs during the six-jump chain: ' + (window.programCount - initialPrograms));
       }
       if (draws.length < 12) throw Error('Too few rendered frames on the cassette approach');
       return draws.sort((a, b) => a - b)[Math.floor(draws.length / 2)];
