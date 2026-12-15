@@ -24,6 +24,7 @@ var saved_parts: Dictionary
 var paused_nodes: Dictionary
 var movers: Array[Node3D]=[]
 var pose_motion: Callable
+var airmail: Node3D
 var cast: Node
 var lens: Camera3D
 var sample_index:=0
@@ -31,7 +32,8 @@ var shot_axis:=Vector3.BACK
 var shot_side:=1.
 var shot_ray:=PhysicsRayQueryParameters3D.new()
 
-func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable) -> void:
+func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable, formation: Node3D) -> void:
+	airmail=formation
 	cast=player
 	pose_motion=apply_motion
 	shot_ray.exclude=[cast.get_rid()]
@@ -89,7 +91,7 @@ func snapshot(time: float) -> Dictionary:
 	return {"time":time,"body":cast.model.global_transform,"turn":cast.stunt_pivot.transform,
 		"bones":bones,"camera":lens.global_transform,"fov":lens.fov,"surfaces":surfaces,
 		"visible":visible,"jet":cast.exhaust.visible,"flame":cast.flames.visible,
-		"scarf":cast.costumes.scarf_motion}
+		"scarf":cast.costumes.scarf_motion,"planes":airmail.launch}
 
 func capture(time: float) -> void:
 	if recent and time-recent.back().time<STEP-.0001: return
@@ -115,7 +117,7 @@ func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 	cinema=orbit
 	cursor=0.
 	sample_index=0
-	live=snapshot(0.)
+	live=snapshot(airmail.clock)
 	live.stance=cast.stance.active
 	live.animation=cast.animations.active
 	cast.animations.active=false
@@ -206,8 +208,9 @@ func track_runner(foot: Vector3) -> void:
 	var focus:=foot+Vector3.UP*.66
 	var lead:=minf(.64,.58*lens.get_viewport().get_visible_rect().size.aspect())
 	lens.global_position=focus+offset*fraction
-	lens.look_at(focus-shot_axis*lead*fraction)
-	lens.fov=46.+3.*sweep
+	# Give a flyby headroom in the replay only. Never steer the live view.
+	lens.look_at(focus-shot_axis*lead*fraction+Vector3.UP*.36*airmail.framing)
+	lens.fov=46.+3.*sweep+10.*airmail.framing
 
 func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	var model: Transform3D=a.body
@@ -215,7 +218,9 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	if model.origin.distance_squared_to(b.body.origin)>9.: blend=0. if blend<.5 else 1.
 	cast.model.global_transform=model.interpolate_with(b.body,blend)
 	cast.stunt_pivot.transform=a.turn.interpolate_with(b.turn,blend)
-	pose_motion.call(a.scarf.lerp(b.scarf,blend))
+	var motion: Vector3=a.scarf.lerp(b.scarf,blend)
+	pose_motion.call(motion)
+	airmail.pose(lerpf(a.time,b.time,blend),a.planes if blend<1. else b.planes)
 	cast.exhaust.visible=a.jet
 	cast.flames.visible=a.flame
 	for i in a.bones.size(): cast.rig.set_bone_pose(i,a.bones[i].interpolate_with(b.bones[i],blend))

@@ -48,6 +48,8 @@ run_suite render_policy fixed 180 render_policy \
   'PASS render policy, sustained load, cooldown and manual lock'
 run_suite highlights fixed 1800 highlights \
   'PASS eight-second highlights, half speed, preserved physics, saved launch and clean restart'
+run_suite airmail fixed 2300 airmail \
+  'PASS paper plane chains, timed takeoff, gold formation, interruption, replay and challenge isolation'
 run_suite arcade fixed 1400 arcade \
   'PASS toy car detour, staggered toast and fizzy launch' \
   'PASS billboard, bowling strike, secret room and girder return'

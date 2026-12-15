@@ -369,6 +369,18 @@ body:is([data-mode=playing],[data-mode=interrupted]) .brand{border-radius:9px;te
 .number{color:#fff7e5}.number small,.to-summit{color:#bdd7e4}.to-summit b{color:var(--gold)}
 .route-progress{height:4px;border-radius:5px;background:#ecf6fa33;overflow:hidden}
 .route-progress i{background:linear-gradient(90deg,#ffa338,#ffd471)}
+#chain{display:inline-flex;position:relative;vertical-align:middle;align-items:center;gap:2px;
+  padding:1px 4px 3px;margin:3px 0 0 6px;overflow:hidden;border-radius:4px;line-height:1.2;
+  background:#071c32;color:var(--sea);font-weight:750;white-space:nowrap}
+@media (orientation:portrait) and (max-width:600px) and (max-height:710px){
+  #hud{top:calc(max(24px,var(--safe-top)) + 43px)}
+  #hud:not([data-precision]) .alt-card{padding:7px 10px}
+  #hud .number{font-size:33px;margin:2px 0}
+  #hud .route-progress{margin:4px 0}
+}
+#chain[data-wings]{background:#533715;color:#ffdc80}
+#chain svg{width:14px;height:12px}
+#chain::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:currentColor;transform-origin:left;transform:scaleX(var(--left))}
 #checkpoint,#split{color:var(--sea)}#branch{border-radius:7px;background:var(--gold);color:#162c3f}
 #hud[data-branch] #branch{background:var(--sea)}
 #notice,#saveStatus{background:var(--glass);color:#fff5dc;border:var(--rim);border-radius:9px}
@@ -660,7 +672,7 @@ $GODOT_HEAD_INCLUDE
 <div class="launch"><button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="resumeAscent" hidden>繼續攀登<small id="resumePlace"></small></span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div>
 <div class="intro-actions"><button class="secondary" id="newAscent" hidden>由頭開始</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div id="rivalLine" hidden><small>好友</small><div id="rivalMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div id="rivalLine" hidden><small>好友</small><div id="rivalMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span><span id="chain" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M0 8 24 0 16 20 10 13 21 3 7 11Z"/><path fill="currentColor" opacity=".7" d="M7 12 7 19 10 15Z"/></svg><span id="chainCount"></span></span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
 <section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
@@ -696,6 +708,7 @@ $GODOT_HEAD_INCLUDE
 <dl>
 <dt>移動</dt><dd><span class="touch-copy">喺左半屏落指再拖動，放手回中。推住方向撳「跳躍」，角色就向嗰邊跳。</span><span class="key-copy">用 WASD 或方向鍵移動，撳空白鍵跳。</span></dd>
 <dt>助跑跳</dt><dd><span class="touch-copy">按住「加速」，同一隻手指滑落「跳躍」起跳。滑返上再滑落，就可以再跳。</span><span class="key-copy">推住方向兼按住 Shift 助跑，再撳空白鍵起跳。</span></dd>
+<dt>紙飛機</dt><dd>攀登時，每次落地後 2.5 秒內再起跳，跳上更高嘅物件。每連跳 3 次飛出紙飛機，第 6 次起有金翼領航。原地跳、扶邊、借力飛行或跌落去會中斷連跳。</dd>
 <dt>空中收勢</dt><dd><span class="touch-copy">跳過龍就將搖桿反方向推盡收勢，留意落點十字點樣移。</span><span class="key-copy">跳過龍就按反方向鍵收勢，留意落點十字點樣移。</span></dd>
 <dt>鏡頭</dt><dd><span class="touch-copy">右半屏空位拖動轉鏡。喺畫面空位用兩指張開拉近、合埋拉遠。撳「對準目標」望向下一站。</span><span class="key-copy">拖曳滑鼠或按 Q、E 轉鏡，按 F 望向下一站。</span></dd>
 <dt>落腳位</dt><dd>青白十字係預計落點。見到黃箭嘴，就向箭嘴方向移入物件。分岔位撳「揀路」可以睇捷徑。</dd>
@@ -1190,7 +1203,7 @@ window.OnlyJumpUI = {
     }
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="",drill=0,chart="") {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="",drill=0,chart="",chain=0,chainLeft=0,bestChain=0) {
     drillStop=drill;
     updateTicket(ticket);
     const changed = mode !== next;
@@ -1247,6 +1260,12 @@ window.OnlyJumpUI = {
     setHidden('power',!ability);
     if(ability==='hook')setText('power','飛爪 · '+hookHint);
     else if(ability)setText('power',powers[ability]+' · '+(armed?'撳跳點火':Math.ceil(seconds)+' 秒')+(ability==='double'?' · 餘 '+charges+' 次':''));
+    setHidden('chain',!playing || !chain);
+    if(playing && chain){
+      setText('chainCount','連跳 '+chain);
+      el('chain').toggleAttribute('data-wings',chain>=3);
+      el('chain').style.setProperty('--left',chainLeft.toFixed(3));
+    }
     setHidden('branch',!playing || !fork);
     setText('branchLabel',alternate?'返主線':'揀路');
     el('hud').toggleAttribute('data-branch',alternate);
@@ -1315,7 +1334,7 @@ window.OnlyJumpUI = {
       setHidden('timing',!result);
       if(drill){
         if(!won)setText('report','由上一站起跳，第一次落地就計分。特訓唔會改動原局成績。');
-      }else setText('report',ticket?(won?(duel?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText);
+      }else setText('report',ticket?(won?(duel?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText+(bestChain>0?(checkpointText?'。':'')+'最長連跳 '+bestChain+' 次。':''));
       setText('continue',won?(drill?'重賽五跳 ↗':ticket?'再挑戰一次 ↗':delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
       setText('reset',drill?'再練呢一跳':ticket?'重新挑戰':delivery?'重新送件':practiceName?'重練今段':'重新開始');
       setHidden('reset',won);

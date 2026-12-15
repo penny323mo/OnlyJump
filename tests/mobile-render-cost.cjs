@@ -101,6 +101,11 @@ async function run() {
         }
         window.drive('stick', 0, 0);
         if (window.ledge !== target) throw Error('Missed landing ' + target);
+        const chain = document.querySelector('#chain');
+        if (!chain.offsetWidth || chain.innerText.trim() !== '連跳 ' + target ||
+            chain.hasAttribute('data-wings') !== (target >= 3)) {
+          throw Error('Missing paper plane chain at landing ' + target);
+        }
         for (let i = 0; i < 8; i++) await frame();
       }
       if (draws.length < 12) throw Error('Too few rendered frames on the cassette approach');
@@ -108,6 +113,10 @@ async function run() {
     });
     console.log('Shoe to cassette, median WebGL draws per rendered frame:', shoeDraws);
     assert(shoeDraws <= 765, 'Cassette approach must improve at least 15% from 900 draws');
+    await page.locator('#pause').tap();
+    assert.match(await page.locator('#report').innerText(), /最長連跳 6 次/);
+    assert.match(await page.locator('#openFilm').innerText(), /金翼領航 ×6/);
+    console.log('PASS six landing stamps, pause summary and gold flight highlight');
   } finally {
     await browser.close();
   }

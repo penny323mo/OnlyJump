@@ -37,6 +37,7 @@ var ledge := 0
 var highest_checkpoint := 0
 var practice_unlocks := 0
 var film:=preload("res://game/highlights.gd").new()
+var airmail:=preload("res://game/airmail.gd").new()
 var jump_review := preload("res://game/jump_review.gd").new()
 enum Challenge { NONE, WEEKLY, PRECISION, DRILL }
 var challenge:=Challenge.NONE
@@ -145,7 +146,8 @@ func _ready() -> void:
 	add_child(player)
 	player.build(art)
 	art.media.follow(player.model)
-	film.configure(player,camera,art,pose_motion)
+	add_child(airmail)
+	film.configure(player,camera,art,pose_motion,airmail)
 	landing_guide.configure(player,art.branches.lift)
 	var column := BoxShape3D.new()
 	column.size = Vector3(.30,player.BODY_HEIGHT+.06,.30)
@@ -410,6 +412,7 @@ func can_branch() -> bool:
 
 func show_intro() -> void:
 	film.reset()
+	airmail.reset()
 	player.animations.active=true
 	art.street_life.flock.launch=INF
 	if phase in ["playing","paused","interrupted"]: remember_foothold()
@@ -512,6 +515,7 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	jump_review.clear()
 	if web: web.practiceMiss("")
 	film.reset()
+	airmail.reset()
 	player.animations.active=true
 	art.street_life.flock.launch=INF
 	challenge=mode
@@ -654,8 +658,12 @@ func _input(event: InputEvent) -> void:
 			elif key == KEY_BACKSPACE and phase in ["paused","won"] and not web:
 				show_intro()
 
-func on_jump(from_spring: bool) -> void:
+func on_jump(from_spring: bool, ground_jump: bool) -> void:
 	film.jump(elapsed,from_spring,ledge)
+	if not practice_start and ground_jump:
+		airmail.takeoff(elapsed,player.position.y)
+	else:
+		airmail.cancel()
 	if ledge==0 and not from_spring and is_inf(art.street_life.flock.launch):
 		art.street_life.flock.launch=elapsed
 	if from_spring:
@@ -685,6 +693,7 @@ func on_step(index: int, running: bool) -> void:
 	if index!=9: play_contact(index,-23. if running else -28.,1.42 if running else 1.27)
 
 func on_grip(index: int) -> void:
+	airmail.cancel()
 	film.grip(elapsed)
 	play_contact(index,-23.,1.65)
 
@@ -708,6 +717,11 @@ func finish_drill(index: int) -> void:
 func on_landing(index: int, strength: float) -> void:
 	if phase != "playing": return
 	film.land(elapsed,index)
+	if not practice_start:
+		var forward:=index!=ledge and art.stage(index)>=art.stage(ledge)
+		if airmail.land(elapsed,player.position,camera_yaw,forward):
+			film.mark(("金翼領航" if airmail.count>=6 else "紙飛機編隊")+" ×%d"%airmail.count,elapsed)
+			play_sound(art.keys.TONE,2. if airmail.count>=6 else 1.5)
 	if strength>0. and not muted:
 		footfall.stream=art.landing_sound(index)
 		footfall.volume_db=lerpf(-24.,-9.,strength)
@@ -868,6 +882,8 @@ func _physics_process(delta: float) -> void:
 	var leaving:=practice_start!=0 and player.is_on_floor()
 	var before:=player.position
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
+	if player.hook.time_left>0. or player.grab.active: airmail.cancel()
+	airmail.advance(elapsed)
 	var pace:=Vector2(player.velocity.x,player.velocity.z).length()
 	pose_motion(Vector3(elapsed,minf(1.,pace/5.),clampf(player.velocity.y/9.,-1.,1.)))
 	if practice_start and phase=="playing" and not player.is_on_floor():
@@ -911,6 +927,7 @@ func _physics_process(delta: float) -> void:
 			remember_foothold()
 	if player.position.y < -9:
 		film.takeoff=Vector3.INF
+		airmail.cancel()
 		if practice_start: end_practice_flight(true)
 		clear_controls()
 		if challenge==Challenge.DRILL:
@@ -1262,7 +1279,8 @@ func update_hud() -> void:
 		elif player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
 		var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
 		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,can_branch(),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection,manual_grip,rescue_hints,challenge==Challenge.WEEKLY,JSON.stringify(precision.marks) if challenge==Challenge.PRECISION else "",
-			practice_start if precision.drill else 0,precision.chart() if trial and phase=="won" else "")
+			practice_start if precision.drill else 0,precision.chart() if trial and phase=="won" else "",
+			airmail.count,airmail.remaining(elapsed),airmail.best)
 		var show_pickups:=phase=="playing" and not player.spring_pad and not player.grab.active and player.hook.time_left<=0 and not tracking_aerial()
 		var hint: Node3D=art.pickups.visible_hint(camera,player) if show_pickups else null
 		if hint:
@@ -1311,6 +1329,8 @@ func update_hud() -> void:
 			if phase=="won": native_label.text="練習完成 · Enter 再練一次"
 			native_label.text+="\n區段練習 · "+practice_name
 		elif resumed_ascent: native_label.text+="\n續玩攀登"
+		if phase=="playing" and airmail.count: native_label.text+="\n連跳 ×%d"%airmail.count
+		if phase in ["paused","won"] and airmail.best: native_label.text+="\n最長連跳 ×%d"%airmail.best
 		if phase in ["intro","paused"]: native_label.text+="\nN   "+("轉到黃昏" if night else "花燈夜港")
 		if phase in ["paused","won"]: native_label.text+="\nBackspace · 主畫面    V · 精彩重播"
 		if native_save.status in ["error","blocked","conflict"]:

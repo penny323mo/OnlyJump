@@ -66,7 +66,7 @@ var stance := preload("res://game/ground_stance.gd").new()
 var flight := preload("res://game/jump_pose.gd").new()
 var heading := Node3D.new()
 signal landed(ledge: int, strength: float)
-signal jumped(from_spring: bool)
+signal jumped(from_spring: bool, ground_jump: bool)
 
 func build(art) -> void:
 	hook.build(art)
@@ -299,7 +299,7 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 		grab.attempt=LedgeGrab.Attempt.NONE
 		grace=0
 		jump_count+=1
-		jumped.emit(false)
+		jumped.emit(false,false)
 	if spring_pad and spring_pad.loading:
 		horizontal=Vector2.ZERO
 		velocity.y=-.5
@@ -339,7 +339,7 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 		jump_count += 1
 		if air_jump: flight.reset()
 		else: flight.launch(air_speed,jump_count)
-		jumped.emit(boosted)
+		jumped.emit(boosted,not boosted and not air_jump)
 	elif on_floor_before:
 		# Ground contact below clears this unless the step actually leaves the rim.
 		grab.attempt=LedgeGrab.Attempt.SLIP
