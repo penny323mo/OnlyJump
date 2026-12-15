@@ -57,6 +57,35 @@ func check_zoom() -> bool:
 	if not check(is_equal_approx(game.camera_reach,Game.FARTHEST_ZOOM),"paused touches preserve zoom"):return false
 	return true
 
+func check_flight_framing() -> bool:
+	game.start_run()
+	await frames(12)
+	var tape:=game.art.branches.tape
+	var centre:=tape.global_position-Vector3.UP*.55
+	var foot:=centre+Vector3(-3.,-2.96,0)
+	var eye:=centre*2.-(foot+Vector3.UP*.64)
+	var layer:=tape.collision_layer
+	tape.clear_foreground(eye,foot)
+	if not check(not tape.visible and tape.collision_layer==layer and layer!=0,"overhead tape clears the lens without changing its collision"):return false
+	tape.clear_foreground(eye+Vector3.BACK*2.,foot+Vector3.BACK*2.)
+	if not check(tape.visible and tape.opacity>0. and tape.opacity<1.,"tape returns gradually at the edge of the shot"):return false
+	tape.clear_foreground(eye,tape.global_position)
+	if not check(tape.visible and tape.opacity==1. and tape.strip.material_override==tape.ink,"tape scale remains readable on approach"):return false
+	var basis:=game.camera.global_basis
+	game.web_command(["jump"])
+	await frames(9)
+	if not check(game.camera_lift<-.1 and game.camera_lift>=-.31 and game.camera.global_basis.is_equal_approx(basis) and visible_climber(),"jump rises into a fixed heading"):return false
+	await frames(36)
+	if not check(game.camera_lift>.05 and game.camera_lift<=.19 and visible_climber(),"descent settles without overshooting"):return false
+	await frames(34)
+	if not check(is_zero_approx(game.camera_lift),"no residual lift on the roof"):return false
+	game.web_command(["stick",1.,0.])
+	game.web_command(["sprint",true])
+	await frames(21)
+	if not check(game.camera.fov>60. and game.camera.fov<=62.4 and game.camera.global_basis.is_equal_approx(basis),"sprint adds field of view without steering"):return false
+	game.start_run()
+	return check(is_zero_approx(game.speed_view) and is_equal_approx(game.camera.fov,59.),"restart clears sprint lens")
+
 func run() -> void:
 	game=Game.new()
 	game.record_path=course_test_save
@@ -99,6 +128,7 @@ func run() -> void:
 	await frames(5)
 	if not check(is_zero_approx(game.camera_pitch_offset) and is_equal_approx(game.camera.fov,59.),"open rooftop restores normal camera"):return
 	print("PASS continuous orbit keeps manual heading and a clear view on nine objects")
+	if not await check_flight_framing():return
 	if not await check_zoom():return
 	print("PASS pinch zoom changes camera distance, respects obstacles and preserves heading")
 	game.free()

@@ -21,6 +21,10 @@ var latch: MeshInstance3D
 var length_out:=REST
 var cycle:=-1.
 var armed:=true
+var opacity:=1.
+var cover_parts: Dictionary[MeshInstance3D,Material]={}
+var translucent: Dictionary[Material,StandardMaterial3D]={}
+var badge: Label3D
 
 func build(art: Props, destination: Vector3) -> void:
 	var way:=destination-position
@@ -32,7 +36,8 @@ func build(art: Props, destination: Vector3) -> void:
 		art.cone(self,panel,.055,.44,.44,"385958",32).rotation.z=PI/2
 		if side<0.:
 			art.cone(self,panel+Vector3.LEFT*.037,.028,.33,.33,"ffc968",32).rotation.z=PI/2
-			art.label(self,panel+Vector3.LEFT*.056,"5 m",.22,"294747").rotation.y=-PI/2.
+			badge=art.label(self,panel+Vector3.LEFT*.056,"5 m",.22,"294747")
+			badge.rotation.y=-PI/2.
 		else:
 			# Folded pocket clip stands proud of the rubber side panel.
 			art.box(self,Vector3(.79,-.34,.04),Vector3(.13,.08,.26),"b6c6c3")
@@ -70,6 +75,38 @@ func build(art: Props, destination: Vector3) -> void:
 	for x: float in [-.17,.17]:
 		art.cone(blade,Vector3(x,.008,.16),.015,.042,.042,"4c6161",12)
 	reset()
+	# Shared finishes on other props must stay opaque. Only swap materials
+	# during the short interval when the lens passes behind the upper floor.
+	for part: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
+		var finish:=part.material_override
+		cover_parts[part]=finish
+		if not translucent.has(finish):
+			var ghost:=StandardMaterial3D.new()
+			ghost.albedo_color=finish.albedo_color if finish is StandardMaterial3D else Color("e7bc69")
+			ghost.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			translucent[finish]=ghost
+
+func clear_foreground(eye: Vector3, foot: Vector3) -> void:
+	var target:=1.
+	if foot.y<global_position.y-1.2 and cycle<0.:
+		var centre:=global_position+Vector3.DOWN*.55
+		var sight:=Geometry3D.get_closest_point_to_segment(centre,eye,foot+Vector3.UP*.64)
+		var distance:=centre.distance_to(sight)
+		# Include the long wrist loop. A runner near or on the tape must
+		# always see the scale, even with the camera directly underneath.
+		var approaching:=1.-smoothstep(1.2,1.86,global_position.y-foot.y)
+		target=maxf(smoothstep(1.68,2.52,distance),approaching)
+	if is_equal_approx(target,opacity): return
+	if (opacity==1.)!=(target==1.):
+		for part in cover_parts:
+			var original:=cover_parts[part]
+			part.material_override=original if target==1. else translucent[original]
+	opacity=target
+	visible=opacity>0.
+	badge.visible=opacity>.8
+	if opacity>0. and opacity<1.:
+		for material: StandardMaterial3D in translucent.values():
+			material.albedo_color.a=opacity*opacity
 
 func set_extension(exposed: float) -> void:
 	length_out=exposed

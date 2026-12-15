@@ -46,6 +46,24 @@ func run() -> void:
 			if not check((joint("Foot.L")-joint("Foot.R")).length()>.24,"boots unfold separately"):return
 			game.start_run()
 			await frames(10)
+	p.costumes.select("courier")
+	game.start_run()
+	await frames(10)
+	game.web_command(["stick",1.,0.])
+	await frames(14)
+	var cadence:=p.animations.speed_scale
+	var clock:=p.animations.current_animation_position
+	game.web_command(["sprint",true])
+	await frames(1)
+	if not check(cadence>1.4 and p.animations.current_animation_position>=clock-.01,"walk to sprint preserves stride phase"):return
+	await frames(10)
+	if not check(p.animations.speed_scale>cadence and p.flight.pitch<-.12,"sprint quickens cadence and leans forward"):return
+	game.web_command(["stick",0.,-1.])
+	await frames(3)
+	if not check(absf(p.flight.bank)>.035,"body banks into a turn"):return
+	game.toggle_pause()
+	game.show_intro()
+	if not check(p.pose=="Idle" and p.animations.active and p.animations.speed_scale==1. and is_zero_approx(p.flight.bank),"menu clears sprint and turn"):return
 	print("PASS immediate takeoff, arm drive, knee lift, attached boots and unchanged apex on five characters")
 	game.free()
 	quit()

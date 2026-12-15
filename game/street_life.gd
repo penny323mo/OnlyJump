@@ -12,6 +12,8 @@ const Lanterns=preload("res://game/harbour_lanterns.gd")
 var lanterns: Lanterns
 var detail:=0
 var buses: MultiMesh
+var flock:=preload("res://game/depot_flock.gd").new()
+var cable:=preload("res://game/harbour_cable.gd").new()
 var optional_detail: Array[MultiMesh]=[]
 var water_towers: Array[Transform3D] = []
 var roof_gardens: Array[Transform3D] = []
@@ -157,6 +159,8 @@ func build_buses() -> void:
 	advance(0.)
 
 func advance(time: float) -> void:
+	cable.advance(time)
+	flock.advance(time)
 	if wind.shader: wind.set_shader_parameter("wind_clock",time)
 	if lanterns and lanterns.visible: lanterns.advance(time)
 	var length := route.get_baked_length()
@@ -274,6 +278,7 @@ func detail_level(level: int) -> void:
 		group.visible_instance_count=roundi(group.instance_count*(1.-.33*level))
 
 func set_night(enabled: bool) -> void:
+	cable.finish.set_shader_parameter("night",enabled)
 	# Keep distant striped canopies below the brightness of playable objects.
 	paint.albedo_color=Color("8b97b3") if enabled else Color.WHITE
 	crossing.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED if enabled else BaseMaterial3D.SHADING_MODE_PER_PIXEL
@@ -325,6 +330,10 @@ func harbour_bridge() -> void:
 
 func _ready() -> void:
 	harbour_bridge()
+	add_child(cable)
+	cable.build(get_parent())
+	add_child(flock)
+	flock.build(get_parent())
 	build_shops()
 	build_trees()
 	build_buses()

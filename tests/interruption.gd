@@ -3,6 +3,18 @@ extends "res://tests/branches.gd"
 func standing_and_hanging() -> bool:
 	game.start_run()
 	await frames(8)
+	game.web_command(["stick",.76,0.])
+	await frames(10)
+	var clip:=game.player.animations
+	var phase:=clip.current_animation_position
+	game.web_command(["hide"])
+	await frames(9)
+	if not check(clip.current_animation_position==phase,"interruption freezes the running stride"):return false
+	game.web_command(["resume"])
+	await frames(3)
+	if not check(clip.active and clip.current_animation_position!=phase,"deliberate resume restarts gait playback"):return false
+	game.start_run()
+	await frames(8)
 	game.player.equip("glide")
 	game.web_command(["hide"])
 	var clock:=game.elapsed

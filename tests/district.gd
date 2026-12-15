@@ -13,6 +13,18 @@ func run() -> void:
 		if not check(shells.size()==int(id=="courier") and wardrobe.parts["Head"].visible==(id=="cone"),"one correct head after swapping costumes"):return
 		if not check(wardrobe.parts["Hand_L"].visible==(id!="courier") and wardrobe.parts["Hand_R"].visible==(id!="courier"),"only courier wears fitted gloves"):return
 	if not check(wardrobe.mounts.size()==mount_count,"no accumulated costume mounts"):return
+	var cable:=game.art.street_life.cable
+	for tick in 97:
+		cable.advance(tick*.5)
+		var a:=cable.cars[0].position
+		var b:=cable.cars[1].position
+		if not check(is_equal_approx(a.x+b.x,2.*cable.CENTRE) and absf(a.z-b.z)>3.,"opposed cars on separate lanes"):return
+		for car in cable.cars:
+			var progress: float=(car.position.x-cable.CENTRE)/cable.SPAN
+			var anchor:=cable.cable_point(progress,signf(car.position.z+35.))
+			if not check(anchor.is_equal_approx(car.position),"suspension follows the cable through reversals"):return
+			var car_box:=car.transform*car.get_aabb()
+			if absf(progress)>.78 and not check(car_box.position.y>cable.ROPE_HEIGHT-4.46 and absf(car_box.position.z+35.)<3.01 and absf(car_box.end.z+35.)<3.01,"cabin clears station floor and posts"):return
 	var media:=game.art.media
 	var dusk_spill:=media.spill.light_energy
 	var dusk:=game.light.light_color
@@ -41,6 +53,7 @@ func run() -> void:
 	game.player.reset_at(game.art.stop_position(18))
 	await frames(12)
 	if not check(cloth.get_shader_parameter("breeze")>.85,"high roofs catch the wind"):return
+	var car_pose:=cable.cars[0].transform
 	var reel:=media.reels[0].rotation.y
 	var wind: float=cloth.get_shader_parameter("wind_clock")
 	game.toggle_pause()
@@ -56,6 +69,7 @@ func run() -> void:
 	game.web_command(["night","false"])
 	if not check(lamps.is_visible_in_tree(),"invalid preference ignored"):return
 	await frames(10)
+	if not check(car_pose==cable.cars[0].transform and cable.finish.get_shader_parameter("night"),"night lamps follow settings while cars stay paused"):return
 	if not check(media.reels[0].rotation.y==reel and media.screen.get_shader_parameter("motion")==scarf,"tape and television freeze through menu changes"):return
 	if not check(wardrobe.kit.visor.get_shader_parameter("motion")==scarf,"visor clock pauses with runner"):return
 	if not check(game.player.costumes.scarf_motion==scarf,"scarf stops with the runner"):return
@@ -63,6 +77,7 @@ func run() -> void:
 	if not check(cloth.get_shader_parameter("wind_clock")==wind,"fabric freezes during interruption"):return
 	game.toggle_pause()
 	await frames(6)
+	if not check(car_pose!=cable.cars[0].transform,"the cable restarts on deliberate input"):return
 	if not check(media.reels[0].rotation.y!=reel and media.reels[0].rotation==media.reels[1].rotation,"both tape spindles turn again"):return
 	if not check(game.player.costumes.scarf_motion.x>scarf.x,"scarf advances after deliberate resume"):return
 	if not check(cloth.get_shader_parameter("wind_clock")>wind,"fabric resumes on deliberate input"):return

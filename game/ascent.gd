@@ -71,6 +71,8 @@ var camera_pitch := deg_to_rad(24.0)
 var camera_reach := DEFAULT_CAMERA_REACH
 var camera_distance := DEFAULT_CAMERA_REACH
 var camera_anchor := Vector2.ZERO
+var camera_lift:=0.
+var speed_view:=0.
 var recenter_camera := false
 var camera_pitch_offset := 0.0
 var frame_aerial := false
@@ -408,6 +410,8 @@ func can_branch() -> bool:
 
 func show_intro() -> void:
 	film.reset()
+	player.animations.active=true
+	art.street_life.flock.launch=INF
 	if phase in ["playing","paused","interrupted"]: remember_foothold()
 	phase = "intro"
 	rooftop_ambience.silence()
@@ -508,6 +512,8 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	jump_review.clear()
 	if web: web.practiceMiss("")
 	film.reset()
+	player.animations.active=true
+	art.street_life.flock.launch=INF
 	challenge=mode
 	precision.reset(from_checkpoint+1 if mode==Challenge.DRILL else 0)
 	weekly.result=""
@@ -556,6 +562,7 @@ func toggle_pause() -> void:
 	if phase in ["playing","interrupted"]:
 		remember_foothold()
 		phase = "paused"
+		player.animations.active=false
 		art.keys.silence()
 		stride_audio.stop()
 		rooftop_ambience.silence()
@@ -570,6 +577,7 @@ func interrupt_run() -> void:
 	if phase not in ["playing","interrupted"]: return
 	remember_foothold()
 	phase="interrupted" if touch_web else "paused"
+	player.animations.active=false
 	art.keys.silence()
 	stride_audio.stop()
 	rooftop_ambience.silence()
@@ -577,6 +585,7 @@ func interrupt_run() -> void:
 	update_hud()
 
 func resume_run() -> void:
+	player.animations.active=true
 	phase="playing"
 	player.resume_on_carrier=player.is_on_floor() and not player.get_platform_velocity().is_zero_approx()
 	update_hud()
@@ -647,6 +656,8 @@ func _input(event: InputEvent) -> void:
 
 func on_jump(from_spring: bool) -> void:
 	film.jump(elapsed,from_spring,ledge)
+	if ledge==0 and not from_spring and is_inf(art.street_life.flock.launch):
+		art.street_life.flock.launch=elapsed
 	if from_spring:
 		notice="彈向"+art.stop_name(art.destination(ledge,false))
 		play_sound(SPRING_SOUND,.9 if ledge==Islands.Branches.BED else 1.12)
@@ -842,12 +853,12 @@ func refresh_guidance(move: Vector2, delta: float) -> void:
 func pose_motion(motion: Vector3) -> void:
 	player.costumes.pose_scarf(motion)
 	art.media.pose(motion)
+	art.street_life.advance(motion.x)
 
 func _physics_process(delta: float) -> void:
 	if phase=="interrupted" and recenter_camera: game_camera(delta,true)
 	if phase != "playing": return
 	elapsed += delta
-	art.street_life.advance(elapsed)
 	art.platter.turn(elapsed)
 	art.branches.advance(delta,player.grounded_ledge if player.is_on_floor() else -1,player.position)
 	landing_guide.follow_support()
@@ -1036,20 +1047,31 @@ func game_camera(delta: float, snap := false) -> void:
 	# Use the centred collision-safe boom whenever the offset sightline closes.
 	var feet := Vector2(player.position.x,player.position.z)
 	var lag := Vector2.ZERO
+	var lift:=0.
 	if not snap and not recenter_camera and camera_distance >= camera_reach-.001 and not tracking_aerial():
 		lag = (camera_anchor-feet).limit_length(CAMERA_FREE_STEP)
-		var shift := Vector3(lag.x,0,lag.y)
-		if lag.length_squared()>.000001 and boom_clearance(back+shift/camera_reach)>=camera_reach:
+		# Let the runner rise into the frame and absorb the last few centimetres
+		# on landing. Keep the manual aim and test the combined sightline once.
+		var travel:=move_toward(player.velocity.y,0.,1.3)
+		lift=lerpf(camera_lift,clampf(-travel*.068,-.31,.19),1.-exp(-16.*delta))
+		if absf(lift)<.001: lift=0.
+		var shift := Vector3(lag.x,lift,lag.y)
+		if shift.length_squared()>.000001 and boom_clearance(back+shift/camera_reach)>=camera_reach:
 			camera.position += shift
 		else:
 			lag = Vector2.ZERO
+			lift=0.
+	camera_lift=lift
 	camera_anchor = feet+lag
 	recenter_camera = false
 	frame_climber(back,delta,snap)
 
 func frame_climber(back: Vector3, delta: float, snap: bool) -> void:
 	var framing := -back
-	var field_of_view := 59.
+	var pace:=Vector2(player.velocity.x,player.velocity.z).length()
+	var widen:=smoothstep(Climber.WALK_SPEED,Climber.RUN_SPEED,pace)*3.4
+	speed_view=0. if snap else lerpf(speed_view,widen,1.-exp(-8.*delta))
+	var field_of_view := 59.+speed_view
 	if camera_distance < FULL_BODY_DISTANCE:
 		var feet := camera.position.direction_to(player.position)
 		var head := camera.position.direction_to(player.position+Vector3.UP*(player.BODY_HEIGHT+.12))
@@ -1108,6 +1130,7 @@ func draw_film_frame() -> void:
 func _process(delta: float) -> void:
 	if film.active:
 		film.advance(delta)
+		art.branches.tape.clear_foreground(camera.position,player.model.global_position)
 		return
 	if adjust_rendering and phase=="playing" and quality.sample(delta):
 		apply_quality()
@@ -1115,6 +1138,7 @@ func _process(delta: float) -> void:
 		menu_time += delta
 		pose_motion(Vector3(menu_time,0,0))
 		intro_camera()
+	art.branches.tape.clear_foreground(camera.position,player.position)
 
 func marker_bounds(marker: Node3D, span: float, viewport_size: Vector2) -> Rect2:
 	if not marker.visible or camera.is_position_behind(marker.global_position): return Rect2()

@@ -27,10 +27,14 @@ var pose_motion: Callable
 var cast: Node
 var lens: Camera3D
 var sample_index:=0
+var shot_axis:=Vector3.BACK
+var shot_side:=1.
+var shot_ray:=PhysicsRayQueryParameters3D.new()
 
 func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable) -> void:
 	cast=player
 	pose_motion=apply_motion
+	shot_ray.exclude=[cast.get_rid()]
 	lens=camera
 	var b=art.branches
 	movers.assign([art.platter,b.fan,b.lift,b.lift.plate,b.level,b.pendulum,b.tape.blade,b.disc,
@@ -125,6 +129,9 @@ func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 		for child in mover.get_children():
 			if child is Node3D and not child is CollisionObject3D and not child is CollisionShape3D and not child in movers:
 				saved_parts[child]=child.transform
+	# A fixed direction for the whole clip keeps thumb swipes and align taps
+	# out of the cinematic shot. Keep the recorded camera for original playback.
+	if cinema: plan_shot()
 	active=true
 	show_frame(clip[0],clip[1],0.)
 	return true
@@ -138,6 +145,70 @@ func advance(delta: float) -> void:
 	var b:=clip[sample_index+1]
 	show_frame(a,b,clampf((t-a.time)/(b.time-a.time),0.,1.))
 
+func plan_shot() -> void:
+	shot_axis=clip[0].camera.basis.z.slide(Vector3.UP).normalized()
+	# Start across the first run-up. A last-second turn towards the next
+	# object shouldn't put the camera *inside* the first landing.
+	for i in range(1,clip.size()):
+		var travel: Vector3=clip[i].body.origin-clip[i-1].body.origin
+		if travel.length_squared()>9.: break
+		var flat:=travel.slide(Vector3.UP)
+		if flat.length()>.105:
+			shot_axis=-flat.normalized()
+			break
+	# Check the recorded path at 5 Hz once, before playing. Prefer a single
+	# clear arc to cutting back and forth between two sides of a building.
+	var best:=-1.
+	for side: float in [1.,-1.,.55,-.55]:
+		var score:=0.
+		for i in range(0,clip.size(),4):
+			var sweep:=smoothstep(clip[0].time,clip.back().time,clip[i].time)
+			var distance:=clear_fraction(clip[i].body.origin,boom(sweep,side))
+			if distance==0.: break
+			score+=distance
+		if score>best:
+			best=score
+			shot_side=side
+		if score>=ceilf(clip.size()/4.): break
+
+func boom(sweep: float, side: float) -> Vector3:
+	var axis:=shot_axis.rotated(Vector3.UP,side*lerpf(1.38,.66,sweep))
+	return axis*3.68+Vector3.UP*(.68+1.01*sweep)
+
+func clear_fraction(foot: Vector3, offset: Vector3) -> float:
+	var focus:=foot+Vector3.UP*.66
+	var space:=lens.get_world_3d().direct_space_state
+	var fraction:=1.
+	for h: float in [.66,.08,1.36]:
+		shot_ray.from=foot+Vector3.UP*h
+		shot_ray.to=focus+offset*fraction
+		var block:=space.intersect_ray(shot_ray)
+		if block.is_empty(): continue
+		fraction*=(shot_ray.from.distance_to(block.position)-.17)/shot_ray.from.distance_to(shot_ray.to)
+		if fraction*offset.length()<2.38: return 0.
+	if fraction<1.:
+		# A sloped obstruction can still hide a boot after shortening the arm.
+		shot_ray.to=focus+offset*fraction
+		for h: float in [.08,.66,1.36]:
+			shot_ray.from=foot+Vector3.UP*h
+			if not space.intersect_ray(shot_ray).is_empty(): return 0.
+	return fraction
+
+func track_runner(foot: Vector3) -> void:
+	var sweep:=smoothstep(0.,1.,cursor/duration())
+	var offset:=boom(sweep,shot_side)
+	var fraction:=clear_fraction(foot,offset)
+	if fraction==0.:
+		# A moving object may close the last gap between sampled frames.
+		# Stay on the recorded view after that cut, even if the gap reopens.
+		cinema=false
+		return
+	var focus:=foot+Vector3.UP*.66
+	var lead:=minf(.64,.58*lens.get_viewport().get_visible_rect().size.aspect())
+	lens.global_position=focus+offset*fraction
+	lens.look_at(focus-shot_axis*lead*fraction)
+	lens.fov=46.+3.*sweep
+
 func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	var model: Transform3D=a.body
 	# A street reset is a cut, not a flight across the map.
@@ -150,17 +221,7 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	for i in a.bones.size(): cast.rig.set_bone_pose(i,a.bones[i].interpolate_with(b.bones[i],blend))
 	lens.global_transform=a.camera.interpolate_with(b.camera,blend)
 	lens.fov=lerpf(a.fov,b.fov,blend)
-	if cinema and active:
-		var focus: Vector3=cast.model.global_position+Vector3.UP*.62
-		var ray:=(lens.global_position-focus).normalized()
-		var arm:=ray.rotated(Vector3.UP,lerpf(-.43,.43,cursor/duration()))*4.55+Vector3.UP*.34
-		var query:=PhysicsRayQueryParameters3D.create(focus,focus+arm)
-		query.exclude=[cast.get_rid()]
-		var block:=lens.get_world_3d().direct_space_state.intersect_ray(query)
-		if block.is_empty() or focus.distance_to(block.position)>1.8:
-			lens.global_position=focus+arm if block.is_empty() else block.position-arm.normalized()*.24
-		lens.look_at(focus)
-		lens.fov=51.
+	if cinema and active: track_runner(cast.model.global_position)
 	for i in movers.size():
 		var mover:=movers[i]
 		mover.visible=bool(a.visible & (1<<i))

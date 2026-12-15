@@ -114,9 +114,12 @@ func build(art) -> void:
 func reset_at(p: Vector3) -> void:
 	flight.release(rig)
 	flight.reset()
+	flight.bank=0.
+	flight.pitch=0.
 	stance.release()
 	foot_shadow.hide()
 	end_grab_pose()
+	set_pose("Idle")
 	grab.reset()
 	position = p + Vector3.UP*0.035
 	velocity = Vector3.ZERO
@@ -432,6 +435,7 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 		velocity=Vector3.ZERO
 		grace=0
 		jump_buffer=0
+		animations.speed_scale=1.
 		animations.play("Jump")
 		animations.seek(.18,true)
 		animations.pause()
@@ -495,7 +499,9 @@ func aim_bone(bone: int, child: int, target: Vector3) -> void:
 	rig.set_bone_global_pose(bone,xform)
 
 func animate(delta: float, move: Vector2, running: bool, floor_contact: KinematicCollision3D) -> void:
-	model.rotation.y = lerp_angle(model.rotation.y,atan2(-aim.x,-aim.y),minf(1,delta*(26 if is_on_floor() else 20)))
+	var heading_target:=atan2(-aim.x,-aim.y)
+	var yaw_error:=angle_difference(model.rotation.y,heading_target)
+	model.rotation.y = lerp_angle(model.rotation.y,heading_target,minf(1,delta*(26 if is_on_floor() else 20)))
 	# Let the shoulders lead a running takeoff, then unfold before touchdown.
 	# The lean only poses the model; the feet and the landing guide use physics.
 	var lean := 0.
@@ -507,6 +513,7 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 			lean += .23*air_brake_amount(horizontal,move)*smoothstep(.6,2.2,speed)
 	model.rotation.x = lerpf(model.rotation.x,lean,1.-exp(-20.*delta))
 	var hit := ground_at(global_position,10)
+	if not is_on_floor() or spring_pad: animations.speed_scale=1.
 	if spring_pad:
 		# Both feet stay planted through the crouch in the standing-up clip.
 		if pose!="Standing":
@@ -546,9 +553,21 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 		if hit.get("collider")!=body or absf(hit.position.y-surface.y)>FOOT_RADIUS*tan(floor_max_angle)+safe_margin:
 			hit={"position":surface,"collider":body}
 	stance.sample_floor(self,floor_contact,hit,delta)
+	# Keep gait in phase through sprint changes and match cadence to actual
+	# ground speed. Air, grab and spring clips retain their authored timing.
+	if is_on_floor() and not spring_pad and pose!="Sliding":
+		var pace:=Vector2(velocity.x,velocity.z).length()
+		flight.lean(rig,model,pace,yaw_error,stance.compression,delta)
+		if pose in ["Walking","Running"]:
+			animations.speed_scale=clampf(pace*(.375 if running else .50),.61,2.45)
 	foot_shadow.project(global_position,hit)
 
 func set_pose(next: String) -> void:
 	if next != pose:
+		var striding:=next in ["Running","Walking"]
+		var sync:=striding and pose in ["Running","Walking"]
+		var cycle:=animations.current_animation_position/animations.current_animation_length if sync else 0.
 		pose = next
-		animations.play(next,.055 if next in ["Running","Walking"] else .10)
+		animations.speed_scale=1.
+		animations.play(next,.055 if striding else .10)
+		if sync: animations.seek(cycle*animations.current_animation_length,true)
