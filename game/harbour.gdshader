@@ -56,7 +56,13 @@ void fragment() {
 		// independent of which edge of the backing mesh is in view.
 		float extent = max(abs(map_pos.x),abs(map_pos.y+13.));
 		colour = mix(vec3(.44,.46,.49),colour,smoothstep(.8,1.5,shore));
-		colour = mix(colour,vec3(.14,.22,.34),smoothstep(94.,143.,extent));
+		// Match the inlet below the last ridge in sky.gdshader. The
+		// backing plane ends in view when looking out from the laundry.
+		vec3 eye=normalize(vec3(offset.x,-12.18-CAMERA_POSITION_WORLD.y,offset.y));
+		float cove=1.-smoothstep(.08,.59,distance(eye,normalize(vec3(-.36,.207,-.91))));
+		vec3 inlet_colour=vec3(.11,.255,.345)+vec3(.34,.12,.056)*cove;
+		colour+=vec3(.055,.09,.095)*wave*(1.-inlet);
+		colour=mix(colour,inlet_colour,smoothstep(94.,143.,extent));
 		if(night){
 			vec2 water=map_pos+vec2(16.,83.);
 			float glow=exp(-abs(lanes-32.)*.33-abs(water.y)*.055);
@@ -64,7 +70,8 @@ void fragment() {
 			colour=vec3(.038,.12,.255)+vec3(.22,.45,.65)*moonlit*(.31+wave);
 			colour+=vec3(1.,.34,.08)*glow*(.19+.72*wave);
 			colour+=vec3(.25,.53,.67)*exp(-abs(water.y)*.20)*(.35+wave*.51);
-			colour=mix(colour,vec3(.05,.085,.21),smoothstep(110.,155.,extent));
+			colour+=vec3(.02,.065,.085)*wave;
+			colour=mix(colour,vec3(.044,.109,.215),smoothstep(98.,143.,extent));
 		}
 	}
 	ALBEDO = colour;

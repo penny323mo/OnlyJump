@@ -111,7 +111,7 @@ func _ready() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 1.01
+	env.tonemap_exposure = .97
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.0
@@ -1161,11 +1161,12 @@ func frame_climber(back: Vector3, delta: float, snap: bool) -> void:
 func set_night(enabled: bool) -> void:
 	night=enabled
 	env.sky.sky_material.set_shader_parameter("night",night)
-	env.ambient_light_color=Color("94b7ff") if night else Color("bfd4ff")
-	env.ambient_light_energy=.52 if night else .51
-	env.fog_light_color=Color("293769") if night else Color("df8b73")
+	env.ambient_light_color=Color("8ab9ff") if night else Color("a7d9f2")
+	env.ambient_light_energy=.59 if night else .56
+	env.fog_light_color=Color("274067") if night else Color("da9482")
 	env.fog_density=.0018 if night else .0022
 	art.set_night(night)
+	if distance_focus: distance_focus.material_override.set_shader_parameter("night",night)
 	player.costumes.kit.visor.set_shader_parameter("reflection",art.concrete.get_shader_parameter("reflection"))
 	if web: web.nightScene(night)
 
@@ -1235,8 +1236,8 @@ func update_hud() -> void:
 	# catch more of the amber light above the cool street canyon.
 	var warmth:=smoothstep(5.,20.,player.position.y)
 	art.street_life.wind.set_shader_parameter("breeze",smoothstep(3.,13.,player.position.y))
-	light.light_color=Color("ffdfba").lerp(Color("ccdfff"),warmth) if night else Color("ffce92").lerp(Color("ffb77e"),warmth)
-	light.light_energy=.72+.06*warmth if night else .98+.08*warmth
+	light.light_color=Color("e7dddb").lerp(Color("c7d9ff"),warmth) if night else Color("ffcb91").lerp(Color("ffb578"),warmth)
+	light.light_energy=.66+.055*warmth if night else .87+.05*warmth
 	var next:=art.destination(ledge,alternate)
 	if aiming_at_aerial(): next=3
 	var trial:=challenge in [Challenge.PRECISION,Challenge.DRILL]

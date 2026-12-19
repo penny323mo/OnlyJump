@@ -30,11 +30,21 @@ func run() -> void:
 	var dusk:=game.light.light_color
 	var rooftop: ShaderMaterial=game.art.concrete
 	var day_probe: Texture2D=rooftop.get_shader_parameter("reflection")
+	var resolve:=game.distance_focus.material_override as ShaderMaterial
+	var glass:=game.art.find_child("Glass",true,false) as MeshInstance3D
+	if not check(glass!=null and glass.get_active_material(0)==game.art.windscreen,"windscreen uses the actual car glass"):return
+	if not check(game.art.windscreen.get_shader_parameter("reflection")==day_probe,"car and rooftop share dusk reflections"):return
+	var quilts:=0
+	for finish in game.art.scanned_finishes:
+		if finish.get_shader_parameter("quilted")==true: quilts+=1
+	if not check(quilts==1,"one stitched ironing board cover"):return
 	if not check(sky.get_shader_parameter("atmosphere") is Texture2D and day_probe!=null,"clouds and wet roof available at startup"):return
 	if not check(not sky.get_shader_parameter("night"),"older saves open at dusk"):return
 	game.web_command(["night",true])
 	if not check(media.spill.light_energy>dusk_spill and media.reels.size()==2,"night spill and two tape hubs"):return
 	var moon_probe: Texture2D=rooftop.get_shader_parameter("reflection")
+	if not check(rooftop.get_shader_parameter("night") and resolve.get_shader_parameter("night"),"night reflections and distance lighting switch together"):return
+	if not check(game.art.windscreen.get_shader_parameter("reflection")==moon_probe,"car reflects night harbour"):return
 	if not check(wardrobe.kit.visor.get_shader_parameter("reflection")==moon_probe,"visor reflects the active sky after switching costumes"):return
 	if not check(moon_probe!=null and day_probe!=moon_probe,"night has its own reflected skyline"):return
 	for finish in game.art.scanned_finishes:
@@ -63,6 +73,8 @@ func run() -> void:
 	var lamps:=game.art.street_life.find_child("HarbourLanterns",true,false) as MultiMeshInstance3D
 	if not check(lamps!=null and lamps.is_visible_in_tree(),"night lanterns visible"):return
 	game.web_command(["night",false])
+	if not check(not rooftop.get_shader_parameter("night") and not resolve.get_shader_parameter("night"),"sunset returns in the same frame"):return
+	if not check(game.art.windscreen.get_shader_parameter("reflection")==day_probe,"car restores dusk reflections"):return
 	if not check(rooftop.get_shader_parameter("reflection")==day_probe,"switching back restores sunset reflections"):return
 	if not check(not lamps.is_visible_in_tree() and not sky.get_shader_parameter("night"),"returning to dusk hides lights"):return
 	game.web_command(["night",true])

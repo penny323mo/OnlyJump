@@ -20,6 +20,7 @@ var lost_property := preload("res://game/lost_property.gd").new()
 var street_life := preload("res://game/street_life.gd").new()
 var district_materials: Array[ShaderMaterial]=[]
 var concrete:=ShaderMaterial.new()
+var windscreen:=ShaderMaterial.new()
 var aerial: MeshInstance3D
 var keys:=preload("res://game/playable_keyboard.gd").new()
 var platter:=preload("res://game/record_platter.gd").new()
@@ -39,6 +40,7 @@ const ROAD = preload("res://assets/city/road-straight-lightposts.glb")
 const CROSSING = preload("res://assets/city/road-intersection.glb")
 
 func _ready() -> void:
+	windscreen.shader=preload("res://game/harbour_glass.gdshader")
 	var laundry := preload("res://game/laundry.gd").new(self)
 	for index in ROUTE.size():
 		var body := StaticBody3D.new()
@@ -121,7 +123,9 @@ func _ready() -> void:
 func set_night(enabled: bool) -> void:
 	for surface in district_materials: surface.set_shader_parameter("night",enabled)
 	var reflection:=preload("res://assets/city/depot-night.webp") if enabled else preload("res://assets/city/depot-dusk.webp")
+	concrete.set_shader_parameter("night",enabled)
 	concrete.set_shader_parameter("reflection",reflection)
+	windscreen.set_shader_parameter("reflection",reflection)
 	for finish in scanned_finishes: finish.set_shader_parameter("reflection",reflection)
 	street_life.set_night(enabled)
 	media.set_night(enabled)
@@ -197,6 +201,8 @@ func model_prop(body: StaticBody3D, scene: PackedScene, span: float, angles: Vec
 	var triangles := PackedVector3Array()
 	var bounds := AABB()
 	for node: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if scene==CAR and node.name=="Glass":
+			node.set_surface_override_material(0,windscreen)
 		if OS.has_feature("web"):
 			for surface in node.mesh.get_surface_count():
 				var finish:=node.get_active_material(surface)

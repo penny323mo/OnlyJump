@@ -21,11 +21,16 @@ async function measure(browser, width, height, url, night) {
       });
     });
     await page.goto(url);
+    // The same button can be enabled for retry or lightweight recovery.
+    // Measure only a bound game, never an in-progress reload.
+    await page.locator('#start[data-state=ready]:enabled').waitFor({timeout:90000});
+    assert.equal(await page.evaluate(()=>typeof window.pan),'function');
     if(night){
       await page.locator('#nightMode:enabled').tap({timeout:90000});
       await page.locator('body[data-night=true]').waitFor();
     }
-    await page.locator('#start:enabled').tap({ timeout: 90000 });
+    await page.locator('#start[data-state=ready]:enabled').tap({timeout:90000});
+    await page.locator('body[data-mode=playing]').waitFor();
     await page.addStyleTag({ content: 'header,#hud,#touch,#pickupHint{visibility:hidden!important}' });
     await page.evaluate(() => window.pan(.72,-.20));
     await page.waitForTimeout(350);

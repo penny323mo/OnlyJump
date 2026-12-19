@@ -53,8 +53,13 @@ void fragment() {
 		paint = mix(vec3(.09,.15,.23),vec3(.92,.85,.71),value);
 		float grit = texture(surface_scan,world.xz/5.).r;
 		paint *= .84+.29*grit;
-		paint *= mix(vec3(.24,.36,.54),vec3(1.20,.85,.55),lit);
+		paint *= mix(vec3(.18,.34,.48),vec3(1.16,.88,.60),lit);
 		float film = smoothstep(.37,.69,grit);
+		// A cooler strip of reflected sky between the shaded kerbs.
+		vec2 lane_dist=abs(mod(world.xz-7.+10.5,21.)-10.5);
+		float open_sky=1.-smoothstep(.18,3.42,min(lane_dist.x,lane_dist.y));
+		paint*=.78+.22*open_sky;
+		paint+=vec3(.035,.085,.12)*open_sky*film*(1.-smoothstep(.08,.42,height_above_street));
 		paint += vec3(.94,.48,.20)*lit*film*pow(towards_sun,6.)*.62;
 		// The road kit includes thin lamp posts. Their silhouettes are much
 		// narrower than road markings and need gentler highlights at distance.
@@ -62,12 +67,13 @@ void fragment() {
 		paint = mix(paint,vec3(.37,.45,.52),.65*post);
 		if(night){
 			// Broad pools belong to the avenue grid, even on rotated tiles.
-			vec2 kerb=abs(mod(world.xz-7.+10.5,21.)-10.5);
+			vec2 kerb=lane_dist;
 			vec2 lane=kerb.x<kerb.y?world.xz:world.zx;
 			vec2 offset=vec2(min(kerb.x,kerb.y)-1.68,mod(lane.y+3.5,7.)-3.5);
 			offset.x*=1.32;
 			float pool=exp(-.58*dot(offset,offset));
-			paint=paint*vec3(.46,.52,.76)+vec3(.95,.43,.10)*pool*(.48+.72*film);
+			float sheen=exp(-dot(offset*vec2(1.04,.30),offset*vec2(1.04,.30)));
+			paint=paint*vec3(.50,.62,.87)+vec3(1.,.49,.15)*(pool*.61+sheen*film*.46);
 		}
 		if(economy) {
 			vec3 asphalt=night ? vec3(.072,.097,.172) : vec3(.29,.27,.31);
@@ -81,14 +87,14 @@ void fragment() {
 		} else if (stripe == 1.0) {
 			vec3 mirrored=reflect(normalize(world-CAMERA_POSITION_WORLD),wall_normal);
 			float sky=smoothstep(-.55,.04,mirrored.y+.06*sin(mirrored.x*13.));
-			paint=mix(vec3(.04,.17,.25),vec3(.32,.77,.83),sky)*(.74+.46*value);
+			paint=mix(vec3(.035,.16,.21),vec3(.37,.75,.82),sky)*(.74+.46*value);
 			paint+=vec3(.96,.52,.21)*pow(max(0.,dot(mirrored,normalize(vec3(-.36,.207,-.91)))),14.);
 			if(night){
 				float floor_id=floor(height_above_street/2.8);
 				float block_id=floor(world.x/7.+.5)*.67+floor(world.z/7.+.5)*.43;
 				float room=fract(block_id+floor_id*.383);
 				lights=mix(vec3(.08,.29,.43),vec3(1.,.61,.25),smoothstep(.42,.72,room));
-				lights*=.49+.21*sky;
+				lights*=.58+.27*sky;
 			}
 		} else {
 			paint = mix(vec3(.16,.25,.35),vec3(.92,.88,.75),value);
@@ -110,15 +116,18 @@ void fragment() {
 			float visibility=(1.-smoothstep(.13,.42,max(blur.x,blur.y)))*smoothstep(1.8,2.5,height_above_street);
 			vec2 address = floor(facade_uv);
 			float room = fract(dot(address,vec2(.366,.574)) + address.x*address.y*.143);
-			vec3 reflection=mix(vec3(.055,.15,.24),vec3(.36,.64,.71),fract(facade_uv.y));
+			vec3 reflection=mix(vec3(.044,.135,.21),vec3(.29,.63,.68),fract(facade_uv.y));
 			reflection=mix(reflection,vec3(1.,.74,.36),smoothstep(.73,.84,room));
-			paint=mix(paint,paint*.65,frame.x*frame.y*visibility);
+			// Recessed lintels and projecting stone sills. Both features
+			// follow the same derivative footprint as the pane itself.
+			float jamb=clamp(.55+fract(facade_uv.y),.0,1.35);
+			paint=mix(paint,paint*.64*jamb,frame.x*frame.y*visibility);
 			paint=mix(paint,reflection,glass.x*glass.y*visibility*.96);
 			if(economy) lights=vec3(glass.x*glass.y*visibility);
 			if(night){
-				vec3 lamp=mix(vec3(.125,.46,.65),vec3(1.,.67,.32),step(.41,room));
+				vec3 lamp=mix(vec3(.09,.57,.78),vec3(1.,.62,.27),step(.52,room));
 				vec2 soft=1.-smoothstep(vec2(.19,.21)-1.45*blur,vec2(.19,.21)+1.45*blur,pane);
-				lights=lamp*smoothstep(.17,.34,room)*soft.x*soft.y*visibility;
+				lights=lamp*smoothstep(.17,.34,room)*soft.x*soft.y*visibility*(.83+.40*fract(facade_uv.y));
 			}
 		}
 		// Distant sills are often thinner than one phone pixel. Ease their
@@ -131,11 +140,14 @@ void fragment() {
 		paint = mix(paint, mix(vec3(.15,.23,.28),vec3(.65,.60,.52),skin),roof*.61);
 		// Skylight, warm reflected light at the cornice, and direct sun are
 		// separate terms. The shaded sides keep their relief after sunset.
-		vec3 fill = mix(vec3(.22,.32,.49),vec3(.48,.53,.64),bounce);
-		fill += vec3(.19,.15,.11)*roof;
+		vec3 fill = mix(vec3(.13,.27,.36),vec3(.43,.56,.63),bounce);
+		// Roof edges pick up more open sky than the recessed centre.
+		vec2 bay_uv=abs(mod(world.xz+3.5,7.)-3.5);
+		float rim=smoothstep(1.9,3.25,max(bay_uv.x,bay_uv.y));
+		fill += vec3(.14,.19,.18)*roof*(.66+.52*rim);
 		vec3 key = vec3(1.17,.66,.29)*lit*sqrt(sun);
 		paint *= (fill+key)*(.52+.48*smoothstep(-.68,-.05,wall_normal.y));
-		paint += vec3(.44,.17,.06)*lit*roof*(.37+.63*glint);
+		paint += vec3(.39,.185,.07)*lit*roof*(.26+.64*glint+.19*rim);
 		paint = mix(paint,facade*.24+vec3(.045,.066,.11),.30*distant);
 		// Laundry balconies shade the wall below the projecting rails.
 		float bay=floor(world.x/7.+.5)+floor(world.z/7.+.5);
@@ -147,11 +159,13 @@ void fragment() {
 			paint*=1.-.21*shade.x*shade.y*(1.-distant);
 		}
 		if(night){
-			vec3 blue=paint*vec3(.28,.39,.69)+vec3(.010,.013,.040);
+			vec3 blue=paint*vec3(.27,.50,.65)+vec3(.009,.024,.038);
 			blue+=facade.bgr*vec3(.05,.08,.13)*roof;
 			// Fade bright window edges before they become subpixel slivers.
 			float falloff=smoothstep(7.,29.,distance(CAMERA_POSITION_WORLD,world));
-			paint=blue+lights*(.94-.48*falloff);
+			// Street shops bounce warm light up into the lowest storeys.
+			blue+=vec3(.29,.099,.038)*(1.-bounce)*(.42+.58*skin);
+			paint=blue+lights*(1.08-.43*falloff);
 		}
 		if(economy) {
 			// No depth copy in this mode. Keep each building's broad colour
@@ -164,8 +178,8 @@ void fragment() {
 		}
 	}
 	float air = smoothstep(5.,67.,range);
-	vec3 haze = night ? vec3(.13,.16,.35) : mix(vec3(.31,.36,.50),vec3(1.,.45,.23),glint);
-	paint=mix(paint,haze,air*.60);
+	vec3 haze = night ? vec3(.096,.165,.295) : mix(vec3(.19,.345,.435),vec3(1.,.53,.29),glint);
+	paint=mix(paint,haze,air*.52);
 	if (!night) paint+=vec3(.57,.22,.08)*glint*smoothstep(4.,39.,range);
 	ALBEDO = paint;
 }

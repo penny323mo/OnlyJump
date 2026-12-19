@@ -18,7 +18,7 @@ func triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, outside:
 		surface.set_normal(normal)
 		surface.add_vertex(v)
 
-func attach_surface(body: StaticBody3D, mesh: ArrayMesh) -> void:
+func attach_surface(body: StaticBody3D, mesh: ArrayMesh) -> MeshInstance3D:
 	var model := MeshInstance3D.new()
 	model.mesh=mesh
 	body.add_child(model)
@@ -27,11 +27,11 @@ func attach_surface(body: StaticBody3D, mesh: ArrayMesh) -> void:
 	shape.backface_collision = true
 	collider.shape=shape
 	body.add_child(collider)
+	return model
 
-func cutout(body: StaticBody3D, outline: PackedVector2Array, thickness: float, tint: String) -> void:
+func cutout(body: StaticBody3D, outline: PackedVector2Array, thickness: float, tint: String) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(art.material(tint))
 	var corners := Geometry2D.triangulate_polygon(outline)
 	var upper := PackedVector3Array()
 	for v in outline: upper.append(Vector3(v.x,0,v.y))
@@ -49,14 +49,18 @@ func cutout(body: StaticBody3D, outline: PackedVector2Array, thickness: float, t
 		var outside := Vector3(b.z-a.z,0,a.x-b.x)*winding
 		triangle(surface,a,b,b+down,outside)
 		triangle(surface,a,b+down,a+down,outside)
-	attach_surface(body,surface.commit())
+	var model:=attach_surface(body,surface.commit())
+	model.material_override=art.material(tint)
+	return model
 
 func ironing_board(body: StaticBody3D) -> void:
 	var outline := PackedVector2Array([
 		Vector2(-2.2,-.16),Vector2(-1.99,-.42),Vector2(-1.28,-.69),Vector2(-.4,-.78),
 		Vector2(1.68,-.78),Vector2(1.91,-.63),Vector2(1.91,.63),Vector2(1.68,.78),
 		Vector2(-.4,.78),Vector2(-1.28,.69),Vector2(-1.99,.42),Vector2(-2.2,.16)])
-	cutout(body,outline,.13,"71aeb1")
+	var cover:=cutout(body,outline,.13,"57a8a9")
+	art.surface_scan(cover,preload("res://assets/surfaces/linen.webp"),1.18,.94,.48)
+	cover.material_override.set_shader_parameter("quilted",true)
 	for x in [.75,.91,1.07]:
 		art.box(body,Vector3(x,.003,0),Vector3(.055,.007,1.51),"efe0bb",.003)
 	for side: float in [-1,1]:
@@ -77,7 +81,8 @@ func clothes_peg(body: StaticBody3D) -> void:
 	for side: float in [-1,1]:
 		var outline := PackedVector2Array()
 		for v in half: outline.append(Vector2(v.x,v.y*side))
-		cutout(body,outline,.39,"ce945c" if side>0 else "e0ac70")
+		var wood:=cutout(body,outline,.39,"ce945c" if side>0 else "e0ac70")
+		art.surface_scan(wood,preload("res://assets/surfaces/walnut.webp"),2.36,.76,.29)
 		art.box(body,Vector3(-1.60,.004,side*.16),Vector3(.47,.008,.026),"b68555",.002)
 	for turn in 3:
 		var ring := art.rim(body,Vector3(0,-.32+turn*.105,0),.24,.065,"626d69")
@@ -86,10 +91,13 @@ func clothes_peg(body: StaticBody3D) -> void:
 		art.tube(body,Vector3(.06,.022,side*.18),Vector3(.48,.022,side*.46),.040,"707a73")
 
 func washer(body: StaticBody3D) -> void:
-	art.deck(body,Vector3(2.72,2.63,2.34),"e4dbbe",.12)
+	var casing:=art.deck(body,Vector3(2.72,2.63,2.34),"e4dbbe",.12)
+	art.surface_scan(casing,preload("res://assets/surfaces/render.webp"),2.7,.56,.04)
 	# Folded enamel panels and inset side vents are visible on the approach.
 	for side: float in [-1.,1.]:
-		art.trim_box(body,Vector3(side*1.355,-1.35,0),Vector3(.025,2.08,1.86),"b2c6bf")
+		var panel:=art.trim_box(body,Vector3(side*1.355,-1.35,0),Vector3(.025,2.08,1.86),"b2c6bf")
+		art.surface_scan(panel,preload("res://assets/surfaces/render.webp"),2.7,.58,.035)
+		panel.material_override.set_shader_parameter("pressed",true)
 		for row in 5:
 			art.trim_box(body,Vector3(side*1.375,-1.76-.095*row,-.32),Vector3(.023,.041,.74),"4e605d")
 	art.trim_box(body,Vector3(0,-1.28,-1.17),Vector3(2.16,2.15,.024),"b2c6bf")
@@ -117,10 +125,12 @@ func drying_rack(body: StaticBody3D) -> void:
 		art.solid(body,Vector3(side*1.71,-.10,0),Vector3(.105,.105,1.74),"79a2a4")
 		art.tube(body,Vector3(-1.30,-.14,side*.58),Vector3(1.32,-1.82,side*.58),.053,"8aaba9")
 		art.tube(body,Vector3(1.30,-.14,side*.58),Vector3(-1.32,-1.82,side*.58),.053,"b1c4bd")
-	art.deck(body,Vector3(1.05,.075,.87),"ce765c")
+	var towel:=art.deck(body,Vector3(1.05,.075,.87),"ce765c")
+	art.surface_scan(towel,preload("res://assets/surfaces/linen.webp"),.71,.98,.49)
 	for side: float in [-1,1]:
 		var drop := .68 if side>0 else .43
-		art.solid(body,Vector3(0,-drop*.5,side*.42),Vector3(1.05,drop,.045),"bd6855",.018)
+		var fold:=art.solid(body,Vector3(0,-drop*.5,side*.42),Vector3(1.05,drop,.045),"bd6855",.018)
+		art.surface_scan(fold,preload("res://assets/surfaces/linen.webp"),.71,.98,.49)
 		for stripe: float in [.08,.16]:
 			art.box(body,Vector3(0,-drop+stripe,side*.446),Vector3(1.03,.038,.012),"f5d69c",.005)
 
