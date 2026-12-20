@@ -41,6 +41,29 @@ func start_run() -> void:
 	split_line=""
 	split_stop=-1
 
+func review(stops: Array, unlocks: int) -> Dictionary:
+	# Use this run, never PB splits. An out-of-order or skipped stop breaks
+	# the pair on both sides so we never count the same time twice.
+	if not arrivals.has(summit): return {}
+	var times: Array=[]
+	var previous:=0
+	var latest:=0
+	var origin:=0
+	var practice:=0
+	var longest:=0
+	for stop: int in stops:
+		var stamp: int=arrivals.get(stop,-1)
+		if stamp<=latest: stamp=-1
+		var duration:=stamp-previous if previous>=0 and stamp>previous else -1
+		times.append(duration)
+		if origin>0 and (unlocks & (1<<origin)) and duration>longest:
+			practice=origin
+			longest=duration
+		latest=maxi(latest,stamp)
+		previous=stamp
+		origin=stop
+	return {"times":times,"practice":practice}
+
 func land(id: int, elapsed: float, jumps: int, falls: int) -> void:
 	split_line=""
 	if id<=0 or arrivals.has(id): return

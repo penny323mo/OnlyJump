@@ -9,8 +9,15 @@ const FARTHEST_ZOOM := 11.0
 const FULL_BODY_DISTANCE := 2.65
 const CAMERA_FREE_STEP := .58
 const JUMP_SOUND := preload("res://audio/lift.wav")
+const PUSH_SOUND := preload("res://audio/push.wav")
+const SPRINT_SOUND := preload("res://audio/push-fast.wav")
 const SPRING_SOUND := preload("res://audio/spring.wav")
 const SUMMIT_SOUND := preload("res://audio/summit.wav")
+const ARRIVAL_SOUNDS := {
+	"aboard":preload("res://audio/dock-aboard.wav"),
+	"gold":preload("res://audio/dock-gold.wav"),
+	"late":preload("res://audio/dock-late.wav")
+}
 const PRACTICE_STOPS := [6,12,18]
 const BOOKMARK = preload("res://game/run_bookmark.gd")
 const SAVE_FORMAT = preload("res://game/save_file.gd")
@@ -34,10 +41,14 @@ var phase := "intro"
 var elapsed := 0.0
 var falls := 0
 var ledge := 0
+var bollard_origin: Vector3=Islands.ROUTE[13]
+var key_lead:=0.
 var highest_checkpoint := 0
 var practice_unlocks := 0
+var summit_review := {}
 var film:=preload("res://game/highlights.gd").new()
 var airmail:=preload("res://game/airmail.gd").new()
+var dispatch:=preload("res://game/sky_dispatch.gd").new()
 var jump_review := preload("res://game/jump_review.gd").new()
 enum Challenge { NONE, WEEKLY, PRECISION, DRILL }
 var challenge:=Challenge.NONE
@@ -89,6 +100,8 @@ var return_until := 0.
 # must not feed back into that same held direction and turn it into a circle.
 var native_drag := false
 var sprint := false
+var aligned_on_stool := false
+var sprinted_from_table := false
 var hud_clock := 0.0
 var menu_time := 0.0
 var notice := ""
@@ -149,11 +162,15 @@ func _ready() -> void:
 	player.build(art)
 	art.media.follow(player.model)
 	add_child(airmail)
-	film.configure(player,camera,art,pose_motion,airmail)
+	add_child(dispatch)
+	dispatch.build(airmail.planes[0].get_active_material(0))
+	film.configure(player,camera,art,pose_motion,airmail,dispatch)
 	landing_guide.configure(player,art.branches.lift)
 	var column := BoxShape3D.new()
 	column.size = Vector3(.30,player.BODY_HEIGHT+.06,.30)
 	camera_sweep.shape = column
+	camera_sweep.collide_with_areas = true
+	camera_ray.collide_with_areas = true
 	camera_ray.exclude = [player.get_rid()]
 	# Sweeping a box through every triangle of a scanned prop can stall an
 	# entire Web frame. Keep these bodies in the sight lines and player physics.
@@ -345,6 +362,7 @@ func web_command(args: Array) -> void:
 		"film":
 			if phase in ["paused","won"] and args.size()==4:
 				film.begin(str(args[1]),float(args[2]),bool(args[3]),[landing_guide,landing_ring,player.heading,segment_ghost])
+				if film.active:silence_run()
 				if native_label and film.active: native_label.text="重播 · "+film.title+"    V 返回"
 			return
 		"film_close": film.close()
@@ -371,6 +389,12 @@ func web_command(args: Array) -> void:
 			if phase=="intro" and args.size() in [2,3]:
 				if args.size()==3 and str(args[2]) in practice_ghost.MODES: practice_ghost.mode=str(args[2])
 				start_run(int(args[1]))
+		"review_segment":
+			if phase!="won" or practice_start or resumed_ascent or challenge!=Challenge.NONE or args.size()!=1: return
+			var recommended: int=summit_review.get("practice",0)
+			# start_run rechecks the unlock bit. Passing zero would abandon
+			# the result and start a fresh official ascent.
+			if recommended in PRACTICE_STOPS: start_run(recommended)
 		"pause": toggle_pause()
 		"hide": interrupt_run()
 		"resume":
@@ -379,12 +403,8 @@ func web_command(args: Array) -> void:
 		"restart": start_run(practice_start,false,challenge)
 		"mute":
 			muted = not muted
-			if muted:
-				audio.stop()
-				footfall.stop()
-				stride_audio.stop()
-				rooftop_ambience.silence()
-				art.keys.silence()
+			dispatch.muted=muted
+			if muted:silence_run()
 			save_record()
 		"stick":
 			if phase in ["playing","interrupted"] and args.size() == 3:
@@ -407,7 +427,7 @@ func web_command(args: Array) -> void:
 				alternate=not alternate
 				face_target()
 		"align":
-			if phase == "playing": face_target()
+			if phase == "playing": manual_align()
 		"sprint":
 			if phase in ["playing","interrupted"] and args.size()==2: sprint = bool(args[1])
 		"route_ring","landing_guide","manual_grip","rescue_hints":
@@ -438,6 +458,8 @@ func web_command(args: Array) -> void:
 		"jump":
 			if phase=="interrupted": resume_run()
 			if phase == "playing": queue_jump()
+			# The request may be buffered or rejected. Publish from on_jump.
+			return
 	update_hud()
 
 func clear_controls() -> void:
@@ -456,12 +478,14 @@ func can_branch() -> bool:
 func show_intro() -> void:
 	film.reset()
 	airmail.reset()
+	dispatch.reset(false)
 	player.animations.active=true
 	art.street_life.flock.launch=INF
 	if phase in ["playing","paused","interrupted"]: remember_foothold()
 	phase = "intro"
-	rooftop_ambience.silence()
+	silence_run()
 	challenge=Challenge.NONE
+	summit_review={}
 	precision.reset()
 	weekly.refresh()
 	practice_start=0
@@ -530,6 +554,7 @@ func restore_foothold() -> void:
 	camera_pitch=clampf(point.pitch,deg_to_rad(9),deg_to_rad(72))
 	camera_reach=clampf(point.reach,CLOSEST_ZOOM,FARTHEST_ZOOM)
 	player.reset_at(point.foot)
+	if ledge==13: bollard_origin=point.foot
 	player.aim=point.aim.normalized()
 	player.jump_count=point.jumps
 	art.pickups.restore_taken(point.picked)
@@ -554,7 +579,7 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 		from_checkpoint=weekly.job().from
 		restore=false
 	elif from_checkpoint!=0 and (from_checkpoint not in PRACTICE_STOPS or (practice_unlocks & (1<<from_checkpoint))==0): return
-	rooftop_ambience.silence()
+	silence_run()
 	jump_review.clear()
 	if web: web.practiceMiss("")
 	film.reset()
@@ -562,6 +587,9 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	player.animations.active=true
 	art.street_life.flock.launch=INF
 	challenge=mode
+	summit_review={}
+	dispatch.reset(mode==Challenge.NONE and from_checkpoint in [0,18],from_checkpoint==18)
+	dispatch.muted=muted
 	precision.reset(from_checkpoint+1 if mode==Challenge.DRILL else 0)
 	weekly.result=""
 	practice_start=from_checkpoint
@@ -593,6 +621,9 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	art.pickups.reset()
 	alternate=false
 	ledge = from_checkpoint
+	key_lead=0.
+	aligned_on_stool=false
+	sprinted_from_table=false
 	clear_controls()
 	camera_yaw = 0.0
 	camera_pitch = deg_to_rad(24)
@@ -600,19 +631,26 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	player.reset_at(practice_spawn(from_checkpoint))
 	practice_ghost.begin(0 if challenge!=Challenge.NONE else from_checkpoint,player.position)
 	if restore: restore_foothold()
+	if ledge==18: dispatch.land(ledge,elapsed)
 	pose_motion(Vector3(elapsed,0,0))
 	if practice_start: face_target()
 	game_camera(1.0,true)
 	update_hud()
+
+func silence_run() -> void:
+	audio.stop()
+	footfall.stop()
+	stride_audio.stop()
+	dispatch.voice.stop()
+	art.keys.silence()
+	rooftop_ambience.silence()
 
 func toggle_pause() -> void:
 	if phase in ["playing","interrupted"]:
 		remember_foothold()
 		phase = "paused"
 		player.animations.active=false
-		art.keys.silence()
-		stride_audio.stop()
-		rooftop_ambience.silence()
+		silence_run()
 		clear_controls()
 	elif phase == "paused":
 		resume_run()
@@ -621,13 +659,12 @@ func toggle_pause() -> void:
 
 func interrupt_run() -> void:
 	retry_save()
+	if phase=="won":silence_run()
 	if phase not in ["playing","interrupted"]: return
 	remember_foothold()
 	phase="interrupted" if touch_web else "paused"
 	player.animations.active=false
-	art.keys.silence()
-	stride_audio.stop()
-	rooftop_ambience.silence()
+	silence_run()
 	clear_controls()
 	update_hud()
 
@@ -643,8 +680,13 @@ func _notification(what: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not web and event is InputEventKey and event.pressed and not event.echo and phase in ["paused","won"]:
-		if event.physical_keycode==KEY_V:
-			web_command(["film_close"] if film.active else ["film","highlight",.5,true])
+		if event.physical_keycode==KEY_I and not film.postcard.is_empty():
+			web_command(["film_close"] if film.active else ["film","postcard",1.,true])
+			return
+		var race:=not film.finish_result.is_empty()
+		if event.physical_keycode==KEY_V or (race and event.physical_keycode==KEY_H):
+			var pick:="finish" if race and event.physical_keycode==KEY_V else "highlight"
+			web_command(["film_close"] if film.active else ["film",pick,.5,pick!="finish"])
 			return
 	if film.active: return
 	if phase == "playing" and not web:
@@ -683,7 +725,7 @@ func _input(event: InputEvent) -> void:
 			elif key == KEY_TAB and phase == "playing" and not web:
 				web_command(["branch"])
 			elif key == KEY_F and phase == "playing":
-				face_target()
+				manual_align()
 			elif key == KEY_1 and phase == "paused" and not web:
 				set_hint("route_ring",not show_route_ring)
 			elif key == KEY_2 and phase == "paused" and not web:
@@ -696,12 +738,18 @@ func _input(event: InputEvent) -> void:
 				set_hint("rescue_hints",not rescue_hints)
 			elif key == KEY_6 and phase == "paused" and not web:
 				set_hint("manual_grip",not manual_grip)
+			elif key == KEY_R and phase == "won" and not web:
+				web_command(["review_segment"])
 			elif key == KEY_R and phase == "paused" and not web:
 				start_run(practice_start,false,challenge)
 			elif key == KEY_BACKSPACE and phase in ["paused","won"] and not web:
 				show_intro()
 
 func on_jump(from_spring: bool, ground_jump: bool) -> void:
+	hud_clock=.06 # Refresh the trajectory and web HUD at the end of this tick.
+	var fast:=ground_jump and player.air_speed>player.WALK_SPEED+.1
+	dispatch.jump(ledge,elapsed,player.position,ground_jump,fast)
+	if ledge==2 and fast: sprinted_from_table=true
 	film.jump(elapsed,from_spring,ledge)
 	if not practice_start and ground_jump:
 		airmail.takeoff(elapsed,player.position.y)
@@ -714,13 +762,16 @@ func on_jump(from_spring: bool, ground_jump: bool) -> void:
 		play_sound(SPRING_SOUND,.9 if ledge==Islands.Branches.BED else 1.12)
 	else:
 		notice=""
-		play_sound(JUMP_SOUND,1.05)
+		if not ground_jump:
+			play_sound(JUMP_SOUND,1.12)
+		else:
+			play_sound(SPRINT_SOUND if fast else PUSH_SOUND,1.02 if player.jump_count%2 else .98)
 
-func play_sound(stream: AudioStream, pitch := 1.0) -> void:
+func play_sound(stream: AudioStream, pitch := 1.0, level := -9.) -> void:
 	if muted: return
 	audio.stream = stream
 	audio.pitch_scale = pitch
-	audio.volume_db = -9
+	audio.volume_db = level
 	audio.play()
 
 func play_contact(index: int, volume: float, pitch: float) -> void:
@@ -736,6 +787,7 @@ func on_step(index: int, running: bool) -> void:
 	if index!=9: play_contact(index,-23. if running else -28.,1.42 if running else 1.27)
 
 func on_grip(index: int) -> void:
+	dispatch.cancel_attempt()
 	airmail.cancel()
 	film.grip(elapsed)
 	play_contact(index,-23.,1.65)
@@ -759,12 +811,29 @@ func finish_drill(index: int) -> void:
 
 func on_landing(index: int, strength: float) -> void:
 	if phase != "playing": return
+	var photographed:=index==10 and ledge in [9,10,Islands.Branches.FAN] and not practice_start \
+		and challenge==Challenge.NONE and film.takeoff.is_finite() \
+		and art.upper_face(10,player.position,11)==Vector3.INF \
+		and art.upper_face(10,film.photo_from,11)!=Vector3.INF and film.remember_postcard()
 	film.land(elapsed,index)
+	var earned_before:=dispatch.earned
+	dispatch.land(index,elapsed,player.position)
+	var highlight:=dispatch.reward.get_slice(" · ",0) if dispatch.earned!=earned_before else ""
+	if not highlight.is_empty(): film.keep_stamp(dispatch.earned^earned_before,highlight,elapsed)
 	if not practice_start:
 		var forward:=index!=ledge and art.stage(index)>=art.stage(ledge)
-		if airmail.land(elapsed,player.position,camera_yaw,forward):
-			film.mark(("金翼領航" if airmail.count>=6 else "紙飛機編隊")+" ×%d"%airmail.count,elapsed)
-			play_sound(art.keys.TONE,2. if airmail.count>=6 else 1.5)
+		if airmail.land(elapsed,player.position,camera_yaw,forward,art.stage(index),index==Islands.ROUTE.size()-1):
+			var wings:=airmail.formation_name()
+			highlight=wings if highlight.is_empty() else wings+" · "+highlight
+			# A stamp, the turntable rhythm and the final warning each need
+			# their own space. A silent formation still counts for the film.
+			var warning:=dispatch.finish_at>=elapsed and dispatch.finish_at-elapsed<=3.
+			if dispatch.earned==earned_before and dispatch.beat_end<elapsed and not warning:
+				var call:=airmail.formation_sound()
+				if call: play_sound(call,1.05 if airmail.count>=6 else 1.,-13.)
+				else: play_sound(art.keys.TONE,2. if airmail.count>=6 else 1.5)
+	if photographed: dispatch.snap(elapsed,player.position,camera_yaw,camera_reach,airmail.launch.is_empty())
+	if not highlight.is_empty():film.mark(highlight,elapsed)
 	if strength>0. and not muted:
 		footfall.stream=art.landing_sound(index)
 		footfall.volume_db=lerpf(-24.,-9.,strength)
@@ -807,6 +876,8 @@ func on_landing(index: int, strength: float) -> void:
 	elif index==segment_ghost.FINISH:
 		segment_ghost.exit_segment(elapsed,player.position)
 	ledge = index
+	if index==8: aim_from_record()
+	if index==13: bollard_origin=player.position
 	if index in Islands.CHECKPOINTS and index>highest_checkpoint:
 		highest_checkpoint=index
 	art.branches.land(index)
@@ -839,7 +910,7 @@ func on_landing(index: int, strength: float) -> void:
 			if practice_times.finish(practice_start,elapsed,falls):
 				practice_ghost.finish(practice_start,elapsed,player.position,old,practice_times.records[practice_start])
 				save_record()
-		play_sound(SUMMIT_SOUND)
+		play_sound(ARRIVAL_SOUNDS.get(dispatch.arrival,SUMMIT_SOUND))
 	elif index == Islands.ROUTE.size()-1:
 		phase = "won"
 		rooftop_ambience.silence()
@@ -851,9 +922,10 @@ func on_landing(index: int, strength: float) -> void:
 			resumed_summary="續玩登頂 %s · 續玩最快 %s" % [summit_times.clock(time),summit_times.clock(resumed_best_cs)]
 		else:
 			segment_ghost.finish_ascent(elapsed)
+			summit_review=summit_times.review(Islands.CHECKPOINTS,practice_unlocks)
 			best=maxf(best,snappedf(player.position.y,.1))
 		save_record()
-		play_sound(SUMMIT_SOUND)
+		play_sound(ARRIVAL_SOUNDS.get(dispatch.arrival,SUMMIT_SOUND))
 	elif index!=0:
 		bookmark_clock=2.
 	hud_clock = .06 # Publish the landing after this tick's height and pickup updates.
@@ -925,6 +997,8 @@ func _physics_process(delta: float) -> void:
 	var leaving:=practice_start!=0 and player.is_on_floor()
 	var before:=player.position
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
+	if player.hook.time_left>0.: dispatch.cancel_attempt()
+	dispatch.advance(elapsed,player.position)
 	if player.hook.time_left>0. or player.grab.active: airmail.cancel()
 	airmail.advance(elapsed)
 	var pace:=Vector2(player.velocity.x,player.velocity.z).length()
@@ -933,9 +1007,9 @@ func _physics_process(delta: float) -> void:
 		if leaving:
 			var target:=art.destination(ledge,alternate)
 			if target>=0:
-				jump_review.begin(target,before,art.stop_position(target),player.get_real_velocity(),player.GRAVITY)
+				jump_review.begin(target,before,approach_point(target),player.get_real_velocity(),player.GRAVITY)
 		if jump_review.target_id>=0:
-			jump_review.record(player.position,art.stop_position(jump_review.target_id),delta)
+			jump_review.record(player.position,approach_point(jump_review.target_id),delta)
 	if phase=="playing":
 		if practice_start and challenge==Challenge.NONE: practice_ghost.record(elapsed,player.position)
 		if practice_start and not practice_ghost.selected.is_empty():
@@ -971,6 +1045,7 @@ func _physics_process(delta: float) -> void:
 	if player.position.y < -9:
 		film.takeoff=Vector3.INF
 		airmail.cancel()
+		dispatch.cancel_attempt()
 		if practice_start: end_practice_flight(true)
 		clear_controls()
 		if challenge==Challenge.DRILL:
@@ -995,7 +1070,7 @@ func _physics_process(delta: float) -> void:
 		game_camera(delta,true)
 	else:
 		game_camera(delta)
-	film.capture(elapsed)
+	film.capture(elapsed,dispatch.result if phase=="won" else "")
 	if phase=="playing" and not muted: rooftop_ambience.blend(player.position.y,delta)
 	hud_clock += delta
 	if player.grab.active or (player.is_on_floor() and move.is_zero_approx() and not player.coasting()): landing_guide.hide()
@@ -1010,18 +1085,66 @@ func intro_camera() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	var portrait := viewport_size.x < viewport_size.y
 	camera.look_at(Vector3(.1 if portrait else -4.14,.38 if portrait else 2.29,-3.5), Vector3.UP)
+	dispatch.at_berth(menu_time,portrait)
 
 func orbit(dx: float, dy: float) -> void:
 	frame_aerial=false
 	recenter_camera = true
 	camera_yaw = wrapf(camera_yaw-dx*3.55,-PI,PI)
 	camera_pitch = clampf(camera_pitch+dy*2.25,deg_to_rad(9),deg_to_rad(72))
+	if ledge==1 and not alternate and player.is_on_floor() and absf(dx)>.0001 and absi(bearing(to_target(2)))<=6:
+		aligned_on_stool=true
 
-func face_target() -> void:
-	var next:=art.destination(ledge,alternate)
-	if next<0: return
-	frame_aerial=aiming_at_aerial()
-	var target:=art.aerial.global_position if frame_aerial else art.stop_position(next)
+func manual_align() -> void:
+	if ledge==1 and not alternate and player.is_on_floor(): aligned_on_stool=true
+	if ledge==13 and player.is_on_floor(): bollard_origin=player.position
+	face_target()
+
+func aim_from_record() -> void:
+	# The near grooves carry a runner towards the back of the piano. Lead
+	# towards the white keys, sampling once so waiting never turns the view.
+	var disc:=art.platter
+	var arm:=(player.position-disc.global_position).slide(Vector3.UP)
+	# A sole at the bevel may step onto stationary wood. Leave a small
+	# clearance there so a sliver of support cannot shift an established line.
+	var margin:=disc.RADIUS-arm.length()-Climber.FOOT_RADIUS
+	var support:=smoothstep(Climber.FOOT_RADIUS*.1,Climber.FOOT_RADIUS*.65,margin)
+	var moving:=arm.rotated(Vector3.UP,-disc.SPEED*.16)
+	key_lead=.50*support*smoothstep(0.,Climber.FOOT_RADIUS,-moving.x)
+
+func climb_step(next: int) -> Vector3:
+	if not rescue_hints or not player.is_on_floor() or player.grab.active or player.grounded_ledge!=ledge:
+		return Vector3.INF
+	if player.ability in ["jet","double"] or player.hook.time_left>0.: return Vector3.INF
+	return art.upper_face(ledge,player.position,next)
+
+# Hold the same bearing target through takeoff, flight and practice review.
+# At the back of the bollard the normal line clips the container corner.
+# Aim tangent to the boot there, then intersect the real deck farther along.
+func container_approach() -> Vector3:
+	var top: Vector3=Islands.ROUTE[14]
+	var target:=top+Vector3.BACK*.84
+	var half:=Islands.CONTAINER_SIZE*.5
+	var near_z:=top.z+half.z
+	var run:=maxf(.01,top.x-half.x-bollard_origin.x)
+	var clearance:=near_z+Climber.FOOT_RADIUS+.007
+	var slope:=minf(-.001,(clearance-bollard_origin.z)/run)
+	var depth:=bollard_origin.z+slope*(target.x-bollard_origin.x)
+	if depth<=target.z: return target
+	target.z=minf(near_z-.09,depth)
+	target.x=clampf(bollard_origin.x+(target.z-bollard_origin.z)/slope,top.x,top.x+half.x-.15)
+	return target
+
+func approach_point(next: int) -> Vector3:
+	if ledge==8 and next==9:return Islands.ROUTE[9]+Vector3.BACK*key_lead
+	if ledge==13 and next==14:return container_approach()
+	return art.stop_position(next)
+
+# Horizontal vector shared by the compass and the deliberate recenter action.
+# Reading a bearing must not rotate the camera or arm a grapple.
+func to_target(next: int, step:=Vector3.INF) -> Vector3:
+	if step!=Vector3.INF: return step-player.position
+	var target:=art.aerial.global_position if aiming_at_aerial() else approach_point(next)
 	if next==Islands.Branches.PENDULUM: target=art.branches.pendulum.low_point
 	if next==Islands.Branches.LIFT: target=art.branches.lift.boarding_point()
 	if ledge==Islands.Branches.TAPE and player.is_on_floor():
@@ -1035,7 +1158,22 @@ func face_target() -> void:
 		offset-=bob.bob_at(bob.ANGLE)-bob.position
 	elif ledge==Islands.Branches.LIFT and player.is_on_floor():
 		offset-=art.branches.lift.exit_dock-art.branches.lift.position
+	return offset
+
+func bearing(offset: Vector3) -> int:
+	var screen:=Vector2(offset.x,offset.z).rotated(camera_yaw)
+	if screen.is_zero_approx(): return 0
+	return roundi(rad_to_deg(atan2(screen.x,-screen.y))/3.)*3
+
+func face_target() -> void:
+	var next:=art.destination(ledge,alternate)
+	if next<0: return
+	# Returning from the fan is also an explicit re-aim after the disc moved.
+	if ledge==8 and next==9 and player.is_on_floor(): aim_from_record()
+	frame_aerial=aiming_at_aerial()
+	var offset:=to_target(next,climb_step(next))
 	var direction := Vector2(offset.x,offset.z).normalized()
+	if direction.is_zero_approx(): return
 	recenter_camera = true
 	camera_yaw = atan2(-direction.x,-direction.y)
 	camera_pitch = deg_to_rad(26)
@@ -1056,6 +1194,17 @@ func boom_clearance(back: Vector3) -> float:
 		if not hit.is_empty():
 			var fraction:=camera_ray.from.distance_to(hit.position)/camera_ray.from.distance_to(camera_ray.to)
 			distance=minf(distance,maxf(.42,fraction*swept_distance-.16))
+	# The scanned props are deliberately excluded from the expensive box
+	# sweep. On a lower shelf the centre ray can just skim the rim while one
+	# shoe disappears. Test the stance width only on those recessed surfaces.
+	if distance>=FULL_BODY_DISTANCE and ledge in [7,10,12] and player.is_on_floor() and player.position.y<Islands.ROUTE[ledge].y-.28:
+		var side:=Vector3(back.z,0,-back.x).normalized()*.22
+		for sign_x: float in [-1.,1.]:
+			camera_ray.from=player.position+Vector3.UP*.10+side*sign_x
+			var hit:=space.intersect_ray(camera_ray)
+			if not hit.is_empty():
+				var fraction:=camera_ray.from.distance_to(hit.position)/camera_ray.from.distance_to(camera_ray.to)
+				distance=minf(distance,maxf(.42,fraction*swept_distance-.16))
 	return distance
 
 func game_camera(delta: float, snap := false) -> void:
@@ -1186,11 +1335,12 @@ func apply_quality() -> void:
 # encoder runs during normal gameplay.
 func draw_film_frame() -> void:
 	if film.active and web:
-		web.filmFrame(film.cursor,film.duration(),film.title)
+		web.filmFrame(film.cursor,film.duration(),film.caption(),film.photograph)
 
 func _process(delta: float) -> void:
 	if film.active:
 		film.advance(delta)
+		if native_label and film.decider: native_label.text="重播 · "+film.caption()+"    V 返回"
 		art.branches.tape.clear_foreground(camera.position,player.model.global_position)
 		return
 	if adjust_rendering and phase=="playing" and quality.sample(delta):
@@ -1231,6 +1381,14 @@ func aiming_at_aerial() -> bool:
 func tracking_aerial() -> bool:
 	return frame_aerial and ledge==Islands.Branches.AWNING and player.position.distance_squared_to(art.aerial.global_position)<25.
 
+func flight_cue(stepping: bool) -> String:
+	if phase!="playing": return ""
+	if dispatch.finish_at>=0.: return dispatch.cue(ledge,elapsed)
+	if stepping or player.grab.active or player.hook.time_left>0. or alternate or not rescue_message.is_empty():
+		if dispatch.beat_end>elapsed: return "接拍　%.1f 秒"%dispatch.seconds_left(dispatch.beat_end,elapsed)
+		return ""
+	return dispatch.cue(ledge,elapsed)
+
 func update_hud() -> void:
 	# Keep the solar direction fixed for stable shadows. Higher rooftops
 	# catch more of the amber light above the cool street canyon.
@@ -1240,15 +1398,30 @@ func update_hud() -> void:
 	light.light_energy=.66+.055*warmth if night else .87+.05*warmth
 	var next:=art.destination(ledge,alternate)
 	if aiming_at_aerial(): next=3
+	var step:=climb_step(next) if phase=="playing" else Vector3.INF
+	var stepping:=step!=Vector3.INF
+	var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
+	var climb_tip:=""
+	if stepping:
+		destination=Islands.UPPER_FACES[ledge]
+		climb_tip="輕推向前跳上"+destination
+		if ledge==10 and step==Islands.ROUTE[10]:
+			destination="相機頂"
+			climb_tip="推盡向前跳上相機頂"
+		elif ledge==10: climb_tip="輕推跳向鏡頭頂，半空放手"
+		elif ledge==17: climb_tip="沿斜面行上紙盒頂"
+		elif ledge==23: climb_tip="對住梯頂，輕推前逐級跳"
 	var trial:=challenge in [Challenge.PRECISION,Challenge.DRILL]
 	if trial and phase=="playing" and precision.next_target()<=precision.GOAL:
 		precision.show_target(Islands.ROUTE[precision.next_target()],elapsed)
 	else: precision.hide()
 	landing_ring.visible = show_route_ring and phase == "playing" and next>=0 and not trial
-	if landing_ring.visible and art.branches.bodies.has(next):
+	if landing_ring.visible and not stepping and art.branches.bodies.has(next):
 		landing_ring.visible = art.branches.bodies[next].collision_layer!=0
 	if landing_ring.visible:
-		var target:=art.stop_position(next)
+		var target:=step if stepping else approach_point(next)
+		landing_ring.scale=Vector3.ONE*(.6 if ledge==13 and next==14 else 1.)
+		if ledge==8 and next==9 and key_lead>.30: landing_ring.scale=Vector3.ONE*.55
 		# Leave the ring above raised fittings such as keys and tape reels.
 		var visible_top: float = {6:.12,9:.095,14:.06,17:.055,24:.10}.get(next,.05)
 		landing_ring.position = target+Vector3.UP*visible_top
@@ -1256,6 +1429,8 @@ func update_hud() -> void:
 	var goal := practice_goal if practice_start else Islands.ROUTE.size()-1
 	var remaining := 0.0 if phase=="won" else snappedf(snappedf(maxf(0.,Islands.ROUTE[goal].y-player.position.y),.01),.1)
 	var checkpoint_name:=art.stop_name(highest_checkpoint) if highest_checkpoint>0 else ""
+	var course:=to_target(next,step) if phase=="playing" and next>=0 else Vector3.ZERO
+	var preview: String=Islands.Branches.PREVIEWS[Islands.Branches.FORKS[ledge]] if can_branch() and not alternate else ""
 	var rider_hint:=""
 	if phase=="playing" and player.is_on_floor() and not player.grab.active:
 		rider_hint=art.branches.arcade.hint(ledge)
@@ -1264,8 +1439,14 @@ func update_hud() -> void:
 			rider_hint=art.branches.tape.rider_hint(player.position)
 		elif player.grounded_ledge==Islands.Branches.FAN and not player.jet_armed:
 			rider_hint=art.branches.fan.rider_hint(player.position,art.stop_name(next))
+		# A corner landing on the peg can leave a metre more to run than
+		# starting at the hinge. Leave the short jump and spring route alone.
+		elif ledge==20 and player.grounded_ledge==20 and next==21 and not alternate \
+				and rescue_hints and notice.is_empty() and rescue_message.is_empty() \
+				and player.ability.is_empty() and course.slide(Vector3.UP).length_squared()>4.5*4.5:
+			rider_hint="夾尾較遠 · 推盡加速跳"
 	var approach:=""
-	if phase=="playing" and alternate and player.is_on_floor() and not player.grab.active:
+	if phase=="playing" and alternate and not stepping and player.is_on_floor() and not player.grab.active:
 		approach=art.branches.approach_hint(next,art.stop_name(art.destination(next,false)))
 	var grip_action:=""
 	if player.grab.active: grip_action="撐上" if player.grab.can_pull_up() else "攀爬中"
@@ -1311,7 +1492,8 @@ func update_hud() -> void:
 			for id: int in practice_ghost.records:
 				practice_lines.ghosts[str(id)]=practice_ghost.records[id].keys()
 		if phase in ["paused","won"]:
-			web.filmReady(film.recent.size()>=2,film.moment if film.highlight.size()>=2 else "")
+			web.filmReady(film.recent.size()>=2,film.moment if film.highlight.size()>=2 else "",film.available_stamps(),
+				not film.finish_result.is_empty(),0 if film.postcard.is_empty() else (2 if ledge==10 else 1))
 		if phase in ["intro","paused"]:
 			var job:=weekly.job()
 			web.delivery(job.label,art.stop_name(job.from),art.stop_name(job.goal),weekly.record_line(),weekly.stamps,job.stamp)
@@ -1319,14 +1501,24 @@ func update_hud() -> void:
 		var message := notice if rider_hint.is_empty() else rider_hint
 		if not rescue_message.is_empty() and not notice.begins_with("尋回失物"): message=rescue_message
 		if not approach.is_empty(): message=approach
+		if stepping and not notice.begins_with("尋回失物"): message=climb_tip
 		if not hand_prompt.is_empty(): message=hand_prompt
 		elif player.grab.active: message = "沿邊推可橫移，向外拉住放手" if player.grab.can_pull_up() else "爬緊上去"
-		var destination:="電視銅環" if aiming_at_aerial() else (art.stop_name(next) if next>=0 else "")
-		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,can_branch(),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection,manual_grip,rescue_hints,challenge==Challenge.WEEKLY,JSON.stringify(precision.marks) if challenge==Challenge.PRECISION else "",
-			practice_start if precision.drill else 0,precision.chart() if trial and phase=="won" else "",
-			airmail.count,airmail.remaining(elapsed),airmail.best)
 		var show_pickups:=phase=="playing" and not player.spring_pad and not player.grab.active and player.hook.time_left<=0 and not tracking_aerial()
 		var hint: Node3D=art.pickups.visible_hint(camera,player) if show_pickups else null
+		var landing:=player.position+course
+		var focus:=Vector2(-1,-1)
+		var coins:=Rect2()
+		if hint and next>=0 and not camera.is_position_behind(landing):
+			focus=camera.unproject_position(landing)/get_viewport().get_visible_rect().size
+		if hint: coins=dispatch.stamp_bounds(camera,get_viewport().get_visible_rect().size)
+		web.update(phase,height,shown_best,mini(art.stage(ledge),goal),goal,sprint,elapsed,falls,player.jump_count,muted,message,destination,show_route_ring,show_landing_guide,can_branch(),art.stage(ledge)>=Islands.LAUNDRY_START,player.costumes.key,player.ability,player.ability_time,player.jet_armed,art.pickups.count,player.double_charges,art.pickups.ITEMS.size(),hook_hint,grip_action,"oil" if oil_paint.visible else "normal",summit_times.best_clock,result,pace,remaining,checkpoint_name,alternate,practice_unlocks,practice_name,segment_ghost.enabled,segment_ghost.best_ascent_cs>0,resume_name,resumed_ascent,JSON.stringify(practice_lines) if phase=="intro" else "",collection,manual_grip,rescue_hints,challenge==Challenge.WEEKLY,JSON.stringify(precision.marks) if challenge==Challenge.PRECISION else "",
+			practice_start if precision.drill else 0,precision.chart() if trial and phase=="won" else "",
+			airmail.count,airmail.remaining(elapsed),airmail.best,bearing(course),preview,aligned_on_stool,sprinted_from_table,focus.x,focus.y,stepping,
+			flight_cue(stepping),dispatch.result,phase=="playing" and dispatch.finish_at>elapsed and dispatch.finish_at-elapsed<=3.,
+			coins.position.x,coins.position.y,coins.end.x,coins.end.y,dispatch.rival(elapsed),
+			JSON.stringify(summit_review) if not summit_review.is_empty() else "",
+			dispatch.earned if dispatch.enabled and not dispatch.upper_only else -1,dispatch.duration(),dispatch.arrival)
 		if hint:
 			var viewport_size:=get_viewport().get_visible_rect().size
 			var centre:=camera.unproject_position(hint.global_position)/viewport_size
@@ -1374,9 +1566,17 @@ func update_hud() -> void:
 			native_label.text+="\n區段練習 · "+practice_name
 		elif resumed_ascent: native_label.text+="\n續玩攀登"
 		if phase=="playing" and airmail.count: native_label.text+="\n連跳 ×%d"%airmail.count
+		var cue:=flight_cue(stepping)
+		if not cue.is_empty(): native_label.text+="\n"+cue
+		if phase=="won" and dispatch.result: native_label.text+="\n"+dispatch.result
+		if phase in ["paused","won"] and dispatch.enabled and not dispatch.upper_only:
+			native_label.text+="\n今局船票 · %d / 4 · %d 秒"%[dispatch.count(),dispatch.duration()]
 		if phase in ["paused","won"] and airmail.best: native_label.text+="\n最長連跳 ×%d"%airmail.best
 		if phase in ["intro","paused"]: native_label.text+="\nN   "+("轉到黃昏" if night else "花燈夜港")
-		if phase in ["paused","won"]: native_label.text+="\nBackspace · 主畫面    V · 精彩重播"
+		if phase in ["paused","won"]:
+			native_label.text+="\nBackspace · 主畫面    "
+			native_label.text+="V · 精彩重播" if film.finish_result.is_empty() else "V · 衝線重播    H · 精彩重播"
+			if not film.postcard.is_empty(): native_label.text+="    I · 古董相機留影"
 		if native_save.status in ["error","blocked","conflict"]:
 			native_label.text+="\n存檔未更新 · "+error_string(native_save.last_error) if native_save.status=="error" else "\n今局暫存 · 存檔受阻或已由另一個實例更新"
 		elif native_save.status=="recovered": native_label.text+="\n已由可讀存檔恢復 · 原檔保留"
@@ -1387,7 +1587,10 @@ func update_hud() -> void:
 		if phase in ["intro","paused"]:
 			for card: Array in art.lost_property.cards():
 				native_label.text+="\n%s · %s" % ["已尋回 "+card[0] if card[2] else card[0],card[1]]
-		if phase!="intro" and not checkpoint_name.is_empty():native_label.text+="\nCheckpoint · "+checkpoint_name
+		if phase=="playing" and next>=0 and player.is_on_floor() and not player.grab.active:
+			native_label.text+="\n%s %s" % [direction_arrow(course),climb_tip if stepping else destination]
+			if not preview.is_empty(): native_label.text+="    Tab · "+preview
+		if phase!="intro" and not checkpoint_name.is_empty():native_label.text+="\n已到達 Checkpoint · "+checkpoint_name
 		if hook_hint!="" and phase=="playing": native_label.text+="\n飛爪 · "+hook_hint
 		if not rescue_message.is_empty(): native_label.text+="\n"+rescue_message
 		if not hand_prompt.is_empty(): native_label.text+="\n"+hand_prompt
@@ -1395,4 +1598,11 @@ func update_hud() -> void:
 		if not rider_hint.is_empty():native_label.text+="\n"+rider_hint
 		if not approach.is_empty():native_label.text+="\n%s · %s" % [art.stop_name(next),approach]
 		if phase in ["intro","paused","won"] and not result.is_empty(): native_label.text+="\n"+result
+		if phase=="won" and not summit_review.is_empty():
+			for i in Islands.CHECKPOINTS.size():
+				var duration: int=summit_review.times[i]
+				var finish: int=Islands.CHECKPOINTS[i]
+				native_label.text+="\n"+art.stop_name(finish)+"　"+(summit_times.clock(duration) if duration>0 else "—")
+			if summit_review.practice:
+				native_label.text+="\nR · 練習最花時間嘅一段　"+art.stop_name(summit_review.practice)+"出發"
 		if not pace.is_empty(): native_label.text+="\n"+pace

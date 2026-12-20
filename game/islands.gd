@@ -14,6 +14,7 @@ const ROUTE := [
 	Vector3(-8.82,20.65,-1.10)
 ]
 const Branches = preload("res://game/branch_routes.gd")
+const Fittings = preload("res://game/depot_fittings.gd")
 var branches := Branches.new()
 var pickups := preload("res://game/pickups.gd").new()
 var lost_property := preload("res://game/lost_property.gd").new()
@@ -33,6 +34,9 @@ const NAMES := ["士多天台","絲絨腳凳","木茶几","膽機電視","皮喼
 const SHOE = preload("res://assets/props/sneaker.glb")
 const STEREO = preload("res://assets/props/boombox.glb")
 const CAMERA = preload("res://assets/props/camera.glb")
+const CAMERA_ANGLE := 30.
+const CAMERA_BODY_FRONT := .70
+const Climber = preload("res://game/climber.gd")
 const CAR = preload("res://assets/props/car.glb")
 var detailed_props: Array[RID] = []
 const CITY := [preload("res://assets/city/building-small-a.glb"),preload("res://assets/city/building-small-c.glb"),preload("res://assets/city/building-small-d.glb"),preload("res://assets/city/building-garage.glb")]
@@ -42,6 +46,7 @@ const CROSSING = preload("res://assets/city/road-intersection.glb")
 func _ready() -> void:
 	windscreen.shader=preload("res://game/harbour_glass.gdshader")
 	var laundry := preload("res://game/laundry.gd").new(self)
+	var fittings:=Fittings.new(self)
 	for index in ROUTE.size():
 		var body := StaticBody3D.new()
 		body.set_meta("ledge",index)
@@ -82,7 +87,7 @@ func _ready() -> void:
 			9:
 				body.add_child(keys)
 				keys.build(self,body)
-			10: model_prop(body,CAMERA,3.1,Vector3(0,30,0))
+			10: model_prop(body,CAMERA,3.1,Vector3(0,CAMERA_ANGLE,0))
 			11: skateboard(body)
 			12: model_prop(body,CAR,4.05,Vector3(0,28,0))
 			13: bollard(body)
@@ -109,6 +114,13 @@ func _ready() -> void:
 				body.rotation.y=deg_to_rad(-30)
 				laundry.folding_ladder(body)
 			24: laundry.parasol(body)
+		match index:
+			1:fittings.seam(body)
+			15:fittings.drum_face(body)
+			16:fittings.beam_splice(body)
+			17:fittings.paper_tube(body)
+			18:fittings.sorting_desk(body)
+			23:fittings.step_grips(body)
 		# Group only immobile trim, never the keyboard, turntable or carriers.
 		if index in [1,7,11,13,15,16,19,20,21,22,23,24]:
 			batch_static_trim(body)
@@ -189,6 +201,34 @@ func stop_position(id: int) -> Vector3:
 	if id==7: return ROUTE[7]+SPEAKER_TOP
 	if id==8: return platter.global_position+Vector3.UP*platter.TOP
 	return branches.target(id) if Branches.STOPS.has(id) else ROUTE[id]
+
+# The lower face and the takeoff face have the same persistent stop ID.
+# These are points on the existing geometry, never replacement colliders.
+const UPPER_FACES := {7:"音響頂",10:"鏡頭頂",12:"車頂",17:"紙盒頂",23:"梯頂"}
+func upper_face(id: int, foot: Vector3, next: int) -> Vector3:
+	if next<0 or not UPPER_FACES.has(id): return Vector3.INF
+	# A 1.28 m apex leaves effectively no travel past a steep lip at 1.25 m.
+	var crown: Vector3=ROUTE[id]
+	if stop_position(next).y-foot.y<=1.21:
+		# The outer brass ring is almost as high as the camera body. A toe
+		# still on that ring has not reached the deck behind it for a photo.
+		if id==10 and next==11 and foot.y<crown.y:
+			var depth:=(foot-crown).dot(Vector3.BACK.rotated(Vector3.UP,deg_to_rad(CAMERA_ANGLE)))
+			if depth>CAMERA_BODY_FRONT+Climber.FOOT_RADIUS:return crown
+		return Vector3.INF
+	if id==10 and foot.y<crown.y-.56:
+		# The lip above the lens needs a second jump onto the camera body.
+		# The fold-out rail sits in front of the round lens. Aim at its
+		# near edge there, so a diagonal hop clears the protruding bezel.
+		var front:=Vector3.BACK.rotated(Vector3.UP,deg_to_rad(CAMERA_ANGLE))
+		var reach:=smoothstep(1.,1.19,(foot-crown).dot(front))
+		var side:=absf((foot-crown).dot(front.cross(Vector3.UP)))
+		# At the shelf ends the diagonal intersects the near face of
+		# the brass rim first. Shift the aim point by at most 7 cm.
+		var edge:=smoothstep(.43,.58,side)
+		return crown-Vector3.UP*.20+front*lerpf(.47,.58+edge*.07,reach)
+	if id==17: crown.x=clampf(foot.x,crown.x-1.42,crown.x+1.42)
+	return crown
 
 func model_prop(body: StaticBody3D, scene: PackedScene, span: float, angles: Vector3) -> void:
 	var pivot := Node3D.new()

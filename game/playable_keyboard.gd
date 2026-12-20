@@ -27,6 +27,7 @@ var voice_index := 0
 func build(art: Props, body: StaticBody3D) -> void:
 	# The cabinet is recessed below the keys. Its back panel and cheeks can
 	# support the climber independently when they step off the instrument.
+	body.set_meta("keyboard_case",true)
 	art.solid(body,Vector3(0,-.20,0),Vector3(4.25,.31,1.75),"a65442",.07)
 	art.solid(body,Vector3(0,-.029,-.59),Vector3(4.18,.060,.57),"465256",.02)
 	for side: float in [-1.,1.]:

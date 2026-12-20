@@ -66,12 +66,12 @@ static func frame(i: int, t: float, portrait: bool) -> Transform3D:
 	var bank:=.57*sin(6.*t) if i==2 else (1.-2.*i)*(.84-1.16*smoothstep(.18,.89,t))
 	return Transform3D(axis*Basis(Vector3.BACK,bank),p)
 
-static func ribbons(portrait: bool) -> ArrayMesh:
+static func ribbons(portrait: bool, leader_only:=false) -> ArrayMesh:
 	# Bake each wake along the actual flight path. The shader reveals a short
 	# section by simulation time, so no per-frame mesh rebuild or particles.
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 3:
+	for i in range(2 if leader_only else 0,3):
 		tool.set_color(COLOURS[i])
 		for step in 40:
 			for id in [0,1,2,2,1,3]:

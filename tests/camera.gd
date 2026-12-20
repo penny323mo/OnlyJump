@@ -9,6 +9,7 @@ func visible_climber() -> bool:
 		if not game.camera.is_position_in_frustum(target) or pixel.y<.03 or pixel.y>.97:return false
 		var ray:=PhysicsRayQueryParameters3D.create(game.camera.position,target)
 		ray.exclude=[game.player.get_rid()]
+		ray.collide_with_areas=true
 		if not space.intersect_ray(ray).is_empty():return false
 	return true
 
@@ -86,6 +87,65 @@ func check_flight_framing() -> bool:
 	game.start_run()
 	return check(is_zero_approx(game.speed_view) and is_equal_approx(game.camera.fov,59.),"restart clears sprint lens")
 
+# Test the painted metal itself. A ray against the walkable surfaces alone
+# cannot see the unwalkable shaft between the eye and the record.
+func crosses_post(from: Vector3,to: Vector3,low: float,high: float,radius: float) -> bool:
+	if minf(from.y,to.y)>high or maxf(from.y,to.y)<low:return false
+	var a:=from
+	var b:=to
+	if absf(from.y-to.y)>.00001:
+		a=from.lerp(to,inverse_lerp(from.y,to.y,clampf(from.y,low,high)))
+		b=from.lerp(to,inverse_lerp(from.y,to.y,clampf(to.y,low,high)))
+	a.y=0.
+	b.y=0.
+	return Geometry3D.get_closest_point_to_segment(Vector3.ZERO,a,b).length()<radius
+
+func check_record_view() -> bool:
+	var disc:=game.art.platter
+	var p:=game.player
+	var blocked:=0
+	var checked:=0
+	for zoom:float in [Game.DEFAULT_CAMERA_REACH,Game.CLOSEST_ZOOM,Game.FARTHEST_ZOOM]:
+		game.start_run()
+		game.camera_reach=zoom
+		p.grab.rng.seed=2
+		await frames(8)
+		p.reset_at(disc.global_position+Vector3.UP*disc.TOP+Vector3(-.6,.05,-.3).rotated(Vector3.UP,disc.SPEED*.1))
+		await frames(12)
+		if not check(game.ledge==8 and p.standing_platform==disc,"test starts on the near grooves"):return false
+		game.web_command(["align"])
+		var yaw:=game.camera_yaw
+		for tick in range(20,91):
+			if tick==26:
+				game.web_command(["sprint",true])
+				game.web_command(["stick",0.,-4.82/p.RUN_SPEED])
+			if tick==40:game.web_command(["jump"])
+			if tick==42:game.web_command(["sprint",false])
+			if p.is_on_floor() and game.ledge==9:game.web_command(["stick",0.,0.])
+			await frames(1)
+			if not check(game.camera_yaw==yaw and game.camera_reach==zoom,"keep chosen heading and zoom while avoiding the pillar"):return false
+			var eye:=game.camera.position-Land.ROUTE[13]
+			for y:float in [.08,.64,1.20]:
+				var body:=p.position+Vector3.UP*y-Land.ROUTE[13]
+				checked+=1
+				if crosses_post(eye,body,-2.06,-.16,.33) or crosses_post(eye,body,-2.22,-2.02,.55):
+					if blocked<3:print("bollard in shot at tick ",tick," zoom ",zoom," eye ",eye," body ",body)
+					blocked+=1
+		if not check(game.ledge==9 and p.is_on_floor() and p.jump_count==1 and game.falls==0,"key landing after camera clearance"):return false
+	if not check(blocked==0,"%d of %d record sight lines cross the painted bollard" % [blocked,checked]):return false
+	# The decorative column has never supported the player below its narrow cap.
+	var top:Vector3=Land.ROUTE[13]
+	var ray:=PhysicsRayQueryParameters3D.create(top-Vector3.UP*.35,top-Vector3.UP*2.30,1)
+	ray.hit_from_inside=true
+	if not check(game.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(),"keep the passage underneath the bollard"):return false
+	ray.from=top+Vector3.UP*.25
+	ray.to=top-Vector3.UP*.25
+	var cap:=game.get_world_3d().direct_space_state.intersect_ray(ray)
+	if not check(not cap.is_empty() and cap.position.distance_to(top)<.005,"original bollard landing remains at its proper height"):return false
+	print("PASS clear bollard through record takeoff and landing at three zooms, ",checked," sight lines")
+	return true
+
+
 func run() -> void:
 	game=Game.new()
 	game.record_path=course_test_save
@@ -131,5 +191,6 @@ func run() -> void:
 	if not await check_flight_framing():return
 	if not await check_zoom():return
 	print("PASS pinch zoom changes camera distance, respects obstacles and preserves heading")
+	if not await check_record_view():return
 	game.free()
 	quit()

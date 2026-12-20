@@ -67,6 +67,91 @@ func takeoff(offset: Vector3) -> bool:
 	if not await reach_floor(9):return false
 	return check(mark.distance_to(p.position)<.10 and game.falls==0,"forecast matches the first key reached")
 
+func cross_from_near_grooves() -> bool:
+	var disc:=game.art.platter
+	var p:=game.player
+	var centre:=disc.global_position+Vector3.UP*disc.TOP
+	var keys: Vector3=Land.ROUTE[9]
+	for spot: Vector3 in [Vector3(-.6,.05,-.3),Vector3(-.6,.05,.3),Vector3(-.3,.05,.6)]:
+		for ticks in [13,14,15]:
+			game.start_run()
+			await frames(8)
+			p.reset_at(centre+spot.rotated(Vector3.UP,disc.SPEED*.1))
+			await frames(12)
+			if not check(game.ledge==8 and p.standing_platform==disc,"standing on moving grooves"):return false
+			game.show_route_ring=true
+			game.web_command(["align"])
+			var target:=game.approach_point(9)
+			var yaw:=game.camera_yaw
+			await frames(6)
+			game.update_hud()
+			if not check(target.z>keys.z and target.z<=keys.z+.51 and target.x==keys.x,"white key reference accounts for record drift"):return false
+			if not check(game.landing_ring.visible and game.landing_ring.position.slide(Vector3.UP).is_equal_approx(target.slide(Vector3.UP)),"ring on selected keys"):return false
+			if not check(game.approach_point(Land.Branches.FAN)==game.art.stop_position(Land.Branches.FAN),"fan branch unaffected"):return false
+			game.web_command(["sprint",true])
+			game.web_command(["stick",0.,-4.82/p.RUN_SPEED])
+			await frames(ticks)
+			game.web_command(["jump"])
+			await frames(2)
+			if not check(game.camera_yaw==yaw and game.approach_point(9)==target,"no camera follow or target shift in flight"):return false
+			game.web_command(["sprint",false])
+			if not await reach_floor(9):return false
+			if not check(game.falls==0 and p.jump_count==1 and game.art.stop_position(9)==keys,"land directly without changing the stage"):return false
+	game.start_run()
+	await frames(8)
+	p.reset_at(centre+Vector3(-.93,.05,0))
+	await frames(12)
+	game.web_command(["align"])
+	if not check(p.standing_platform==disc and game.approach_point(9)==keys,"keep the centre line with a boot over the bevel"):return false
+	p.reset_at(disc.global_position+Vector3.RIGHT*1.75)
+	await frames(12)
+	game.web_command(["align"])
+	if not check(game.approach_point(9)==keys and p.standing_platform==null,"stationary surround has no lead"):return false
+	p.reset_at(centre)
+	await frames(12)
+	game.web_command(["align"])
+	return check(game.approach_point(9)==keys,"starting over at the label retains centre aim")
+
+func reconsider_fan() -> bool:
+	var disc:=game.art.platter
+	var p:=game.player
+	var centre:=disc.global_position+Vector3.UP*disc.TOP
+	game.start_run()
+	await frames(8)
+	p.reset_at(centre+Vector3(.60,.05,0))
+	await frames(12)
+	game.show_route_ring=true
+	game.web_command(["align"])
+	var keys: Vector3=Land.ROUTE[9]
+	if not check(game.approach_point(9)==keys,"starting on the far side uses centre keys"):return false
+	for near_side in [true,false,true]:
+		game.web_command(["branch"])
+		var fan_yaw:=game.camera_yaw
+		if not check(game.alternate and game.bearing(game.to_target(Land.Branches.FAN))==0,"switch to the fan"):return false
+		await frames(roundi(PI/disc.SPEED*60.))
+		if not check(p.standing_platform==disc and game.camera_yaw==fan_yaw,"waiting for half a turn keeps the fan view"):return false
+		game.web_command(["branch"])
+		var target:=game.approach_point(9)
+		var yaw:=game.camera_yaw
+		game.web_command(["align"])
+		if not check(not game.alternate and target==game.approach_point(9) and is_equal_approx(game.camera_yaw,yaw),"returning from fan aims from the current grooves"):return false
+		if not check((target.z>keys.z)==near_side,"returning across the spindle changes the lead"):return false
+		game.update_hud()
+		if not check(game.landing_ring.visible and game.landing_ring.position.slide(Vector3.UP).is_equal_approx(target.slide(Vector3.UP)),"selected keys match the ring after changing route"):return false
+	var takeoff_target:=game.approach_point(9)
+	game.web_command(["sprint",true])
+	game.web_command(["stick",0.,-4.82/p.RUN_SPEED])
+	await frames(14)
+	game.web_command(["jump"])
+	await frames(7)
+	if not check(not p.is_on_floor(),"already airborne over the rim"):return false
+	game.web_command(["branch"])
+	game.web_command(["branch"])
+	if not check(game.approach_point(9)==takeoff_target,"do not move the keys under an airborne runner"):return false
+	game.web_command(["sprint",false])
+	if not await reach_floor(9):return false
+	return check(game.falls==0 and p.jump_count==1,"take the keys after reconsidering the fan")
+
 func run() -> void:
 	game=Game.new()
 	game.record_path=course_test_save
@@ -75,6 +160,8 @@ func run() -> void:
 	if not await walk_on_and_off():return
 	for offset: Vector3 in [Vector3(.50,0,-.85),Vector3(.50,0,.65)]:
 		if not await takeoff(offset):return
+	if not await cross_from_near_grooves():return
+	if not await reconsider_fan():return
 	await start_on(7)
 	if not await leap(8):return
 	if not check(game.player.ground_at(game.player.position,.16).get("collider")==game.art.platter,"incoming jump lands on the visible record"):return

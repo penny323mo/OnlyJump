@@ -139,6 +139,7 @@ func refresh(player: Climber, move: Vector2, tick: float) -> void:
 	var glide_left:=player.ability_time if player.ability=="glide" else 0.
 	if grounded:
 		horizontal = player.launch_horizontal(horizontal,move)
+		if player.grounded_ledge==15:at.origin.y+=player.reel_step(horizontal,tick,true)
 		speed = horizontal.length()
 		# move_and_slide adds the support's velocity at the runner on takeoff.
 		# Air steering still uses the runner's speed relative to the support.

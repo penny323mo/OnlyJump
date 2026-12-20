@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const SpringPad = preload("res://game/spring_pad.gd")
 const PlayableKeyboard = preload("res://game/playable_keyboard.gd")
+const JumpPose = preload("res://game/jump_pose.gd")
 const ToyTrack = preload("res://game/toy_track.gd")
 const LedgeGrab = preload("res://game/ledge_grab.gd")
 const COURIER = preload("res://assets/character/courier.glb")
@@ -49,6 +50,7 @@ var jump_count := 0
 var jump_buffer := 0.0
 var grace := 0.0
 var tap_direction := Vector2.ZERO
+var trim_contact:=KinematicCollision3D.new()
 var rebound_query := PhysicsTestMotionParameters3D.new()
 var rebound_contact := PhysicsTestMotionResult3D.new()
 var air_speed := 0.0
@@ -63,7 +65,7 @@ var animations: AnimationPlayer
 var pose := ""
 var foot_shadow := preload("res://game/foot_shadow.gd").new()
 var stance := preload("res://game/ground_stance.gd").new()
-var flight := preload("res://game/jump_pose.gd").new()
+var flight := JumpPose.new()
 var heading := Node3D.new()
 signal landed(ledge: int, strength: float)
 signal jumped(from_spring: bool, ground_jump: bool)
@@ -178,6 +180,87 @@ func launch_horizontal(horizontal: Vector2, direction: Vector2) -> Vector2:
 func takeoff_rise() -> float:
 	return clampf(track_velocity.y,0.,1.65) if track and is_on_floor() else 0.
 
+# The metal top has several overlapping seams a few millimetres tall.
+# Check the whole boot at the requested position. Clear a seam only when
+# the same deck is still under the next step, never while leaving the edge.
+func step_on_camera(horizontal: Vector2, delta: float) -> void:
+	var body:=stance.support as StaticBody3D
+	if not body or body.get_meta("ledge",-1)!=10:return
+	# Only the thin top plate, excluding the lower lens and the viewfinder.
+	if absf(global_position.y-body.global_position.y)>.04:return
+	var travel:=Vector3(horizontal.x,0.,horizontal.y)*delta
+	if not test_move(global_transform,travel,trim_contact,safe_margin,true) or trim_contact.get_collider()!=body:return
+	const CLEARANCE:=.025
+	var step:=global_transform
+	step.origin.y+=CLEARANCE
+	if test_move(step,travel,null,safe_margin,true):return
+	step.origin+=travel
+	if not test_move(step,Vector3.DOWN*(CLEARANCE+.005),trim_contact,safe_margin,true):return
+	if trim_contact.get_collider()!=body or trim_contact.get_normal().y<cos(floor_max_angle):return
+	var lift:=CLEARANCE+trim_contact.get_travel().y
+	if lift>=-.001:move_and_collide(Vector3.UP*(maxf(0.,lift)+.004))
+
+func reel_step(horizontal: Vector2, delta: float, launching: bool) -> float:
+	# The wooden flange is a 16 cm stair. Only lift a moving, planted
+	# boot whose next stride actually reaches the uphill rim of this reel.
+	var support:=stance.support as StaticBody3D
+	# On a convex tread the solver can briefly lose the floor manifold.
+	# Confirm actual contact beneath the sole before considering a step.
+	var verify:=not support
+	if verify: support=ground_at(global_position,.11).get("collider") as StaticBody3D
+	if not support or not support.has_meta("reel_exit"):return 0.
+	var local:=support.to_local(global_position)
+	var speed:=support.global_basis.inverse()*Vector3(horizontal.x,0.,horizontal.y)
+	if speed.x>=-.001 or local.x< -1.145:return 0.
+	# A rising foot can meet the corner on the *second* tick. Only step
+	# by the clearance missing at impact, never add to the jump impulse.
+	var contact:=maxf(0.,(1.145+local.x-FOOT_RADIUS)/-speed.x)
+	if contact>delta*(2. if launching else 1.):return 0.
+	if verify:
+		var sole:=support.to_global(Vector3(local.x,local.y,move_toward(local.z,0.,FOOT_RADIUS)))
+		var tread:=ground_at(sole,.025)
+		if tread.get("collider")!=support or absf(tread.position.y-sole.y)>.03:return 0.
+	# The flange curves across the width of the boot. Clear the highest
+	# part under the sole, not only the lower point under its centre.
+	var across:=move_toward(local.z+speed.z*contact,0.,FOOT_RADIUS)
+	var lip:=support.to_global(Vector3(-1.23,local.y+.22,across))
+	var hit:=ground_at(lip,.28)
+	if hit.get("collider")!=support or hit.normal.y<cos(floor_max_angle):return 0.
+	var step: float=hit.position.y-global_position.y
+	if step<=.003 or step>=.20:return 0.
+	if launching:step-=contact*(JUMP_SPEED-GRAVITY*delta)
+	return maxf(0.,step+.009)
+
+func brush_lip(horizontal: Vector2, delta: float) -> void:
+	# Keep the actual slide and height. Across the low seat we can lose
+	# the whole standing push before the boot clears the cushion. At
+	# the keyboard carry only a last-tick graze, never a head-on hit.
+	if get_slide_collision_count()==0:return
+	var first:=get_slide_collision(0)
+	var body:=first.get_collider()
+	var normal:=first.get_normal()
+	if not body or absf(normal.y)>.001:return
+	var cushion: bool=grounded_ledge==0 and body.get_meta("ledge",-1)==1
+	if not cushion and not (grounded_ledge==8 and body.has_meta("keyboard_case")):return
+	for i in range(1,get_slide_collision_count()):
+		var hit:=get_slide_collision(i)
+		if hit.get_collider()!=body or normal.dot(hit.get_normal())<.999:return
+	var axis:=Vector2(normal.x,normal.z).normalized()
+	var incoming:=horizontal.dot(axis)
+	if incoming>=-.2:return
+	var rise:=FOOT_RADIUS*2. if cushion else 0.
+	var top:=ground_at(global_position-normal*(FOOT_RADIUS+.012)+Vector3.UP*rise,rise+velocity.y*delta)
+	if top.get("collider")!=body or top.normal.y<cos(floor_max_angle):return
+	var gap: float=top.position.y-global_position.y
+	# A slide can start just below the edge and finish above it.
+	var reachable:=minf(rise,velocity.y**2/(2.*GRAVITY)) if cushion else minf(.05,(velocity.y-GRAVITY*delta)*delta)
+	if gap>reachable:return
+	if cushion:incoming=maxf(incoming,-STANDING_PUSH)
+	var current:=Vector2(velocity.x,velocity.z)
+	var carried:=current+axis*minf(0.,incoming*.96-current.dot(axis))
+	velocity.x=carried.x
+	velocity.z=carried.y
+
 func takeoff_carry() -> Vector3:
 	var floor_body:=stance.support as PhysicsBody3D
 	if floor_body and not get_platform_angular_velocity().is_zero_approx():
@@ -289,6 +372,7 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 			jump_buffer=0.
 	if hook.time_left>0 and not hook.clear_line(self): equip("")
 	var pulling := hook.time_left>0
+	var on_reel:=grounded_ledge==15 and (on_floor_before or (grace>0. and velocity.y<=0. and not pulling and not jet_armed))
 	if jump_buffer>0 and jet_armed:
 		jet_armed=false
 		flames.show()
@@ -384,6 +468,11 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 		var next_key:=ground_at(next_foot,.16)
 		if next_key.get("collider") is PlayableKeyboard.PianoKey:
 			move_and_collide(Vector3.UP*.09)
+	if grounded_ledge==10 and on_floor_before and velocity.y==0. and not horizontal.is_zero_approx():
+		step_on_camera(horizontal,delta)
+	if on_reel and not horizontal.is_zero_approx():
+		var step_height:=reel_step(horizontal,delta,velocity.y>0.)
+		if step_height>0.:move_and_collide(Vector3.UP*step_height)
 	# A teleport leaves the previous floor cached until the next slide. Its
 	# velocity must not carry the runner sideways at the new spawn point.
 	if detach_on_move:
@@ -392,7 +481,19 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 		move_and_slide()
 		platform_floor_layers=floor_layers
 		detach_on_move=false
-	else:move_and_slide()
+	else:
+		move_and_slide()
+		# On the stationary camera rim a zero slide may drop the floor for
+		# one tick. Recheck with one real gravity step, never after a reset,
+		# jump, pull, input or displacement. The pose rig can release a foot
+		# even while the player's sole is still supported.
+		if grounded_ledge==10 and on_floor_before and not is_on_floor() and not pulling \
+				and move.is_zero_approx() and falling_speed==0. and horizontal.is_zero_approx() \
+				and get_position_delta().is_zero_approx():
+			velocity.y=-GRAVITY*delta
+			move_and_slide()
+	if (grounded_ledge==8 or grounded_ledge==0) and not pulling and velocity.y>0. and is_on_wall_only():
+		brush_lip(horizontal,delta)
 	# Uphill tangents have positive Y, which disables automatic floor snap.
 	if sliding and not is_on_floor(): apply_floor_snap()
 	if not is_on_floor():
@@ -496,7 +597,7 @@ func aim_bone(bone: int, child: int, target: Vector3) -> void:
 	var to := xform.origin.direction_to(target)
 	if from.is_zero_approx() or to.is_zero_approx(): return
 	xform.basis=Basis(Quaternion(from,to))*xform.basis
-	rig.set_bone_global_pose(bone,xform)
+	JumpPose.pose_joint(rig,bone,xform)
 
 func animate(delta: float, move: Vector2, running: bool, floor_contact: KinematicCollision3D) -> void:
 	var heading_target:=atan2(-aim.x,-aim.y)

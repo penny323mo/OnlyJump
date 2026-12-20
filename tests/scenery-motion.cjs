@@ -31,7 +31,11 @@ async function measure(browser, width, height, url, night) {
     }
     await page.locator('#start[data-state=ready]:enabled').tap({timeout:90000});
     await page.locator('body[data-mode=playing]').waitFor();
-    await page.addStyleTag({ content: 'header,#hud,#touch,#pickupHint{visibility:hidden!important}' });
+    // The duck bobs while the camera is still. Its leader line crosses the
+    // right skyline on narrow screens. pickup-hints.cjs checks the visible UI.
+    await page.addStyleTag({ content: 'header,#hud,#touch,#pickupLayer{visibility:hidden!important}' });
+    assert.equal(await page.locator('#pickupLine').evaluate(node => getComputedStyle(node).visibility),
+      'hidden', 'moving pickup line leaked into scenery capture');
     await page.evaluate(() => window.pan(.72,-.20));
     await page.waitForTimeout(350);
 

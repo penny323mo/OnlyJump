@@ -7,7 +7,8 @@ var stride:=0.
 var lead:=1
 var launched:=false
 var spine: int
-var neutral: Transform3D
+var neutral: Quaternion
+var neutral_origin: Vector3
 var twisted:=false
 var bank:=0.
 var pitch:=0.
@@ -16,8 +17,17 @@ var pitch:=0.
 # twist before sampling any animation, including a grab or a fresh start.
 func release(rig: Skeleton3D) -> void:
 	if twisted:
-		rig.set_bone_pose(spine,neutral)
+		rig.set_bone_pose_rotation(spine,neutral)
+		rig.set_bone_pose_position(spine,neutral_origin)
 		twisted=false
+
+# Decomposing a global pose back through a rotated parent also writes a
+# slightly different local scale. The courier's clips only key position and
+# rotation, so without this correction each jump magnifies the last error.
+static func pose_joint(rig: Skeleton3D, bone: int, target: Transform3D) -> void:
+	var scale:=rig.get_bone_pose_scale(bone)
+	rig.set_bone_global_pose(bone,target)
+	rig.set_bone_pose_scale(bone,scale)
 
 func launch(speed: float, count: int) -> void:
 	clock=0.
@@ -41,11 +51,12 @@ func lean(rig: Skeleton3D, model: Node3D, speed: float, yaw_error: float, compre
 	bend(rig,frame,Basis(Vector3.BACK,bank)*Basis(Vector3.RIGHT,fold))
 
 func bend(rig: Skeleton3D, frame: Transform3D, basis: Basis) -> void:
-	neutral=rig.get_bone_pose(spine)
+	neutral=rig.get_bone_pose_rotation(spine)
+	neutral_origin=rig.get_bone_pose_position(spine)
 	twisted=true
 	var shoulder:=frame*rig.get_bone_global_pose(spine)
 	shoulder.basis=basis*shoulder.basis
-	rig.set_bone_global_pose(spine,frame.affine_inverse()*shoulder)
+	pose_joint(rig,spine,frame.affine_inverse()*shoulder)
 
 # Rotate an existing segment toward a direction, keeping its authored
 # length. The foot is a separate control, not a child of the shin.
@@ -93,8 +104,8 @@ func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: f
 		var fore_goal:=guard.lerp(lift,drive)
 		var posed:=turn(upper,arm_axis,arm_goal,reach)
 		lower.origin=upper.origin+posed.basis*(upper.basis.inverse()*arm_axis)
-		rig.set_bone_global_pose(arm[0],back*posed)
-		rig.set_bone_global_pose(arm[1],back*turn(lower,wrist,fore_goal,reach))
+		pose_joint(rig,arm[0],back*posed)
+		pose_joint(rig,arm[1],back*turn(lower,wrist,fore_goal,reach))
 
 		if not launched: continue
 		var leg=legs[i]
@@ -118,6 +129,6 @@ func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: f
 		var folded:=turn(shin,calf,heel,tuck)
 		shoe.origin=shin.origin+folded.basis*(shin.basis.inverse()*calf)
 		shoe.basis=Basis(Vector3.RIGHT,lerpf(-.28+.36*split,.24*split,landing)*tuck)*shoe.basis
-		rig.set_bone_global_pose(leg.hip,back*bent)
-		rig.set_bone_global_pose(leg.knee,back*folded)
-		rig.set_bone_global_pose(leg.foot,back*shoe)
+		pose_joint(rig,leg.hip,back*bent)
+		pose_joint(rig,leg.knee,back*folded)
+		pose_joint(rig,leg.foot,back*shoe)

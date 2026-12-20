@@ -393,11 +393,13 @@ func skateboard(b: StaticBody3D) -> void:
 		for x in [-.22,.22]: cone(b,Vector3(x,.038,z*1.18),.019,.045,.045,"c1bfab",12)
 	wheels(b,Vector2(.65,1.16),-.35,.244,"dbab63")
 
+const LENS_LAYER:=1<<19
+
 func bollard(b: StaticBody3D) -> void:
 	# A narrow cap, with a flared lip wide enough for one foot.
 	cone(b,Vector3.DOWN*.12,.24,.53,.54,"b68142")
-	cone(b,Vector3.DOWN*1.11,1.9,.39,.33,"365c61")
-	cone(b,Vector3.DOWN*2.12,.20,.66,.55,"ac814f")
+	var shaft:=cone(b,Vector3.DOWN*1.11,1.9,.39,.33,"365c61")
+	var foot:=cone(b,Vector3.DOWN*2.12,.20,.66,.55,"ac814f")
 	for j in 3: rim(b,Vector3.DOWN*(.45+j*.13),.40,.075,"a18865")
 	var hit := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
@@ -406,9 +408,28 @@ func bollard(b: StaticBody3D) -> void:
 	hit.shape=cylinder
 	b.add_child(hit)
 	hit.position.y=-.125
+	# The shaft and flared foot are in the sight line from the turntable,
+	# but are not a landing, a handhold or a wall. Only the camera tests areas.
+	var post:=Area3D.new()
+	post.collision_layer=LENS_LAYER
+	post.collision_mask=0
+	post.monitoring=false
+	post.monitorable=false
+	b.add_child(post)
+	for part: MeshInstance3D in [shaft,foot]:
+		var metal:=part.mesh as CylinderMesh
+		var shape:=CylinderShape3D.new()
+		shape.height=metal.height
+		shape.radius=maxf(metal.bottom_radius,metal.top_radius)
+		var outline:=CollisionShape3D.new()
+		outline.shape=shape
+		outline.position=part.position
+		post.add_child(outline)
+
+const CONTAINER_SIZE:=Vector3(4.17,1.76,2.21)
 
 func container(b: StaticBody3D) -> void:
-	surface_scan(deck(b,Vector3(4.17,1.76,2.21),"21787e"),preload("res://assets/surfaces/render.webp"),2.45,.58,.32)
+	surface_scan(deck(b,CONTAINER_SIZE,"21787e"),preload("res://assets/surfaces/render.webp"),2.45,.58,.32)
 	for j in 16:
 		for z in [-1,1]: trim_box(b,Vector3((j-7.5)*.244,-.88,z*1.105),Vector3(.07,1.6,.08),"4f8989")
 		trim_box(b,Vector3((j-7.5)*.244,0.016,0),Vector3(.065,.034,2.02),"5f9290")
@@ -419,15 +440,15 @@ func container(b: StaticBody3D) -> void:
 func reel_section(body: StaticBody3D, center: Vector3, radius: float, length: float, tint: String) -> void:
 	var wheel := cone(body,center,length,radius,radius,tint,48)
 	wheel.rotation.z=PI/2
-	var shape := CylinderShape3D.new()
-	shape.radius=radius
-	shape.height=length
+	# Match the 48 visible facets. A horizontal cylinder against the
+	# upright boot can eject it along the axle on a shallow side contact.
 	var collider := CollisionShape3D.new()
-	collider.shape=shape
+	collider.shape=wheel.mesh.create_trimesh_shape()
 	body.add_child(collider)
 	collider.transform=wheel.transform
 
 func cable_reel(b: StaticBody3D) -> void:
+	b.set_meta("reel_exit",true)
 	var axle := Vector3.DOWN*1.08
 	reel_section(b,axle,1.08,2.48,"435457")
 	for side in [-1,1]:
@@ -436,20 +457,48 @@ func cable_reel(b: StaticBody3D) -> void:
 	for i in 10:
 		rim(b,axle+Vector3.RIGHT*(i-4.5)*.22,1.09,.043,"5c6c6b").rotation.z=PI/2
 
+const LANE_HALF_WIDTH:=.55
+const LANE_HALF_DEPTH:=.285
+
 func girder(b: StaticBody3D) -> void:
 	surface_scan(deck(b,Vector3(4.55,.16,.76),"e36934"),preload("res://assets/surfaces/render.webp"),1.7,.57,.35)
 	box(b,Vector3(0,-.54,0),Vector3(4.52,.83,.17),"ad5134")
 	box(b,Vector3(0,-.98,0),Vector3(4.55,.16,.76),"cb7949")
 	for x in [-1.82,-1.36,1.36,1.82]:
 		for z in [-.23,.23]: cone(b,Vector3(x,.025,z),.05,.087,.087,"735444",6)
+	# Paint the actual timing lane on the metal, leaving the beam as narrow
+	# as before. The same dimensions are used at the first boot contact.
+	trim_box(b,Vector3(0,.004,0),Vector3(LANE_HALF_WIDTH*2.,.008,LANE_HALF_DEPTH*2.),"ffcf36")
+	for side: float in [-1.,1.]:
+		var stripe:=trim_box(b,Vector3(side*.16,.011,0),Vector3(.358,.008,.075),"193650")
+		stripe.rotation.y=side*.45
+		for i in 3:
+			var mark:=trim_box(b,Vector3(side*(.667+i*.17),.005,0),Vector3(.084,.012,.52),"ffe1a2")
+			mark.rotation.y=.32*side
+	batch_static_trim(b)
+
+# The last 54 mm on each side is sealing tape over a turned-down edge.
+# The visible cardboard and the static collision use the very same faces.
+const PARCEL_EDGE:=1.096
+const PARCEL_SPAN:=1.15
+const PARCEL_DEPTH:=.68
 
 func parcel(b: StaticBody3D) -> void:
-	# A triangular cardboard mailing tube. Both visible slopes and its ridge
-	# come from the same vertices used to build its convex collision hull.
-	var points := PackedVector3Array([
-		Vector3(-1.70,-.68,-1.15),Vector3(-1.70,0,0),Vector3(-1.70,-.68,1.15),
-		Vector3(1.70,-.68,-1.15),Vector3(1.70,0,0),Vector3(1.70,-.68,1.15)])
-	var faces := [[0,2,1],[3,4,5],[0,1,4],[0,4,3],[1,2,5],[1,5,4],[2,0,3],[2,3,5]]
+	var fold:=-PARCEL_EDGE*PARCEL_DEPTH/PARCEL_SPAN
+	var points:=PackedVector3Array()
+	for x: float in [-1.70,1.70]:
+		points.append_array(PackedVector3Array([
+			Vector3(x,-PARCEL_DEPTH,-PARCEL_EDGE),Vector3(x,fold,-PARCEL_EDGE),
+			Vector3(x,0,0),Vector3(x,fold,PARCEL_EDGE),Vector3(x,-PARCEL_DEPTH,PARCEL_EDGE)]))
+	var faces:=[]
+	for i in 5:
+		var j:=(i+1)%5
+		faces.append([i,i+5,j])
+		faces.append([j,i+5,j+5])
+	for end: int in [0,5]:
+		faces.append([end,end+1,end+2])
+		faces.append([end,end+2,end+4])
+		faces.append([end+2,end+3,end+4])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var inside := Vector3(0,-.45,0)
@@ -466,13 +515,14 @@ func parcel(b: StaticBody3D) -> void:
 		for vertex in [a,c,d]:
 			st.set_normal(n)
 			st.add_vertex(vertex)
-	piece(b,st.commit(),Vector3.ZERO,"cda477")
-	var hull := ConvexPolygonShape3D.new()
-	hull.points=points
-	var hit := CollisionShape3D.new()
-	hit.shape=hull
+	# A convex solver can eject the cylindrical boot down this slope.
+	# Use the folded mesh so a grazing toe still slips past the steep seam.
+	var cardboard:=st.commit()
+	piece(b,cardboard,Vector3.ZERO,"cda477")
+	var hit:=CollisionShape3D.new()
+	hit.shape=cardboard.create_trimesh_shape()
 	b.add_child(hit)
-	var slope := atan(.68/1.15)
+	var slope:=atan(PARCEL_DEPTH/PARCEL_SPAN)
 	for side in [-1,1]:
 		var band := box(b,Vector3(.62,-.327,side*.575),Vector3(.23,.018,1.33),"ad8552",.004)
 		band.rotation.x=side*slope

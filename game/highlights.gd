@@ -5,10 +5,23 @@ extends RefCounted
 const WINDOW := 8.
 const STEP := 1./20.
 const MAX_SAMPLES := 161
+const Flight=preload("res://game/sky_dispatch.gd")
+# Seconds before and after each confirmed landing. Capture the full phrase
+# on the keyboard, and leave enough time for the whale to dive again.
+const STAMP_WINDOWS:={
+	Flight.STAMPS:Vector2(1.60,.50),Flight.MUSIC:Vector2(7.05,.55),
+	Flight.MOTOR:Vector2(1.25,.65),Flight.HARBOUR:Vector2(1.25,2.25)}
 const Arcade = preload("res://game/breakfast_route.gd")
 const Branches = preload("res://game/branch_routes.gd")
 var recent: Array[Dictionary]=[]
+var postcard: Dictionary={}
+var photograph:=false
+var photo_from:=Vector3.INF
+var takeoff_at:=INF
+var photo_heading:=Vector3.FORWARD
 var highlight: Array[Dictionary]=[]
+var stamp_clips: Dictionary={}
+var recording_until:=-1.
 var clip: Array[Dictionary]=[]
 var active:=false
 var cursor:=0.
@@ -16,6 +29,11 @@ var speed:=1.
 var cinema:=true
 var title:=""
 var moment:=""
+const FINISH_RUN_IN:=5.
+const FINISH_HOLD:=.8
+var finish_result:=""
+var decider:=false
+var featured:=false
 var until:=-1.
 var last_spring:=-10.
 var takeoff:=Vector3.INF
@@ -25,6 +43,7 @@ var paused_nodes: Dictionary
 var movers: Array[Node3D]=[]
 var pose_motion: Callable
 var airmail: Node3D
+var dispatch: Node3D
 var cast: Node
 var lens: Camera3D
 var sample_index:=0
@@ -32,8 +51,9 @@ var shot_axis:=Vector3.BACK
 var shot_side:=1.
 var shot_ray:=PhysicsRayQueryParameters3D.new()
 
-func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable, formation: Node3D) -> void:
+func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable, formation: Node3D, delivery: Node3D) -> void:
 	airmail=formation
+	dispatch=delivery
 	cast=player
 	pose_motion=apply_motion
 	shot_ray.exclude=[cast.get_rid()]
@@ -47,9 +67,15 @@ func configure(player: Node, camera: Camera3D, art: Node, apply_motion: Callable
 
 func reset() -> void:
 	close()
+	postcard={}
+	photo_from=Vector3.INF
+	takeoff_at=INF
 	recent.clear()
 	highlight.clear()
+	stamp_clips.clear()
+	recording_until=-1.
 	moment=""
+	finish_result=""
 	until=-1.
 	last_spring=-10.
 	takeoff=Vector3.INF
@@ -59,13 +85,54 @@ func mark(label: String, time: float) -> void:
 	highlight=recent.duplicate()
 	until=time+1.5
 
+func keep_stamp(bit: int, label: String, time: float) -> void:
+	if not STAMP_WINDOWS.has(bit) or stamp_clips.has(bit): return
+	var window: Vector2=STAMP_WINDOWS[bit]
+	var start:=recent.size()
+	while start>0 and recent[start-1].time>=time-window.x: start-=1
+	# Sample dictionaries are immutable. Slicing copies references, not bones,
+	# carrier transforms or scene nodes. There is no second sampling pass.
+	# A pause may arrive between samples. The whale also surfaces after
+	# touchdown, so wait for the breach before offering that replay.
+	var ready_at:=time+(.55 if bit==Flight.HARBOUR else 0.)
+	stamp_clips[bit]={"label":label,"frames":recent.slice(start),"end":time+window.y,"ready_at":ready_at}
+	recording_until=maxf(recording_until,time+window.y)
+
+func available_stamps() -> int:
+	var available:=0
+	for bit: int in stamp_clips:
+		var stamp: Dictionary=stamp_clips[bit]
+		if stamp.frames.size()>=2 and stamp.frames.back().time>=stamp.ready_at: available|=bit
+	return available
+
 func jump(time: float, boosted: bool, id: int) -> void:
+	# A mid-air flip starts another impulse, not a new ascent from the ground.
+	# Keep the latest impulse separately for the existing long-jump highlight.
+	if not takeoff.is_finite():
+		photo_from=cast.position
+		takeoff_at=time
 	takeoff=cast.position
 	if id==Branches.DISC: mark("霓虹光碟飛越",time)
 	if boosted:
 		var label:="汽水噴射" if id==Arcade.SODA else ("風筒救場" if id==Arcade.DRYER else "彈跳飛越")
 		mark("連環彈射" if time-last_spring<3. else label,time)
 		last_spring=time
+
+func remember_postcard() -> bool:
+	if not postcard.is_empty() or not takeoff.is_finite(): return false
+	# Retain a single immutable pose from the existing rolling film.
+	var top:=photo_from.y+.10
+	for i in range(recent.size()-1,-1,-1):
+		var frame:=recent[i]
+		if frame.time<takeoff_at: break
+		if frame.body.origin.y>top:
+			postcard=frame
+			top=frame.body.origin.y
+	if postcard.is_empty(): return false
+	var travel: Vector3=(postcard.body.origin-photo_from).slide(Vector3.UP)
+	if travel.length_squared()<.001: travel=-postcard.camera.basis.z.slide(Vector3.UP)
+	photo_heading=travel.normalized()
+	return true
 
 func grip(time: float) -> void:
 	# A pull-up often lands far from takeoff. Keep the hand catch as the event.
@@ -91,12 +158,21 @@ func snapshot(time: float) -> Dictionary:
 	return {"time":time,"body":cast.model.global_transform,"turn":cast.stunt_pivot.transform,
 		"bones":bones,"camera":lens.global_transform,"fov":lens.fov,"surfaces":surfaces,
 		"visible":visible,"jet":cast.exhaust.visible,"flame":cast.flames.visible,
-		"scarf":cast.costumes.scarf_motion,"planes":airmail.launch}
+		"scarf":cast.costumes.scarf_motion,"planes":airmail.launch,"delivery":dispatch.event}
 
-func capture(time: float) -> void:
-	if recent and time-recent.back().time<STEP-.0001: return
+func capture(time: float, outcome: String="") -> void:
+	if outcome.is_empty():
+		if recent and time-recent.back().time<STEP-.0001: return
+	else:
+		# Keep the real touchdown even if it falls between two 20 Hz poses.
+		if recent and time<=recent.back().time: return
+		finish_result=outcome
 	var frame:=snapshot(time)
 	recent.append(frame)
+	if time<=recording_until:
+		for bit: int in stamp_clips:
+			var stamp: Dictionary=stamp_clips[bit]
+			if time<=stamp.end and stamp.frames.size()<MAX_SAMPLES: stamp.frames.append(frame)
 	if recent.size()>MAX_SAMPLES: recent.pop_front()
 	if time<=until:
 		highlight.append(frame)
@@ -105,19 +181,50 @@ func capture(time: float) -> void:
 		while buffer.size()>1 and buffer.back().time-buffer.front().time>WINDOW+.0001: buffer.pop_front()
 
 func duration() -> float:
-	return clip.back().time-clip.front().time if clip.size()>1 else 0.
+	if clip.size()<2: return 0.
+	return clip.back().time-clip.front().time+(FINISH_HOLD if decider else 0.)
+
+func caption() -> String:
+	if photograph: return "%02d:%02d"%[floori(postcard.time/60.),int(postcard.time)%60]
+	if not decider: return title
+	if cursor>=duration()-FINISH_HOLD: return finish_result
+	var left: float=dispatch.finish_at-clip[0].time-cursor
+	return "追尾班飛船 · %.1f 秒"%(ceilf(left*10.)*.1) if left>0. else "飛船已開 · 登頂衝刺"
 
 func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 	close()
-	var best:=pick=="highlight" and highlight.size()>=2
-	clip=(highlight if best else recent).duplicate()
+	if pick=="postcard":
+		if postcard.is_empty(): return false
+		clip.assign([postcard,postcard])
+		title="古董相機留影"
+	elif pick=="finish":
+		if finish_result.is_empty() or recent.size()<2: return false
+		var start:=recent.size()-2
+		while start>0 and recent.back().time-recent[start-1].time<=FINISH_RUN_IN: start-=1
+		clip=recent.slice(start)
+		title="尾班飛船衝線"
+	elif pick.begins_with("stamp-"):
+		var bit:=pick.trim_prefix("stamp-").to_int()
+		if pick!="stamp-"+str(bit) or not stamp_clips.has(bit) or not (available_stamps() & bit): return false
+		clip=stamp_clips[bit].frames.duplicate()
+		title=stamp_clips[bit].label
+	else:
+		var best:=pick=="highlight" and highlight.size()>=2
+		clip=(highlight if best else recent).duplicate()
+		title=moment if best else "最近一段"
 	if clip.size()<2: return false
-	title=moment if best else "最近一段"
+	decider=pick=="finish"
+	featured=decider or pick.begins_with("stamp-")
 	speed=.5 if rate==.5 else 1.
-	cinema=orbit
+	photograph=pick=="postcard"
+	cinema=orbit and not photograph
 	cursor=0.
 	sample_index=0
 	live=snapshot(airmail.clock)
+	# Restore local scales exactly after interpolating the recorded poses.
+	var scales:=PackedVector3Array()
+	for i in live.bones.size(): scales.append(cast.rig.get_bone_pose_scale(i))
+	live.scales=scales
 	live.stance=cast.stance.active
 	live.animation=cast.animations.active
 	cast.animations.active=false
@@ -136,7 +243,26 @@ func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 	if cinema: plan_shot()
 	active=true
 	show_frame(clip[0],clip[1],0.)
+	if photograph: frame_postcard(orbit)
 	return true
+
+func frame_postcard(left: bool) -> void:
+	var foot: Vector3=cast.model.global_position
+	var focus:=foot+Vector3.UP*.66
+	var chosen:=Vector3.ZERO
+	shot_ray.collide_with_areas=true
+	for yaw: float in [.73,1.12,.27,1.54,2.04,2.5]:
+		var arm:=photo_heading.rotated(Vector3.UP,yaw if left else -yaw)*3.14+Vector3.UP*.29
+		var reach:=clear_fraction(foot,arm)
+		if arm.length()*reach>chosen.length(): chosen=arm*reach
+		if reach>=1.: break
+	shot_ray.collide_with_areas=false
+	if chosen.is_zero_approx(): return
+	lens.global_position=focus+chosen
+	lens.look_at(focus)
+	# The web print crops the central square on both wide and tall devices.
+	var aspect:=lens.get_viewport().get_visible_rect().size.aspect()
+	lens.fov=rad_to_deg(2.*atan(tan(deg_to_rad(21.5))/minf(1.,aspect)))
 
 func advance(delta: float) -> void:
 	if not active or cursor>=duration(): return
@@ -221,12 +347,17 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	var motion: Vector3=a.scarf.lerp(b.scarf,blend)
 	pose_motion.call(motion)
 	airmail.pose(lerpf(a.time,b.time,blend),a.planes if blend<1. else b.planes)
+	dispatch.pose(lerpf(a.time,b.time,blend),a.delivery if blend<1. else b.delivery)
 	cast.exhaust.visible=a.jet
 	cast.flames.visible=a.flame
 	for i in a.bones.size(): cast.rig.set_bone_pose(i,a.bones[i].interpolate_with(b.bones[i],blend))
 	lens.global_transform=a.camera.interpolate_with(b.camera,blend)
 	lens.fov=lerpf(a.fov,b.fov,blend)
 	if cinema and active: track_runner(cast.model.global_position)
+	elif active and featured:
+		# Keep some room beside the player for the cars and whale on a tall phone.
+		var aspect:=lens.get_viewport().get_visible_rect().size.aspect()
+		if aspect<.82: lens.fov=maxf(lens.fov,minf(94.,rad_to_deg(2.*atan(.43/aspect))))
 	for i in movers.size():
 		var mover:=movers[i]
 		mover.visible=bool(a.visible & (1<<i))
@@ -237,7 +368,11 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 func close() -> void:
 	if not active: return
 	active=false
+	photograph=false
+	decider=false
+	featured=false
 	show_frame(live,live,0.)
+	for i in live.scales.size(): cast.rig.set_bone_pose_scale(i,live.scales[i])
 	for node: Node3D in saved_parts: node.transform=saved_parts[node]
 	for part: Node3D in paused_nodes: part.visible=paused_nodes[part]
 	cast.stance.active=live.stance

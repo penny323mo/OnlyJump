@@ -83,6 +83,28 @@ const run=async()=>{
     await page.waitForTimeout(550);
     await page.locator('#pause').tap();
     assert.match(await page.locator('#report').innerText(),/2 次起跳/);
+    await page.locator('#openFilm').tap();
+    await page.evaluate(()=>{
+      const start=MediaRecorder.prototype.start;
+      MediaRecorder.prototype.start=function(...args){
+        MediaRecorder.prototype.start=start;
+        window.activeReel=this;
+        this.addEventListener('stop',()=>{window.reelStopped=true},{once:true});
+        return start.apply(this,args);
+      };
+    });
+    await button.tap();
+    await page.waitForFunction(()=>window.activeReel?.state==='recording');
+    await page.evaluate(()=>document.getElementById('canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})));
+    await page.waitForFunction(()=>window.reelStopped,null,{timeout:6000});
+    const stop=await page.evaluate(()=>{
+      const reel=window.activeReel;
+      return [reel.state,reel.stream.getTracks().map(t=>t.readyState),document.getElementById('filmPanel').open,
+        document.getElementById('graphicsRecovery').open,document.getElementById('filmDownload').hasAttribute('href'),
+        document.getElementById('filmPreview').width,document.body.dataset.mode];
+    });
+    assert.deepEqual(stop,['inactive',['ended'],false,true,false,1,'paused']);
+    console.log('PASS synthetic context loss during live export releases tracks and late stop cannot publish a URL');
     assert.deepEqual(errors,[]);
     console.log('PASS local portrait replay, decoded moving video, pause isolation and input after closing');
   } finally {await browser.close()}

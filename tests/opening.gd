@@ -96,6 +96,33 @@ func check_roof_braking(braking: bool) -> bool:
 	print("Air brake landing prediction error: %.3f m" % error)
 	return check(error<.10,"counter-steering lands where the guide predicted")
 
+func stool_side(runup: int, release: int) -> bool:
+	game.start_run()
+	var p:=game.player
+	await frames(14)
+	game.web_command(["align"])
+	game.web_command(["sprint",true])
+	game.web_command(["stick",0.,-1.])
+	await frames(runup)
+	if not check(p.is_on_floor() and p.is_on_wall() and game.ledge==0,"boot reaches front of cushion"):return false
+	var wall:=p.position
+	if release==0:game.web_command(["stick",0.,0.])
+	game.web_command(["jump"])
+	var peak:=wall.y
+	for step in range(1,57):
+		await frames(1)
+		peak=maxf(peak,p.position.y)
+		if step==release:
+			game.web_command(["stick",0.,0.])
+			game.web_command(["sprint",false])
+		if p.position.y<Land.ROUTE[1].y-.002 and step<=5:
+			if not check(p.position.z>=wall.z-.006,"no motion through the cushion"):return false
+		if step>8 and p.is_on_floor():break
+	await frames(10)
+	if not check(p.jump_count==1 and absf(peak-wall.y-1.28)<.005,"same single jump height"):return false
+	if release==0:return check(game.ledge==0 and absf(p.position.z-wall.z)<.01,"no stick means no pull towards the stool")
+	return check(game.ledge==1 and p.is_on_floor() and game.falls==0,"hold launch into the cushion %d ticks, release %d"%[runup,release])
+
 func run() -> void:
 	game=Game.new()
 	game.record_path=course_test_save
@@ -103,6 +130,10 @@ func run() -> void:
 	game.muted=true
 	game.best=100
 	if not check_opening_spacing():return
+	if not await stool_side(20,0):return
+	for runup in range(17,22):
+		for release in [1,3,5,8]:
+			if not await stool_side(runup,release):return
 	if not await check_roof_braking(false):return
 	if not await check_roof_braking(true):return
 	# Releasing the stick between the tap and the physics tick still uses the

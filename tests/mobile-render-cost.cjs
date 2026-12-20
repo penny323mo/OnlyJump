@@ -81,6 +81,8 @@ async function run() {
     console.log('Night rooftop, median WebGL draws per rendered frame:',nightDraws);
     assert(nightDraws<1100,'Night harbour exceeded the rooftop draw budget');
     await page.locator('#pause').tap();
+    await page.locator('#hintOptions summary').tap();
+    assert(await page.locator('#nightOption').isChecked(),'Night mode must survive the second pause');
     await page.locator('#nightOption').uncheck();
     await page.locator('#saveStatus[data-save-state=saved]').waitFor({state:'attached'});
 
@@ -126,8 +128,29 @@ async function run() {
     console.log('Shoe to cassette, median WebGL draws per rendered frame:', shoeDraws);
     assert(shoeDraws <= 765, 'Cassette approach must improve at least 15% from 900 draws');
     await page.locator('#pause').tap();
-    assert.match(await page.locator('#report').innerText(), /最長連跳 6 次/);
+    assert.match(await page.locator('#report').innerText(), /6 次起跳 · 0 次跌落/);
+    assert(await page.locator('#runFacts').isVisible(),'Streak summary visible in the pause card');
+    assert.match(await page.locator('#runFacts').innerText(), /最長連跳 6 次/);
     assert.match(await page.locator('#openFilm').innerText(), /金翼領航 ×6/);
+    for (const [width,height] of [[844,390],[594,368],[390,844],[382,580]]) {
+      await page.setViewportSize({width,height});
+      const lines=await page.locator('#runFacts').evaluate(async facts => {
+        await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
+        const label='錄音帶', text=facts.firstChild, start=text.textContent.indexOf(label);
+        if (start<0 || facts.scrollWidth>facts.clientWidth+1) return -1;
+        const range=document.createRange();
+        range.setStart(text,start);
+        range.setEnd(text,start+label.length);
+        for (const id of ['continue','reset','menu']) {
+          const btn=document.getElementById(id), rect=btn.getBoundingClientRect();
+          if (rect.height<38 || !btn.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))) return -2;
+        }
+        return new Set(Array.from(range.getClientRects(),r=>Math.round(r.top))).size;
+      });
+      assert.equal(lines,1,'Checkpoint name stays on one line, pause actions remain reachable at '+width);
+    }
+    console.log('PASS four pause layouts keep the checkpoint name together after six jumps');
     console.log('PASS six landing stamps, pause summary and gold flight highlight');
   } finally {
     await browser.close();

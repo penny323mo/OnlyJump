@@ -9,6 +9,15 @@ func web_command(args: Array) -> void:
 			# distance so the test gets a real landing after teleporting.
 			var target:=int(args[1])
 			player.reset_at(art.stop_position(target)+Vector3.UP*(.48 if target==9 else .18))
+		"qa_camera_base":
+			var offset:=Vector3(float(args[1]),-1.32,1.24).rotated(Vector3.UP,deg_to_rad(30.))
+			player.reset_at(Islands.ROUTE[10]+offset)
+			player.grab.rng.seed=2
+			camera_yaw=deg_to_rad(30.)
+			camera_pitch=deg_to_rad(20.)
+			camera_reach=4.9
+			player.aim=Vector2(-sin(camera_yaw),-cos(camera_yaw))
+			game_camera(1./60.,true)
 		"qa_sheet":
 			camera_yaw=0.
 			player.reset_at(art.stop_position(Islands.Branches.SHEET)+Vector3.LEFT*1.12)

@@ -64,6 +64,12 @@ const STOPS := {
 	COIL: ["斜頭彈簧",Vector3(-4.35,18.02,-5.58),21,23],
 }
 const FORKS := {0:BED,1:DISC,4:DRAWER,6:TAPE,8:FAN,10:LEVEL,12:Arcade.TOASTER,13:PENDULUM,18:POLE,19:LIFT,20:COIL,21:BOARD,CARGO_NET:CARGO_PALLET}
+# Name the move before a turn. The live timing still comes from approach_hint.
+const PREVIEWS := {
+	BED:"踩彈床",DISC:"搭碟",DRAWER:"抽屜會跌",TAPE:"拉捲尺",FAN:"轉扇",
+	LEVEL:"壓尺",Arcade.TOASTER:"彈多士",PENDULUM:"搭擺鐘",POLE:"走窄桿",
+	LIFT:"搭吊籃",COIL:"踩彈簧",BOARD:"木板會跌",CARGO_PALLET:"繞棧板",
+}
 const RESCUES := [CARGO_NET,TRACK,SHEET,AWNING,Arcade.VAN]
 const APPROACH_HINTS := {
 	DISC: "踩入金圈起飛 · 停定跳去%s",

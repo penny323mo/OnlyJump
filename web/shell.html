@@ -307,6 +307,19 @@ body[data-night=true] #intro .route{color:#ace6ff}
 #filmTools #filmExport,#filmTools #filmDownload{background:#ffcf68}
 #filmTools #filmClose{background:#16425a;color:white}
 #filmTools #filmPlay{background:#9ce6cc}
+#filmPanel[data-photo] #filmPreview{border-radius:2px}
+#filmPanel[data-photo] #filmStatus{color:#ffe0a0;line-height:1.5}
+#filmPanel[data-photo] #filmDownload{display:inline-flex;align-items:center}
+@media(orientation:portrait){
+ #filmPanel[data-photo] #filmPreview{width:100%;max-height:calc(100% - 190px)}
+}
+#filmTools select{max-width:100%;-webkit-appearance:none;appearance:none;min-height:42px;padding-right:32px;
+ background-image:linear-gradient(45deg,transparent 48%,#12384a 50%),linear-gradient(135deg,#12384a 50%,transparent 52%);
+ background-position:right 17px center,right 11px center;background-size:6px 6px;background-repeat:no-repeat}
+@media(orientation:landscape){
+ #filmPanel[data-wide] #filmPreview{max-width:57%;height:auto}
+ #filmPanel[data-wide] #filmTools{width:min(340px,38%)}
+}
 #filmStatus{display:block;color:#bbd8de;margin:9px 0;font-size:12px;min-height:18px}
 @media(orientation:portrait){
  #filmPanel[open]{flex-direction:column;gap:12px}
@@ -380,9 +393,38 @@ body:is([data-mode=playing],[data-mode=interrupted]) .brand{border-radius:9px;te
 }
 #chain[data-wings]{background:#533715;color:#ffdc80}
 #chain svg{width:14px;height:12px}
+#flight{display:flex;align-items:center;gap:5px;margin-top:5px;color:#ffdc84;
+  font-size:12px;line-height:1.35;font-weight:750;font-variant-numeric:tabular-nums}
+#flight:before{content:'';width:16px;height:10px;flex:none;
+  background:linear-gradient(34deg,transparent 56%,var(--ink) 57% 64%,transparent 65%) left/51% 100% no-repeat,
+             linear-gradient(-34deg,transparent 56%,var(--ink) 57% 64%,transparent 65%) right/52% 100% no-repeat,currentColor;
+  border-radius:2px}
+#flight[data-rush]{background:#962d1c;border-radius:5px;padding:3px 6px;color:#fff7d4}
+#flightOutcome{font-size:14px;font-weight:750;color:#13594a;font-variant-numeric:tabular-nums}
+#chase{position:relative;height:14px;margin:2px 6px 0}
+#chase::before{content:'';position:absolute;inset:6px 0 5px;border-radius:4px;background:
+  repeating-linear-gradient(90deg,#fffbd7 0 1px,transparent 1px calc(100% / 6)),#8fb3c754}
+#chase i{position:absolute;left:var(--runner);top:4px;transform:translateX(-50%) rotate(45deg);border-radius:2px;
+  width:8px;height:8px;background:var(--sea);box-shadow:0 0 0 1px var(--ink)}
+#chase svg{position:absolute;left:var(--rival);top:-1px;transform:translateX(-50%);width:18px;height:13px}
+@media(max-height:460px){#flight{font-size:11px;margin-top:3px}}
 #chain::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:currentColor;transform-origin:left;transform:scaleX(var(--left))}
 #checkpoint,#split{color:var(--sea)}#branch{border-radius:7px;background:var(--gold);color:#162c3f}
 #hud[data-branch] #branch{background:var(--sea)}
+#branch{display:grid;justify-items:center;align-content:center;min-width:65px;min-height:39px;padding:3px 7px;line-height:1.12;font-size:13px;white-space:nowrap}
+#branchPreview{font:700 11px/1.25 system-ui}
+#branch[data-risk]{background:#ffb277}
+#align{display:inline-flex;align-items:center;gap:5px}
+#turnHint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#bearing{position:relative;display:inline-grid;place-items:center;flex:none;width:19px;height:19px;border-radius:50%;
+  background:#061b31;border:1px solid #bde0f18c;color:var(--gold)}
+#bearing i{width:13px;height:14px;clip-path:polygon(50% 0,100% 98%,50% 73%,0 98%);background:currentColor;transform:rotate(var(--angle,0deg))}
+#bearing[data-ahead]{background:#173e42;border-color:var(--sea);color:var(--sea)}
+@media (max-height:415px),(max-width:600px){
+  #branch{min-height:36px;min-width:61px;padding:2px 5px}
+  #bearing{width:17px;height:17px}
+  #bearing i{width:11px;height:12px}
+}
 #notice,#saveStatus{background:var(--glass);color:#fff5dc;border:var(--rim);border-radius:9px}
 #pickupHint{border-radius:8px;background:#0b3541f2;color:#effff5;border-color:#83f8d9;box-shadow:0 2px 6px #0b263647}
 #power{background:#98efd9;color:#133849;border-radius:6px}
@@ -654,6 +696,157 @@ body[data-mode=won] #panelTitle::before{content:"";display:inline-block;width:26
 @media(max-height:300px) and (min-width:600px){
   #overlay .panel:has(#landingLab:not([hidden])){grid-template-columns:1.34fr 1fr}
 }
+/* The active run and the signed-off waybill share the same ticket. The
+   illustrated five-jump review has its own layout and keyboard order. */
+#overlay .panel:is([data-pause],[data-finish]){
+  --inset:20px;--space:9px;width:min(482px,95%);padding:0;background:#fff5de;
+  border:1px solid #fef3d4;border-radius:19px;box-shadow:0 19px 62px #05182b66;
+  overscroll-behavior:contain;scrollbar-width:thin}
+#overlay .panel:is([data-pause],[data-finish]) #roundSummary{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 8px;
+  color:#fffae9;background:linear-gradient(119deg,#102b43,#15485a);
+  padding:var(--inset);position:relative;min-width:0}
+#roundSummary #routeStub{color:#fbd478;font:800 italic 22px/1 BarlowPoster,sans-serif;letter-spacing:.03em}
+#routeStub{display:flex;gap:12px;align-items:center;justify-content:flex-end}
+#flightBook,#closeFlight{border:none;color:#133449;background:#ffda80;border-radius:9px;
+  padding:7px 11px;min-height:40px;font:750 14px/1.15 system-ui,sans-serif;white-space:nowrap;letter-spacing:0}
+#flightBook{display:inline-flex;align-items:center;gap:5px}
+#flightBook:hover,#closeFlight:hover{background:#ffecac}
+#flightBook:focus-visible,#closeFlight:focus-visible,#filmTools button:focus-visible{outline:2px solid #fffbda;outline-offset:2px}
+#filmTools{padding:4px}
+#flightBook svg{width:21px}
+#flightBook span{font-variant-numeric:tabular-nums}
+#flightCard{--pad:18px;border:1px solid #fff3d6;border-radius:18px;padding:0;background:#fff7df;
+  color:#102d41;width:min(520px,94vw);max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 12px);
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 12px);overflow:auto;
+  box-shadow:0 18px 55px #06182759;overscroll-behavior:contain}
+#flightCard::backdrop{background:#041725ae}
+#flightCard .flightTop{display:flex;gap:10px;align-items:center;padding:12px var(--pad);
+  background:linear-gradient(112deg,#102b43,#155466);color:#fff8da}
+#flightCard h2{font-size:20px;line-height:1.25;margin:0}
+#flightLimit{margin-right:auto;color:#ffd46b;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+#flightCard ol{padding:var(--pad);list-style:none;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#flightCard li{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;
+  gap:6px 9px;padding:11px;border:1px dashed #99998b;background:#fffdf1;border-radius:12px}
+#flightCard li svg{width:36px;height:36px;border:2px dotted #938e79;border-radius:50%;padding:5px;color:#66695f}
+#flightCard b{font-size:15px;line-height:1.2}
+#flightCard li small{font-weight:550;line-height:1.4;color:#435660;font-size:13px;grid-column:1/-1}
+#flightCard [data-earned]{background:#d7f3db;border:1px solid #7ab69c;color:#0a534f}
+#flightCard [data-earned] svg{transform:rotate(-10deg);color:#075e53;border:3px double;padding:4px}
+#flightCard [data-earned] b:after{content:' ✓'}
+#flightCard button[data-stamp]{position:absolute;inset:0;border:0;border-radius:inherit;
+  background:none;text-align:right;padding:0}
+#flightCard button[data-stamp]:after{content:'▶';position:absolute;top:7px;right:7px;display:grid;
+  width:24px;height:24px;place-items:center;border-radius:50%;color:#ffeb99;background:#075e53;font-size:11px}
+#flightCard button[data-stamp]:hover{box-shadow:inset 0 0 0 2px #075e53}
+#flightCard [data-earned] b{padding-right:22px}
+#flightCard p{padding:11px var(--pad);margin:0;font-size:13px;line-height:1.52;border-top:2px dashed #b3b097}
+#flightCard p small{display:block;color:#555d58;font-size:12px}
+[data-finish] #routeCount{display:none}
+@media(max-height:425px),(max-width:400px){
+  #flightCard{--pad:11px}#flightCard ol{gap:7px}#flightCard .flightTop{padding-block:7px}
+  #flightCard p{padding-block:7px}#flightCard li{padding:7px 9px;gap:3px 7px}
+  #flightCard li svg{height:30px;width:30px}#flightCard li small{font-size:12px}
+}
+@media(max-width:490px){
+  #flightCard ol{grid-template-columns:1fr}#flightCard li svg{grid-row:1/3;width:38px;height:38px}
+  #flightCard li small{grid-column:2}
+}
+@media(max-width:367px){
+  #routeStub:has(#flightBook:not([hidden])) #routeCount{display:none}
+}
+#overlay .panel:is([data-pause],[data-finish]) #roundSummary .route{display:none}
+#overlay .panel:is([data-pause],[data-finish]) #panelTitle{font-size:25px;margin:0;line-height:1.16}
+#overlay .panel:is([data-pause],[data-finish]) #timing{color:#ffd57a;padding:0;background:none;
+  grid-column:1/-1;line-height:1.32;margin:0;font-size:14px}
+#overlay .panel:is([data-pause],[data-finish]) #report{margin:0;grid-column:1/-1;font-size:14px;
+  line-height:1.4;color:#fff9e7;text-wrap:pretty}
+#overlay .panel:is([data-pause],[data-finish]) #flightOutcome{grid-column:1/-1;color:var(--sea)}
+#runFacts{color:#bde6e5;line-height:1.5;font-size:12px;grid-column:1/-1;font-variant-numeric:tabular-nums;word-break:keep-all;text-wrap:balance}
+#overlay .panel:is([data-pause],[data-finish]) #panelActions{padding:var(--inset);display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--space);align-items:start;min-width:0}
+#overlay .panel:is([data-pause],[data-finish]) #panelActions>button{
+  min-width:0;min-height:44px;padding:8px 4px;margin:0;border-radius:11px;
+  font-size:14px;font-weight:750;text-align:center;justify-content:center;align-items:center;line-height:1.2}
+#overlay .panel:is([data-pause],[data-finish]) #continue{background:var(--gold);color:var(--ink);
+  box-shadow:inset 0 -2px 0 #a04d0430;grid-column:1/3;grid-row:1}
+#overlay .panel:is([data-pause],[data-finish]) #continue:hover{background:#ffda6f}
+.panel[data-pause] #reset{grid-area:1/3/2/5}
+.panel[data-pause] #menu{grid-area:1/5/2/7}
+.panel[data-pause] #openFilm{grid-area:2/1/3/4}
+.panel[data-pause] #pauseLostProperty{grid-area:2/4/3/7}
+.panel[data-pause] #openFilm[hidden]~#pauseLostProperty{grid-column:1/-1}
+.panel[data-pause] #buttonSizes{grid-column:1/-1;grid-row:3;margin:4px 0 0}
+.panel[data-pause] #buttonSizes span{min-height:40px;background:#fffcf2}
+#overlay .panel[data-pause] #buttonSizes :checked+span{background:var(--ink);color:#ffdf90}
+#overlay .panel[data-pause] details{margin:0;min-width:0;grid-column:span 3;line-height:1.5}
+#overlay .panel[data-pause] details summary{width:100%;font-size:14px;
+  padding:10px 12px;border-radius:10px;background:#e5e9db;color:#13394a;min-height:40px}
+#overlay .panel[data-pause] details[open]{grid-column:1/-1;grid-row:5;scroll-margin:10px}
+#overlay .panel[data-pause] details:not([open]){grid-row:4}
+#overlay .panel[data-pause]:has(details[open]) details:not([open]){grid-column:1/-1}
+#overlay .panel[data-pause] details[open] summary{background:var(--ink);color:#fff2cf}
+#overlay .panel[data-pause] .credits{grid-row:6;grid-column:1/-1;text-align:center;padding:1px 0}
+#overlay .panel[data-finish]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  width:min(704px,95%);grid-template-rows:1fr auto}
+#overlay .panel[data-finish] #roundSummary{align-content:center}
+#overlay .panel[data-finish] #panelActions{grid-area:2/1/3/2;align-content:start}
+#overlay .panel[data-finish] #continue{grid-column:1/-1}
+#overlay .panel[data-finish] #openFilm{grid-column:span 3}
+#overlay .panel[data-finish] #menu{grid-column:span 3}
+#overlay .panel[data-finish] #openFilm[hidden]~#menu{grid-column:1/-1}
+.panel[data-finish] .credits{grid-column:1/-1;text-align:center}
+#splitCard{grid-area:1/2/3/3;min-width:0;align-content:center;display:grid;padding:var(--inset);
+  border-left:2px dashed #9fa194;background:#fffaf0;color:var(--ink);gap:var(--space)}
+#splitHeading{margin:0;font-size:18px;letter-spacing:.04em}
+#splitRows{padding:0;margin:0;list-style:none}
+#splitRows li{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #1839542b;
+  font-weight:650;font-size:13px;min-height:38px;padding:3px 2px}
+#splitRows li[data-train]{color:#096856;background:#d4f3db}
+#splitRows b{font:700 14px/1.2 var(--mono);letter-spacing:-.04em}
+#splitNote{color:#416069;line-height:1.42;font-size:12px}
+#trainSection{padding:11px 5px;border-radius:11px;border:0;background:var(--ink);color:#ffdf86;
+  font-weight:750;font-size:14px;min-height:44px}
+@media(max-width:568px){
+  #overlay .panel[data-finish]{display:flex;flex-direction:column;width:min(422px,94%);--inset:14px;--space:7px}
+  #overlay .panel[data-finish] #panelActions{order:1}#splitCard{border:0;border-top:2px dashed #9fa194;order:2}
+  #splitRows li{min-height:32px}
+}
+@media(max-height:490px),(max-width:410px){
+  #overlay .panel:is([data-pause],[data-finish]){--inset:12px;--space:6px;border-radius:15px}
+  #overlay .panel:is([data-pause],[data-finish]) #panelTitle{font-size:21px}
+  #overlay .panel:is([data-pause],[data-finish]) #roundSummary{row-gap:4px}
+  #overlay .panel:is([data-pause],[data-finish]) #report,
+  #overlay .panel:is([data-pause],[data-finish]) #timing,#flightOutcome{font-size:13px;line-height:1.3}
+  #overlay .panel:is([data-pause],[data-finish]) #panelActions>button{font-size:13px;min-height:40px}
+  #overlay .panel[data-pause] details summary{min-height:38px;padding:8px 10px;font-size:13px}
+  .panel[data-pause] #buttonSizes{margin:0}
+  .panel[data-pause] #buttonSizes span{min-height:38px}
+  #splitRows li{min-height:32px}
+}
+/* The boarding pass keeps the clock and status readable when sound is off. */
+#overlay .panel[data-finish="flight"]{width:min(422px,94%);grid-template-columns:minmax(0,1fr)}
+#overlay .panel[data-finish] #flightOutcome{
+  --pass:#a5f3d4;display:flex;align-items:center;gap:9px;min-height:48px;
+  padding:5px 11px 5px 8px;margin:4px 0;color:#0d3a42;background:var(--pass);
+  border-radius:9px;line-height:1.35;text-wrap:balance}
+#overlay .panel[data-finish] #flightOutcome[data-arrival=late]{--pass:#ffceb1;color:#582b25}
+#overlay .panel[data-finish] #flightOutcome[data-arrival=gold]{--pass:#ffda78;color:#52320d}
+#flightOutcome svg{flex:none;width:42px}
+#flightOutcome :is(.boarding,.pennant,.departed){display:none}
+#flightOutcome[data-arrival=gold] .pennant,#flightOutcome[data-arrival=late] .departed,#flightOutcome[data-arrival=aboard] .boarding{display:block}
+#flightOutcome strong{margin-left:auto;border-left:2px dashed #122e3e52;padding:5px 0 5px 10px;
+  white-space:nowrap;font-size:16px;letter-spacing:-.025em}
+#flightOutcome strong:empty{display:none}
+#flightTitleLine small{display:block;font:inherit;font-size:12px}
+@media(max-width:410px),(max-height:490px){
+  #overlay .panel[data-finish] #flightOutcome{gap:6px;padding:3px 8px;min-height:40px;margin:2px 0}
+  #flightOutcome strong{font-size:14px;padding-left:7px}
+  #flightOutcome svg{width:34px}
+}
+@media(max-height:390px){
+  #overlay .panel[data-finish] #panelActions{padding-block:9px}
+}
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -665,20 +858,44 @@ $GODOT_HEAD_INCLUDE
 <div id="look" hidden aria-label="拖曳轉動視角"></div>
 <header><div class="brand" aria-label="OnlyJump"><i class="mark"></i>OnlyJump</div><div class="actions">
 <button id="nightMode" class="pill" aria-pressed="false" aria-label="花燈夜港" disabled><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.7 15.4A9.5 9.5 0 0 1 8.6 3.3a9.6 9.6 0 1 0 12.1 12.1Z"/><path d="m16 1 1.16 3.84L21 6l-3.84 1.16L16 11l-1.16-3.84L11 6l3.84-1.16Z"/></svg><span>花燈夜港</span></button>
-<button class="pill" id="mute" aria-pressed="false" disabled><span class="soundmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="soundLabel">音效開</span></button><button class="pill" id="align" hidden>◎ 對準目標</button><button class="pill" id="resumeHere" hidden>▶ 繼續</button><button class="pill" id="pause" hidden><i class="pause-icon" aria-hidden="true"></i><span id="pauseLabel">暫停</span></button></div></header>
+<button class="pill" id="mute" aria-pressed="false" disabled><span class="soundmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="soundLabel">音效開</span></button><button class="pill" id="align" hidden aria-label="對準目標" aria-describedby="turnHint"><span id="bearing" aria-hidden="true"><i></i></span>對準目標<span id="turnHint"></span></button><button class="pill" id="resumeHere" hidden>▶ 繼續</button><button class="pill" id="pause" hidden><i class="pause-icon" aria-hidden="true"></i><span id="pauseLabel">暫停</span></button></div></header>
 <main id="intro"><div class="intro-content"><div class="route">失物天台</div><h1 lang="en"><span>Only</span><span>Jump<b>.</b></span></h1>
-<p class="summary" id="introGuide"><span id="firstGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推住搖桿向前行兩步，右手撳「跳躍」</span>跳上面前張絲絨腳凳。沿住半空嘅物件一路向上，終點係天台嗰把太陽傘。</span><span id="returnGuide" hidden>由上次企穩嘅位置繼續，時間同道具會保留。想挑戰正式最快紀錄，可以揀「由頭開始」。</span></p>
+<p class="summary" id="introGuide"><span id="firstGuide"><span class="key-copy">按住 W 行前兩步，撳空白鍵</span><span class="touch-copy">左手推搖桿行前兩步，右手撳「跳躍」</span>，先跳上絲絨腳凳。沿途集章加時，趕上天台嘅尾班飛船。</span><span id="returnGuide" hidden>由上次企穩嘅位置繼續，時間同道具會保留。想挑戰正式最快紀錄，可以揀「由頭開始」。</span></p>
 <p class="summary" id="error" role="status" hidden></p>
 <div class="launch"><button class="primary" id="start" disabled aria-busy="true" data-state="loading"><span id="start-label">載入中</span><span id="resumeAscent" hidden>繼續攀登<small id="resumePlace"></small></span><span id="loadPercent">0%</span><span class="arrow" aria-hidden="true" hidden></span></button><button class="secondary" id="pickCast" disabled>角色 · <span id="chosenCast">天台速遞員</span></button></div>
 <div class="intro-actions"><button class="secondary" id="newAscent" hidden>由頭開始</button><button class="secondary" id="practiceMenu" hidden>區段練習</button><button class="secondary" id="openLostProperty" disabled>失物簿</button></div></div></main>
 <div class="bottom" id="legend"><div class="controls key-copy"><span><kbd>W A S D</kbd>移動 / 瞄準</span><span><kbd>SPACE</kbd>跳躍</span><span><kbd>SHIFT</kbd>加速</span></div><div class="route-sign"><i class="flag-icon"></i><div><strong id="summitSign">太陽傘頂 · 20.7 m</strong><small lang="en">LOST PROPERTY</small></div></div></div>
-<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div id="rivalLine" hidden><small>好友</small><div id="rivalMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span><span id="chain" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M0 8 24 0 16 20 10 13 21 3 7 11Z"/><path fill="currentColor" opacity=".7" d="M7 12 7 19 10 15Z"/></svg><span id="chainCount"></span></span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
+<section id="hud" hidden aria-label="路線進度"><div class="alt-card"><div class="route" id="sectionName">失物天台</div><button type="button" id="coach" title="略過教學" hidden></button><div id="scoreTicket" hidden><strong id="precisionScore"></strong><div id="scoreMarks" class="postmarks"></div></div><div id="rivalLine" hidden><small>好友</small><div id="rivalMarks" class="postmarks"></div></div><div class="height-row"><div class="number"><span id="height">0.0</span><small>m</small></div><span class="to-summit"><span id="distanceLabel">距頂</span> <b id="remainingHeight">—</b> m</span></div><div class="route-progress"><i id="progress"></i></div><div class="destination"><span class="stats" id="nextProp"></span><button id="branch" hidden aria-labelledby="branchLabel" aria-describedby="branchPreview"><span><span aria-hidden="true">⇄</span> <span id="branchLabel">揀路</span></span><small id="branchPreview"></small></button></div><div class="stats">進度 <b id="ledge">0 / 24</b> · <span id="time">00:00</span><span id="chain" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="currentColor" d="M0 8 24 0 16 20 10 13 21 3 7 11Z"/><path fill="currentColor" opacity=".7" d="M7 12 7 19 10 15Z"/></svg><span id="chainCount"></span></span></div><div class="stats" id="checkpoint" role="status" hidden></div><div class="stats" id="split" hidden></div><div class="stats" id="power" hidden></div><div id="flight" hidden></div><div id="chase" hidden role="img" aria-label="最後六站。綠色菱形係你，黃色飛船按時間前進"><svg viewBox="0 0 24 16" aria-hidden="true"><path fill="#ffb433" stroke="#142e43" d="m5 5-4-3v10l4-3c4 5 18 3 18-2S9 0 5 5Z"/><path fill="#fff4bf" d="M5 6h17v2H5zM11 12h6v3h-6z"/></svg><i></i></div></div><div id="guidance"><span id="notice" role="status" hidden></span><button type="button" id="reviewJump" hidden>↺ 睇返上一跳</button></div></section>
 <div id="pickupLayer"><i id="pickupLine" aria-hidden="true" hidden></i><span id="pickupHint" hidden></span></div>
 <div id="touch" hidden><div id="padZone" aria-label="左半屏浮動搖桿"><div id="pad"><i></i></div></div><button id="sprint" aria-pressed="false" aria-label="按住加速，滑落跳掣起跳，滑返上再滑落可以連跳">加速</button><button id="jump">跳躍</button></div>
 <section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
-<div id="roundSummary"><div class="route">失物天台</div><h2 id="panelTitle"></h2><p id="timing" hidden></p>
+<div id="roundSummary"><div class="route">失物天台</div><h2 id="panelTitle"></h2>
+<span id="routeStub" hidden><span id="routeCount"></span>
+<button id="flightBook" aria-haspopup="dialog" aria-controls="flightCard" hidden>
+<svg viewBox="0 0 24 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 2h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z"/><path d="M16 3v12" stroke-dasharray="2 2"/><path d="m6 9 3 2 4-5"/></svg>
+船票 <span id="flightCount"></span></button></span><p id="timing" hidden></p>
 <span id="pickLanding" hidden></span><div id="finalMarks" class="postmarks" hidden></div>
-<div id="duelResult" hidden><strong id="duelLead"></strong><span id="duelTimes"></span></div><p id="report"></p></div>
+<div id="duelResult" hidden><strong id="duelLead"></strong><span id="duelTimes"></span></div><div id="flightOutcome" role="group" hidden>
+<svg viewBox="0 0 60 42" aria-hidden="true" fill="currentColor">
+  <path d="M2 7h7l8 7v10l-9 7H2l4-12zM23 29h19l-4 6H26z"/>
+  <ellipse cx="30" cy="18" rx="24" ry="12"/>
+  <path d="M8 18q21-12 44 0-23 8-44 0Z" fill="var(--pass)"/>
+  <path d="M3 18h50M2 21l-1-8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  <circle cx="46" cy="28" r="12" stroke="var(--pass)" stroke-width="2"/>
+  <g fill="none" stroke="var(--pass)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
+    <path class="boarding" d="m40 28 4 4 8-9"/>
+    <path class="pennant" d="M42 35V21l11 3-11 4"/>
+    <path class="departed" d="M46 22v7l4 2"/>
+  </g>
+</svg>
+<span id="flightTitleLine"></span><strong id="flightMargin"></strong>
+</div><p id="report"></p><div id="runFacts" hidden></div></div>
+<aside id="splitCard" hidden aria-labelledby="splitHeading">
+  <h3 id="splitHeading">今次分段</h3>
+  <ol id="splitRows"></ol>
+  <small id="splitNote"></small>
+  <button id="trainSection" hidden></button>
+</aside>
 <aside id="landingLab" hidden aria-label="落點分析">
   <div class="aimReadout" aria-live="polite"><strong id="aimStop"></strong><span id="aimGap"></span></div>
   <svg id="aimPlot" viewBox="-106 -106 212 212" role="img">
@@ -699,22 +916,24 @@ $GODOT_HEAD_INCLUDE
 <div id="panelActions">
 <button class="primary" id="continue"></button><button id="shareFive" hidden>分享戰書 ↗</button>
 <button id="openFilm" hidden>▶ 精彩重播</button>
+<button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a>
 <fieldset id="buttonSizes"><legend>右手按掣大小</legend>
 <label><input type="radio" name="buttonSize" value="compact"><span>細</span></label>
 <label><input type="radio" name="buttonSize" value="standard" checked><span>標準</span></label>
 <label><input type="radio" name="buttonSize" value="large"><span>加大</span></label>
 </fieldset>
-<details id="controlGuide" hidden><summary>操作說明</summary>
+<details id="controlGuide" name="pauseHelp" hidden><summary>操作說明</summary>
 <dl>
 <dt>移動</dt><dd><span class="touch-copy">喺左半屏落指再拖動，放手回中。推住方向撳「跳躍」，角色就向嗰邊跳。</span><span class="key-copy">用 WASD 或方向鍵移動，撳空白鍵跳。</span></dd>
 <dt>助跑跳</dt><dd><span class="touch-copy">按住「加速」，同一隻手指滑落「跳躍」起跳。滑返上再滑落，就可以再跳。</span><span class="key-copy">推住方向兼按住 Shift 助跑，再撳空白鍵起跳。</span></dd>
-<dt>紙飛機</dt><dd>攀登時，每次落地後 2.5 秒內再起跳，跳上更高嘅物件。每連跳 3 次飛出紙飛機，第 6 次起有金翼領航。原地跳、扶邊、借力飛行或跌落去會中斷連跳。</dd>
+<dt>紙飛機</dt><dd>每次落地後 2.5 秒內再起跳，跳上更高嘅物件。每連跳 3 次有紙藝編隊，去到新區會變款，第 6 次起有金翼領航。原地跳、扶邊、借力飛行或跌落去會中斷連跳。</dd>
+<dt>追飛船</dt><dd>暫停時撳「船票」睇四種集章跳法。喺招領枱起跳就開始鬥快。錯過飛船仍然可以登頂。</dd>
 <dt>空中收勢</dt><dd><span class="touch-copy">跳過龍就將搖桿反方向推盡收勢，留意落點十字點樣移。</span><span class="key-copy">跳過龍就按反方向鍵收勢，留意落點十字點樣移。</span></dd>
 <dt>鏡頭</dt><dd><span class="touch-copy">右半屏空位拖動轉鏡。喺畫面空位用兩指張開拉近、合埋拉遠。撳「對準目標」望向下一站。</span><span class="key-copy">拖曳滑鼠或按 Q、E 轉鏡，按 F 望向下一站。</span></dd>
 <dt>落腳位</dt><dd>青白十字係預計落點。見到黃箭嘴，就向箭嘴方向移入物件。分岔位撳「揀路」可以睇捷徑。</dd>
 <dt>跌落去</dt><dd>跌到下層物件，可以就地再爬。跌到街面先會返起點。</dd>
 </dl></details>
-<details id="hintOptions"><summary>遊戲選項</summary>
+<details id="hintOptions" name="pauseHelp"><summary>遊戲選項</summary>
 <label><input type="checkbox" id="nightOption">花燈夜港</label>
 <label id="qualityRow" hidden>手機畫質
 <select id="quality"><option value="auto">自動調節</option><option value="full">鎖定精細</option><option value="economy">鎖定省電</option></select>
@@ -728,7 +947,26 @@ $GODOT_HEAD_INCLUDE
 <p id="ghostTip" hidden>正式攀登會記錄錄音帶至電子琴。練習影子按區段分開記錄。</p>
 <button class="secondary" id="graphicsMode">以輕量模式重開</button>
 </details>
-<button class="secondary" id="reset">重新開始</button><button class="secondary" id="menu">返回主畫面</button><button class="secondary" id="pauseLostProperty" hidden>失物簿</button><a class="credits" href="./credits.txt" target="_blank" rel="noopener">模型鳴謝</a></div></div></section>
+</div></div></section>
+<dialog id="flightCard" aria-labelledby="flightTitle">
+<div class="flightTop"><h2 id="flightTitle">今局船票</h2><span id="flightLimit"></span><button id="closeFlight" autofocus>返回</button></div>
+<ol>
+<li data-bit="1" data-name="集齊郵章">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5h20v14H2zM2 6l10 8L22 6"/></svg>
+  <b>茶几出發</b><small>穿過兩枚郵章，跳上電視</small></li>
+<li data-bit="2" data-name="踩中尾拍">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4 21 1v16h-2V6L10 8v11H8z"/><ellipse cx="6" cy="19" rx="4" ry="3"/><ellipse cx="17" cy="17" rx="4" ry="3"/></svg>
+  <b>七秒接拍</b><small>7 秒內由音響跳去黑膠，再落琴鍵</small></li>
+<li data-bit="4" data-name="飛車入彎">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2H2v21h2V4h4v4H4v4h4v4h4v-4h4v4h5v-4h-5V8h5V4h-5v4h-4V4H8v4h4v4H8V8H4Z"/></svg>
+  <b>滑板衝刺</b><small>喺滑板加速起跳，落到玩具跑車</small></li>
+<li data-bit="8" data-name="鋼樑鯨躍">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 0v8m12 4h-8m-4 12v-8M0 12h8"/><circle cx="12" cy="12" r="1"/></svg>
+  <b>碼頭祕密</b><small>由電纜轆起跳，踩中鋼樑黃格</small></li>
+</ol>
+<p>第 18 站起跳追飛船。每章加 1 秒，最多加 3 秒。集齊四個章換金旗。
+<small>遲到照樣登頂。重開或讀檔會重置船票。</small></p>
+</dialog>
 <dialog id="filmPanel" aria-labelledby="filmTitle">
 <canvas id="filmPreview" width="540" height="960" aria-label="直屏重播"></canvas>
 <div id="filmTools">
@@ -868,6 +1106,8 @@ canvas.addEventListener('webglcontextlost',event=>{
   const dialog=el('graphicsRecovery');
   if(!dialog.open) dialog.showModal();
   if(mode==='playing') send?.('hide');
+  // stopImmediatePropagation prevents later listeners from releasing the reel.
+  window.OnlyJumpReel?.leave?.();
 },true);
 let send, mode;
 const jumpButton = el('jump');
@@ -908,6 +1148,87 @@ el('buttonSizes').onchange=e=>{
 };
 function timer(seconds) {
   return [Math.floor(seconds/60), Math.floor(seconds)%60].map(n => String(n).padStart(2,'0')).join(':');
+}
+const sectorStops=['起點','錄音帶','玩具跑車','招領枱','太陽傘'];
+const flightStops=Array.from(el('flightCard').querySelectorAll('li'),entry=>({
+  entry, label:entry.querySelector('b'), hint:entry.querySelector('b').textContent
+}));
+function showFlightTicket(mask,seconds){
+  setHidden('flightBook',mask<0);
+  if(mask<0)return;
+  let count=0;
+  for(const {entry,label,hint} of flightStops){
+    const earned=Boolean(mask&Number(entry.dataset.bit));
+    if(earned)count++;
+    entry.toggleAttribute('data-earned',earned);
+    label.textContent=earned?entry.dataset.name:hint;
+    label.setAttribute('aria-label',(earned?'已集章 · ':'未集章 · ')+label.textContent);
+  }
+  setText('flightCount',count+'/'+flightStops.length);
+  setText('flightLimit',seconds+' 秒'+(count===flightStops.length?' · 金旗':''));
+}
+el('flightBook').onclick=()=>el('flightCard').showModal();
+el('closeFlight').onclick=()=>el('flightCard').close();
+function showArrival(kind,result){
+  const pass=el('flightOutcome');
+  if(!kind || !result){
+    pass.hidden=true;
+    delete pass.dataset.arrival;
+    pass.removeAttribute('aria-label');
+    el('flightTitleLine').replaceChildren();
+    el('flightMargin').textContent='';
+    return;
+  }
+  // Keep the exact words and signed margin from the game. The icon and
+  // colour depend on its verdict, regardless of language or rounding.
+  const parts=result.split(' · ');
+  const title=el('flightTitleLine');
+  title.textContent=parts[0];
+  if(parts.length>2){
+    const extra=document.createElement('small');
+    extra.textContent=parts[2];
+    title.append(extra);
+  }
+  el('flightMargin').textContent=parts[1] || '';
+  pass.dataset.arrival=kind;
+  pass.setAttribute('aria-label',result);
+  pass.hidden=false;
+}
+function showSectionReport(text,arrival){
+  const panel=el('overlay').querySelector('.panel');
+  const data=text?JSON.parse(text):null;
+  const active=Array.isArray(data?.times) && data.times.length===4;
+  if(active || arrival)panel.dataset.finish=active?'route':'flight';
+  else delete panel.dataset.finish;
+  setHidden('splitCard',!active);
+  if(!active)return;
+  const rows=el('splitRows');
+  rows.replaceChildren();
+  let suggested='';
+  data.times.forEach((cs,i)=>{
+    const entry=document.createElement('li'), clock=document.createElement('b');
+    const section=sectorStops[i]+' → '+sectorStops[i+1];
+    clock.textContent=cs>0?timer(cs/100)+'.'+String(cs%100).padStart(2,'0'):'—';
+    if(i && cs>0 && data.practice===i*6){
+      entry.setAttribute('data-train','');
+      suggested=sectorStops[i];
+    }
+    entry.append(section,clock);
+    rows.append(entry);
+  });
+  const note=data.times.some(cs=>cs<0)?'未依序到站嘅一段唔計時。':'';
+  setText('splitNote',note+(suggested?'綠色係今次最花時間嘅可練習段。':''));
+  setHidden('trainSection',!suggested);
+  if(suggested)setText('trainSection','由'+suggested+'開始練習 ↗');
+}
+el('trainSection').onclick=()=>send('review_segment');
+for(const id of ['controlGuide','hintOptions']){
+  const detail=el(id);
+  detail.addEventListener('toggle',()=>{
+    if(!detail.open)return;
+    el(id==='controlGuide'?'hintOptions':'controlGuide').open=false;
+    detail.scrollIntoView({block:'nearest'});
+  });
 }
 function restoreFocus() {
   if (mode === 'playing') canvas.focus({preventScroll:true});
@@ -1020,6 +1341,15 @@ function updateLostProperty(collection) {
   el('lostPropertyItems').replaceChildren(...cards);
 }
 el('branch').onclick=()=>{send('branch');restoreFocus()};
+function showBearing(degrees) {
+  const dial=el('bearing');
+  if(dial.dataset.degrees===String(degrees))return;
+  dial.dataset.degrees=degrees;
+  dial.style.setProperty('--angle',degrees+'deg');
+  dial.toggleAttribute('data-ahead',Math.abs(degrees)<=6);
+  const toward=Math.abs(degrees)<=6?'正前方':Math.abs(degrees)>=165?'後方':degrees>0?'右方':'左方';
+  setText('turnHint','目標喺'+toward);
+}
 function setText(id,value) {
   const node=el(id);
   if(node.textContent!==value)node.textContent=value;
@@ -1035,7 +1365,7 @@ function setPressed(id,pressed) {
 const hintBlockers=Array.from(document.querySelectorAll('header .brand,header .actions,.alt-card,#notice,#reviewJump,#pad,#sprint,#jump'));
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const screenRect=(x1,y1,x2,y2)=>({left:x1*innerWidth,top:y1*innerHeight,right:x2*innerWidth,bottom:y2*innerHeight});
-let previousHint=null;
+let previousHint=null, landingFace=null, stampFace=null;
 function placePickupLabel(bounds,w,h,x,y,blocked) {
   if(w>bounds.width || h>bounds.height)return null;
   const limitX=v=>clamp(v,bounds.left,bounds.right-w);
@@ -1114,8 +1444,8 @@ window.OnlyJumpUI = {
     el('nightOption').checked=enabled;
     document.body.dataset.night=String(enabled);
   },
-  filmReady(ready,moment){window.OnlyJumpReel?.ready(ready,moment)},
-  filmFrame(time,duration,title){window.OnlyJumpReel?.draw(time,duration,title)},
+  filmReady(ready,moment,available=0,finish=false,photo=0){window.OnlyJumpReel?.ready(ready,moment,available,finish,photo)},
+  filmFrame(time,duration,title,still=false){window.OnlyJumpReel?.draw(time,duration,title,still)},
   renderQuality(preference,level){
     if(!touchGraphics || lightweight)return;
     el('qualityRow').hidden=false;
@@ -1174,7 +1504,11 @@ window.OnlyJumpUI = {
     // A little room beside fixed controls keeps a rising item from
     // squeezing the label into a dead end on short landscape displays.
     const padded=controls.map(b=>({left:b.left-8,right:b.right+8,top:b.top-8,bottom:b.bottom+8}));
-    const pos=placePickupLabel(bounds,w,h,xGoal,yGoal,subjects.concat(padded))
+    const preferred=subjects.slice();
+    if(landingFace)preferred.push(landingFace);
+    if(stampFace)preferred.push(stampFace);
+    const pos=placePickupLabel(bounds,w,h,xGoal,yGoal,preferred.concat(padded))
+      || ((landingFace || stampFace) && placePickupLabel(bounds,w,h,xGoal,yGoal,preferred.concat(controls)))
       || placePickupLabel(bounds,w,h,xGoal,yGoal,subjects.concat(controls));
     if(!pos){previousHint=null;setHidden('pickupHint',true);setHidden('pickupLine',true);return;}
     previousHint={name,width:innerWidth,height:innerHeight,offsetX:pos.left-cx,offsetY:pos.top-cy};
@@ -1184,8 +1518,11 @@ window.OnlyJumpUI = {
     const endX=clamp(cx,pos.left,pos.left+w), endY=clamp(cy,pos.top,pos.top+h);
     const dx=clamp(endX,item.left,item.right)-endX, dy=clamp(endY,item.top,item.bottom)-endY;
     const length=Math.hypot(dx,dy);
-    setHidden('pickupLine',length<=8);
-    if(length>8){
+    // Don't draw a leader across the character, the aiming cross or the postmarks.
+    const crossed=preferred.slice(1).some(b=>Math.max(endX,endX+dx)>=b.left && Math.min(endX,endX+dx)<=b.right &&
+      Math.max(endY,endY+dy)>=b.top && Math.min(endY,endY+dy)<=b.bottom);
+    setHidden('pickupLine',length<=8 || crossed);
+    if(length>8 && !crossed){
       const line=el('pickupLine');
       const transform='translate('+Math.round(endX-bounds.left)+'px, '+Math.round(endY-bounds.top)+'px) rotate('+Math.round(Math.atan2(dy,dx)*180/Math.PI)+'deg) scaleX('+Math.round(length)+')';
       if(line.style.transform!==transform)line.style.transform=transform;
@@ -1203,7 +1540,7 @@ window.OnlyJumpUI = {
     }
     setStartState('ready','開始攀登',['temporary','unavailable','unsupported'].includes(saveSession.state)?el('saveStatus').textContent:'');
   },
-  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="",drill=0,chart="",chain=0,chainLeft=0,bestChain=0) {
+  update(next,height,best,ledge,total,sprint,elapsed,falls,jumps,muted,notice,target,routeRing,landingGuide,fork,laundry,character,ability,seconds,armed,finds,charges,itemTotal,hookHint,gripAction,artStyle,bestClock="",result="",pace="",remaining,checkpoint="",alternate=false,practiceUnlocks=0,practiceName="",ghostEnabled=true,ghostReady=false,resumeName="",resumed=false,practiceTimes="{}",collection="",manualGrip=true,rescueHints=true,delivery=false,ticket="",drill=0,chart="",chain=0,chainLeft=0,bestChain=0,bearing=0,preview="",aligned=false,sprinted=false,focusX=-1,focusY=-1,stepping=false,flight="",flightResult="",rush=false,coinX1=0,coinY1=0,coinX2=0,coinY2=0,rival=-1,sectionReport="",flightMask=-1,flightLimit=0,arrival="") {
     drillStop=drill;
     updateTicket(ticket);
     const changed = mode !== next;
@@ -1227,7 +1564,13 @@ window.OnlyJumpUI = {
       el('hintOptions').hidden=next!=='paused';
       el('controlGuide').hidden=next!=='paused';
       el('pauseLostProperty').hidden=next!=='paused';
-      if(next!=='paused') el('controlGuide').open=false;
+      el('overlay').querySelector('.panel').toggleAttribute('data-pause',next==='paused');
+      el('controlGuide').open=el('hintOptions').open=false;
+      if(el('flightCard').open)el('flightCard').close();
+      if(won || next==='paused')showFlightTicket(flightMask,flightLimit);
+      showArrival(won?arrival:'',flightResult);
+      showSectionReport(won?sectionReport:'',won && arrival);
+      if(won || next==='paused')el('overlay').querySelector('.panel').scrollTop=0;
     }
     const duel=updateFive?.(next,ticket,elapsed);
     hasFoothold=Boolean(resumeName) && !practiceName;
@@ -1261,6 +1604,16 @@ window.OnlyJumpUI = {
     if(ability==='hook')setText('power','飛爪 · '+hookHint);
     else if(ability)setText('power',powers[ability]+' · '+(armed?'撳跳點火':Math.ceil(seconds)+' 秒')+(ability==='double'?' · 餘 '+charges+' 次':''));
     setHidden('chain',!playing || !chain);
+    setHidden('flight',!playing || !flight);
+    setText('flight',flight);
+    el('flight').toggleAttribute('data-rush',rush);
+    const racing=playing && rival>=0 && Boolean(flight);
+    setHidden('chase',!racing);
+    if(racing){
+      const race=el('chase'), stage=clamp(ledge-18,0,6);
+      race.style.setProperty('--runner',stage/6*100+'%');
+      race.style.setProperty('--rival',Math.round(rival*1000)/10+'%');
+    }
     if(playing && chain){
       setText('chainCount','連跳 '+chain);
       el('chain').toggleAttribute('data-wings',chain>=3);
@@ -1268,9 +1621,20 @@ window.OnlyJumpUI = {
     }
     setHidden('branch',!playing || !fork);
     setText('branchLabel',alternate?'返主線':'揀路');
+    setHidden('branchPreview',alternate || !preview);
+    if(fork){
+      setText('branchPreview',preview);
+      el('branch').toggleAttribute('data-risk',preview.includes('會跌'));
+    }
+    if(playing)showBearing(bearing);
+    // Keep the destination legible before the physical cross appears.
+    landingFace=focusX>=0 && focusX<=1 && focusY>=0 && focusY<=1
+      ? screenRect(focusX-.054,focusY-.045,focusX+.054,focusY+.045) : null;
+    stampFace=coinX2>coinX1 && coinY2>coinY1?screenRect(coinX1,coinY1,coinX2,coinY2):null;
     el('hud').toggleAttribute('data-branch',alternate);
-    if (ledge>=3 || alternate || practiceName || resumed) coaching=false;
-    const lesson=playing && coaching && !skipTips && !ability && !gripAction && lessons[ledge];
+    if (ledge>=3 || practiceName || resumed) coaching=false;
+    const demonstrated=(ledge===1 && aligned) || (ledge===2 && sprinted);
+    const lesson=playing && coaching && !alternate && !skipTips && !ability && !gripAction && !demonstrated && lessons[ledge];
     setHidden('sectionName',Boolean(lesson));
     setHidden('coach',!lesson);
     if(lesson) {
@@ -1288,7 +1652,7 @@ window.OnlyJumpUI = {
         }
       });
     }
-    setText('nextProp',target?(alternate?'分支 · ':'下一站 · ')+target:'');
+    setText('nextProp',target?(stepping?'先上 · ':alternate?'分支 · ':'下一站 · ')+target:'');
     if(next==='paused'){
       for (const radio of artChoices) radio.checked=radio.value===artStyle;
       el('routeRing').checked=routeRing;
@@ -1304,7 +1668,7 @@ window.OnlyJumpUI = {
     const remainingText=Number.isFinite(remaining)?remaining.toFixed(1):'—';
     setText('distanceLabel',practiceName?'距段尾':'距頂');
     setText('remainingHeight',remainingText);
-    const checkpointText=checkpoint?'Checkpoint · '+checkpoint:'';
+    const checkpointText=checkpoint?'已到達 Checkpoint · '+checkpoint:'';
     setText('checkpoint',checkpointText);
     setHidden('checkpoint',!checkpoint);
     const stageText=ledge+' / '+total;
@@ -1321,18 +1685,31 @@ window.OnlyJumpUI = {
     setText('sprint',sprint?'加速中':'加速');
     setText('jump',playing && gripAction==='扶邊' ? (touchGraphics?'推搖桿':'推方向') : scene && gripAction || '跳躍');
     el('jump').toggleAttribute('data-grip',scene && gripAction==='撐上');
-    const message=interrupted?'推搖桿或撳「'+(gripAction || '跳躍')+'」繼續':notice;
+    const streetReturn=playing && checkpoint && ledge===0 && notice==='跌返街面，返到起點' && (practiceUnlocks & (1<<6));
+    const message=streetReturn?'跌返起點 · 主頁可分段練習':interrupted?'推搖桿或撳「'+(gripAction || '跳躍')+'」繼續':notice;
     const catching=playing && gripAction==='扶邊';
     setHidden('handCue',!catching);
     if(catching)setText('handCue',message);
     setText('notice',message);
     setHidden('notice',!message || catching);
     if(won || next==='paused'){
+      const inRoute=next==='paused' || Boolean(sectionReport) || (won && Boolean(arrival));
+      setHidden('routeStub',!inRoute && flightMask<0);
+      setHidden('routeCount',!inRoute);
+      setHidden('runFacts',!inRoute || Boolean(ticket) || Boolean(drill));
+      if(inRoute)setText('routeCount',String(ledge).padStart(2,'0')+' / '+total);
       setHidden('finalMarks',!ticket && !(drill && won));
       setText('panelTitle',won?(drill?'單跳特訓':ticket?'五跳挑戰完成':delivery?'委託完成':practiceName?'練習完成':resumed?'續玩登頂':'登上太陽傘'):'已暫停');
       setText('timing',result);
       setHidden('timing',!result);
-      if(drill){
+      if(inRoute && !drill && !ticket){
+        setText('report','用時 '+timer(elapsed)+' · '+jumps+' 次起跳 · '+falls+' 次跌落');
+        const stats=['最高落腳 '+best.toFixed(1)+' m','道具 '+finds+' / '+itemTotal];
+        if(!won)stats.push((practiceName?'距段尾 ':'距頂 ')+remainingText+' m');
+        if(bestChain>0)stats.push('最長連跳 '+bestChain+' 次');
+        if(checkpointText && !won)stats.push(checkpointText);
+        setText('runFacts',stats.join(' · '));
+      }else if(drill){
         if(!won)setText('report','由上一站起跳，第一次落地就計分。特訓唔會改動原局成績。');
       }else setText('report',ticket?(won?(duel?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落':'每站只計首次着地，跳過就冇分。金心 100，外圈 60，圈外 20。'):(won && result?'':'用時 '+timer(elapsed)+' · ')+jumps+' 次起跳 · '+falls+' 次跌落。最高落腳點 '+best.toFixed(1)+' m。執到道具 '+finds+' / '+itemTotal+'。'+(practiceName?'距段尾 ':'距頂 ')+remainingText+' m。'+checkpointText+(bestChain>0?(checkpointText?'。':'')+'最長連跳 '+bestChain+' 次。':''));
       setText('continue',won?(drill?'重賽五跳 ↗':ticket?'再挑戰一次 ↗':delivery?'再送一次 ↗':practiceName?'再練一次 ↗':'再攀一次 ↗'):'繼續攀登 ↗');
@@ -1393,7 +1770,7 @@ document.addEventListener('keydown',e=>{
   if ((mode==='paused' || mode==='interrupted') && (e.code==='Escape'||e.code==='KeyP') && e.target!==canvas) { e.preventDefault(); if(!e.repeat)send('pause'); }
   else if(mode==='paused' && e.code==='KeyR') {e.preventDefault();if(!e.repeat)offerNewRun('restart');}
   else if (e.code==='Tab' && !el('overlay').hidden) {
-    const buttons=Array.from(el('overlay').querySelectorAll('button,summary,input[type=checkbox],input[type=radio]:checked,a[href]')).filter(node=>node.getClientRects().length);
+    const buttons=Array.from(el('overlay').querySelectorAll('button:enabled,summary,select:enabled,input[type=checkbox],input[type=radio]:checked,a[href]')).filter(node=>node.getClientRects().length);
     if(e.shiftKey && document.activeElement===buttons[0]){e.preventDefault();buttons.at(-1).focus()}
     else if(!e.shiftKey && document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0].focus()}
   }
