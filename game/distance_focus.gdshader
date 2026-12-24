@@ -3,6 +3,7 @@ render_mode unshaded, fog_disabled, cull_disabled, depth_test_disabled, depth_dr
 uniform sampler2D colour : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D depth : hint_depth_texture, repeat_disable, filter_nearest;
 
+#include "res://game/bay_light.gdshaderinc"
 uniform bool night = false;
 varying vec3 world_ray;
 
@@ -32,41 +33,47 @@ void fragment() {
 	float z=texture(depth,uv).r;
 	vec4 view=INV_PROJECTION_MATRIX*vec4(uv*2.-1.,z*2.-1.,1.);
 	float metres=-view.z/view.w;
-	float blur=smoothstep(12.,23.,metres);
+	vec3 ray=normalize(world_ray);
+	float sun=forward_light(ray);
 	vec3 result=centre;
-	if (blur>.0) {
-		// Nine bilinear taps approximate a five-pixel Gaussian. The radius
-		// scales with the drawing buffer, not the physical screen's DPI.
-		vec2 d=vec2(1.17*clamp(VIEWPORT_SIZE.y/510.,.93,1.7))/VIEWPORT_SIZE;
-		vec3 nearby=texture(colour,uv+vec2(d.x,0.)).rgb+texture(colour,uv-vec2(d.x,0.)).rgb
+	if (metres>12.) {
+		// Resolve the neighbouring blocks separately from the far shore.
+		// A screen-sized blur on every building made the city read as a
+		// scale model. Keep the window lines intact until the third block.
+		float blur=smoothstep(12.,34.,metres);
+		vec2 d=vec2(mix(.73,1.19,blur)*clamp(VIEWPORT_SIZE.y/740.,1.,1.54))/VIEWPORT_SIZE;
+		// Include the axes as well as diagonals. A diagonal-only
+		// footprint flickers along striped awnings on short screens.
+		vec3 axial=texture(colour,uv+vec2(d.x,0.)).rgb+texture(colour,uv-vec2(d.x,0.)).rgb
 			+texture(colour,uv+vec2(0.,d.y)).rgb+texture(colour,uv-vec2(0.,d.y)).rgb;
 		vec3 corners=texture(colour,uv+d).rgb+texture(colour,uv-d).rgb
 			+texture(colour,uv+vec2(d.x,-d.y)).rgb+texture(colour,uv-vec2(d.x,-d.y)).rgb;
-		vec3 soft=centre*.16+nearby*.12+corners*.09;
-		result=mix(centre,soft,blur);
-		// Air in front of the far shore catches light from the sky disc.
-		// Limit it to the distance between the course and the skyline.
-		float forward=max(0.,dot(normalize(world_ray),normalize(vec3(-.36,.207,-.91))));
-		float scatter=forward*forward;
-		scatter*=scatter;
-		scatter*=scatter;
-		scatter*=scatter;
-		float air=smoothstep(12.,58.,metres)*scatter*scatter;
-		vec3 radiance=night ? vec3(.068,.124,.15) : vec3(.24,.126,.052);
-		result+=radiance*air*(1.-result);
+		result=mix(centre,centre*.16+axial*.12+corners*.09,smoothstep(12.,21.,metres));
 	}
-	// The near field has no defocus taps. Use its depth for short-range
-	// contact shadows, fading them out before the distant colour resolve.
-	if (metres<12.) {
+	if (metres<13.) {
 		float shade=contact(uv,z,metres,2.*INV_PROJECTION_MATRIX[2].w,VIEWPORT_SIZE);
-		result*=1.-.30*shade*(1.-smoothstep(8.,12.,metres));
+		result*=1.-.36*shade*(1.-smoothstep(9.,13.,metres));
 	}
-	// Keep the grade in the existing scene resolve. Transparent markers
-	// and the HUD are drawn afterwards and retain their authored colours.
-	float luma=dot(result,vec3(.24,.66,.10));
-	vec3 toe=night ? vec3(-.014,.012,.029) : vec3(-.022,.018,.030);
-	vec3 shoulder=night ? vec3(.015,.031,.038) : vec3(.045,.012,-.019);
-	result+=mix(toe,shoulder,smoothstep(.20,.78,luma))*min(1.,luma*7.);
-	result+=.32*result*(1.-result)*(2.*result-1.);
+	// World-space air light. Short sight lines receive very little,
+	// preserving dark edges around the runner and the next landing.
+	if (!night) {
+		float thickness=metres/(metres+27.);
+		float forward=sun*sun;
+		vec3 air=mix(vec3(.57,.648,.72),vec3(1.,.754,.482),sun);
+		result=mix(result,air,thickness*(.08+.41*forward)*smoothstep(4.,11.,metres));
+		result+=vec3(.61,.326,.129)*forward*forward*thickness*(1.-result);
+		// A softer shoulder for bright surfaces. Compress strong dyes
+		// more than neutrals while preserving the courier's dark seams.
+		float luma=dot(result,vec3(.245,.655,.10));
+		vec3 shade=vec3(-.008,.009,.016);
+		result=mix(vec3(luma),result,.923);
+		result+=mix(shade,vec3(.048,.008,-.027),smoothstep(.22,.73,luma));
+		result+=.26*result*(1.-result)*(2.*result-1.);
+	} else {
+		result+=vec3(.068,.124,.15)*sun*sun*sun*sun*smoothstep(12.,58.,metres)*(1.-result);
+		float luma=dot(result,vec3(.24,.66,.10));
+		result+=mix(vec3(-.014,.012,.029),vec3(.015,.031,.038),smoothstep(.20,.78,luma))*min(1.,luma*7.);
+		result+=.32*result*(1.-result)*(2.*result-1.);
+	}
 	ALBEDO=clamp(result,0.,1.);
 }

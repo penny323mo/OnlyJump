@@ -138,6 +138,7 @@ func set_night(enabled: bool) -> void:
 	concrete.set_shader_parameter("night",enabled)
 	concrete.set_shader_parameter("reflection",reflection)
 	windscreen.set_shader_parameter("reflection",reflection)
+	media.wash_glass.set_shader_parameter("reflection",reflection)
 	for finish in scanned_finishes: finish.set_shader_parameter("reflection",reflection)
 	street_life.set_night(enabled)
 	media.set_night(enabled)
@@ -167,7 +168,7 @@ func batch_mobile_props() -> void:
 		if not body is StaticBody3D or not body.has_meta("ledge"): continue
 		var id: int=body.get_meta("ledge")
 		if id in [1,2,4,6,7,8,9,11,13,14,15,16,17,18,19,20,21,22,23,24,
-			Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.FAN,Branches.CARGO_NET,
+			Branches.AWNING,Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.FAN,Branches.CARGO_NET,
 			Branches.CARGO_PALLET,Branches.TRACK,Branches.CONSOLE,Branches.SHEET,Branches.BED]:
 			batch_rigid_colours(body)
 	batch_rigid_colours(platter)
@@ -485,6 +486,17 @@ func skyline() -> void:
 	for section: Vector3 in [Vector3(1.8,35.,5.),Vector3(4.6,2.8,22.),
 			Vector3(5.3,.65,23.6),Vector3(2.7,2.,24.7),Vector3(.51,9.,30.)]:
 		towers.append(Transform3D(Basis().scaled(Vector3(section.x,section.y,section.x)),Vector3(14.,section.z,-119.)))
+	# Low, tightly packed headlands stand behind the office towers.
+	# Keep the navigation channel and the bridge pylons against sky.
+	for i in 184:
+		var angle:=TAU*i/184.
+		var radius:=rng.randf_range(119.,147.)
+		var x:=cos(angle)*radius
+		var z:=sin(angle)*radius-12.
+		if z < -101. and absf(x+16.)<81.: continue
+		var h:=maxf(5.,rng.randf_range(8.,16.)+7.*sin(3.*angle+1.4)+4.*sin(9.*angle))
+		var width:=rng.randf_range(4.,7.75)
+		towers.append(Transform3D(Basis.from_scale(Vector3(width,h,width)),Vector3(x,h*.5-12.45,z)))
 	var batch := MultiMesh.new()
 	batch.transform_format=MultiMesh.TRANSFORM_3D
 	batch.mesh=BoxMesh.new()

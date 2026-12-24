@@ -39,6 +39,13 @@ func surface_scan(part: MeshInstance3D, texture: Texture2D, tile: float, roughne
 	scanned_finishes.append(finish)
 	part.material_override = finish
 
+# Paint directly on the meshed top. No separate coplanar decal or depth bias.
+func print_face(part: MeshInstance3D, transfer: Texture2D) -> void:
+	var face:=part.get_aabb().size
+	var finish:=part.material_override as ShaderMaterial
+	finish.set_shader_parameter("transfer",transfer)
+	finish.set_shader_parameter("print_scale",Vector2(1./face.x,1./face.z))
+
 func piece(parent: Node3D, mesh: Mesh, pos: Vector3, tint: String) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
 	item.mesh = mesh
@@ -267,7 +274,10 @@ func footstool(b: StaticBody3D) -> void:
 
 func coffee_table(b: StaticBody3D) -> void:
 	var walnut := preload("res://assets/surfaces/walnut.webp")
-	surface_scan(deck(b,Vector3(3.12,.19,2.87),"ad6745",.095),walnut,2.85,.68,.46)
+	var table:=deck(b,Vector3(3.12,.19,2.87),"ad6745",.095)
+	table.name="InlaidWalnut"
+	surface_scan(table,walnut,2.85,.68,.46)
+	print_face(table,preload("res://assets/surfaces/marquetry.svg"))
 	box(b,Vector3(0,-.17,0),Vector3(2.98,.15,2.68),"533d32")
 	# The pull-out tray beneath the far edge still catches a missed lift.
 	surface_scan(solid(b,Vector3(.74,-.17,-1.79),Vector3(1.60,.13,.86),"ae8058",.045),walnut,2.85,.73,.46)

@@ -194,7 +194,9 @@ func build(art: Props, main: Array) -> void:
 			LIFT:
 				lift.build(art,LIFT_END)
 			SHEET:
-				art.deck(b,Vector3(2.64,.085,2.72),"668eb7")
+				var sheet:=art.deck(b,Vector3(2.64,.085,2.72),"347ba0")
+				art.surface_scan(sheet,preload("res://assets/surfaces/linen.webp"),1.22,.97,.47)
+				sheet.material_override.set_shader_parameter("gingham",true)
 				for side: float in [-1,1]:
 					art.box(b,Vector3(side*1.19,.003,0),Vector3(.085,.012,2.71),"e5d8bd")
 	(bodies[BOARD] as CollapsingProp).catch_surface=bodies[SHEET]
@@ -231,7 +233,8 @@ func build_cargo_net(art: Props, body: StaticBody3D) -> void:
 func build_awning(art: Props, body: StaticBody3D) -> void:
 	const WIDTH := 2.98
 	const DEPTH := 2.34
-	const STRIPES := 7
+	const PANELS := 7
+	const STEPS := 8
 	body.rotation.x=deg_to_rad(12)
 	var hit:=CollisionShape3D.new()
 	var surface:=BoxShape3D.new()
@@ -241,22 +244,30 @@ func build_awning(art: Props, body: StaticBody3D) -> void:
 	body.add_child(hit)
 	var cloth:=SurfaceTool.new()
 	cloth.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var fabric:=StandardMaterial3D.new()
-	fabric.vertex_color_use_as_albedo=true
-	fabric.cull_mode=BaseMaterial3D.CULL_DISABLED
-	fabric.roughness=.9
+	var fabric:=ShaderMaterial.new()
+	fabric.shader=preload("res://game/parasol_canvas.gdshader")
+	fabric.set_shader_parameter("linen",preload("res://assets/surfaces/linen.webp"))
+	fabric.set_shader_parameter("awning",true)
 	cloth.set_material(fabric)
-	for i in STRIPES:
-		cloth.set_color(Color("dc584c" if i%2==0 else "ffe5af").srgb_to_linear())
-		var left:=Vector3(WIDTH*(float(i)/STRIPES-.5),0,DEPTH*.5)
-		var right:=left+Vector3.RIGHT*(WIDTH/STRIPES)
+	# Keep the upper face flat and curve only the valance below the lip.
+	for i in PANELS:
+		var left:=Vector3(WIDTH*(float(i)/PANELS-.5),0,DEPTH*.5)
+		var right:=left+Vector3.RIGHT*(WIDTH/PANELS)
 		var back:=Vector3.FORWARD*DEPTH
+		cloth.set_color(Color("d84332" if i%2==0 else "fff1cb").srgb_to_linear())
 		cloth.set_normal(Vector3.UP)
-		for p: Vector3 in [left,left+back,right,right,left+back,right+back]: cloth.add_vertex(p)
+		for p: Vector3 in [left,left+back,right,right,left+back,right+back]:
+			cloth.set_uv(Vector2(1. if p.x>left.x else 0.,0.))
+			cloth.add_vertex(p)
 		cloth.set_normal(Vector3.BACK)
-		var mid:=(left+right)*.5+Vector3.DOWN*.24
-		for p: Vector3 in [left,right,mid,left,mid,left+Vector3.DOWN*.14,right,right+Vector3.DOWN*.14,mid]: cloth.add_vertex(p)
+		for j in STEPS:
+			for corner: int in [0,1,2,1,3,2]:
+				var t:=float(j+(corner&1))/STEPS
+				var drop:=.098+.142*sin(PI*t)
+				cloth.set_uv(Vector2(t,drop if corner<2 else 0.))
+				cloth.add_vertex(left.lerp(right,t)+Vector3.DOWN*(drop if corner>=2 else 0.))
 	var skin:=MeshInstance3D.new()
+	skin.name="ScallopedCanvas"
 	skin.mesh=cloth.commit()
 	body.add_child(skin)
 	art.tube(body,Vector3(-WIDTH*.52,-.06,-DEPTH*.5),Vector3(WIDTH*.52,-.06,-DEPTH*.5),.065,"477777")

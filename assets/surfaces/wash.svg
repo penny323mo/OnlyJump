@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Folded towel, chambray and striped cotton under curved glass. -->
+  <rect width="512" height="512" fill="#122336"/>
+  <path fill="#19788e" d="M72 44Q281 132 340 103T514 197L511 424L213 346L0 366Z"/>
+  <path fill="#73cfc0" d="M10 0L168 0Q210 166 406 144Q325 252 160 169T10 0Z"/>
+  <path fill="#e75531" d="M0 103Q52 74 104 162T198 206Q291 167 313 239Q250 301 294 355Q155 450 0 326Z"/>
+  <path fill="#ffac48" d="M94 176Q111 279 233 217T275 339Q284 218 171 283Q117 296 94 176Z"/>
+  <path fill="#b7312c" d="M4 244Q113 203 106 323Q174 286 231 322Q98 313 132 412L0 322Z"/>
+  <path fill="#ffeaca" d="M105 444Q151 331 297 318T397 213L512 297V473L331 512Z"/>
+  <path fill="none" stroke="#36778e" stroke-width="19" d="M182 453Q220 367 332 355T453 241M226 478Q262 403 381 390T493 272"/>
+  <path fill="#247391" d="M0 359Q116 331 191 432T443 398L509 512H0Z"/>
+</svg>

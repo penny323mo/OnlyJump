@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+#include "res://game/bay_light.gdshaderinc"
 uniform bool night=false;
 uniform sampler2D chop : repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec2 map_pos;
@@ -14,10 +15,14 @@ void fragment() {
 	float channel = min(min(map_pos.x+62.,33.-map_pos.x),-map_pos.y-59.5);
 	float shelf = length(map_pos-vec2(0.,-12.))-94.;
 	float shore = min(max(outside.x,outside.y),max(channel,shelf));
+	// Join the distant row to a real shore, without paving the channel.
+	float bank=length(map_pos-vec2(0.,-12.));
+	float harbour_mouth=min(-99.-map_pos.y,79.-abs(map_pos.x+16.));
+	shore=min(shore,max(111.-bank,harbour_mouth));
 	vec3 colour = vec3(.29,.37,.45);
 	if (shore <= .0) {
 		// Paved quay, tree belt and promenade between the last towers and the sea.
-		float radius = length(map_pos-vec2(0.,-12.));
+		float radius = bank;
 		float quay = smoothstep(57.,77.,radius);
 		float turf = smoothstep(81.,84.,radius)*(1.-smoothstep(89.,91.,radius));
 		vec2 uv = map_pos/7.;
@@ -28,8 +33,13 @@ void fragment() {
 		colour = mix(colour,vec3(.21,.40,.40),turf*.83);
 		colour = mix(colour,vec3(.25,.31,.41),max(roads.x,roads.y)*.54);
 		colour = mix(colour,vec3(.76,.63,.50),smoothstep(-2.2,-.8,shore));
+		// At the horizon, merge the paved grid into the outlying hills.
+		float far_bank=smoothstep(106.,151.,radius);
+		vec3 eye=normalize(vec3(map_pos.x-CAMERA_POSITION_WORLD.x,-12.18-CAMERA_POSITION_WORLD.y,map_pos.y-CAMERA_POSITION_WORLD.z));
+		colour=mix(colour,inlet(eye),far_bank);
 		if(night){
 			colour*=vec3(.23,.31,.50);
+			colour=mix(colour,NIGHT_INLET,far_bank);
 			colour+=vec3(.77,.36,.13)*smoothstep(-1.65,-.2,shore)*(.62+.25*sin(map_pos.x*1.4));
 		}
 	} else {
@@ -46,11 +56,11 @@ void fragment() {
 		float lanes = abs(map_pos.x+16.+(wave-.5)*5.);
 		float piers = abs(mod(lanes+16.,32.)-16.);
 		float crossing = smoothstep(57.,79.,-map_pos.y)*(1.-smoothstep(82.,86.,-map_pos.y));
-		float inlet = smoothstep(49.,88.,-map_pos.y);
-		colour = mix(vec3(.042,.22,.34),vec3(.48,.28,.32),inlet);
-		colour += vec3(.32,.18,.112)*inlet*wave;
-		colour = mix(colour,vec3(1.,.57,.28),path*(.68+.31*wave));
-		colour += vec3(.95,.67,.23)*exp(-abs(across)*.17)*wave;
+		float channel_depth = smoothstep(49.,88.,-map_pos.y);
+		colour = mix(vec3(.12,.30,.33),vec3(.318,.406,.46),channel_depth);
+		colour += vec3(.115,.126,.123)*channel_depth*wave;
+		colour = mix(colour,vec3(1.,.777,.52),path*(.67+.33*wave));
+		colour += vec3(1.,.89,.68)*exp(-abs(across)*.22)*wave;
 		colour *= 1.-.62*crossing*(1.-smoothstep(.36,2.3,piers))*(1.-wave);
 		// Taper the water into the same mist as the lowest sky ridge,
 		// independent of which edge of the backing mesh is in view.
@@ -59,9 +69,13 @@ void fragment() {
 		// Match the inlet below the last ridge in sky.gdshader. The
 		// backing plane ends in view when looking out from the laundry.
 		vec3 eye=normalize(vec3(offset.x,-12.18-CAMERA_POSITION_WORLD.y,offset.y));
-		float cove=1.-smoothstep(.08,.59,distance(eye,normalize(vec3(-.36,.207,-.91))));
-		vec3 inlet_colour=vec3(.11,.255,.345)+vec3(.34,.12,.056)*cove;
-		colour+=vec3(.055,.09,.095)*wave*(1.-inlet);
+		// The piers, far quay and offices break the reflection into
+		// long cool stripes between the moving crests.
+		float col=map_pos.x+.85*(wave-.5);
+		float reflection=1.-smoothstep(.0,1.,abs(sin(col*.483)+.5*sin(col*.932)));
+		colour*=1.-.29*smoothstep(86.,113.,-map_pos.y)*reflection*(1.-wave);
+		vec3 inlet_colour=inlet(eye);
+		colour+=vec3(.055,.09,.095)*wave*(1.-channel_depth);
 		colour=mix(colour,inlet_colour,smoothstep(94.,143.,extent));
 		if(night){
 			vec2 water=map_pos+vec2(16.,83.);
@@ -71,7 +85,7 @@ void fragment() {
 			colour+=vec3(1.,.34,.08)*glow*(.19+.72*wave);
 			colour+=vec3(.25,.53,.67)*exp(-abs(water.y)*.20)*(.35+wave*.51);
 			colour+=vec3(.02,.065,.085)*wave;
-			colour=mix(colour,vec3(.044,.109,.215),smoothstep(98.,143.,extent));
+			colour=mix(colour,NIGHT_INLET,smoothstep(98.,143.,extent));
 		}
 	}
 	ALBEDO = colour;

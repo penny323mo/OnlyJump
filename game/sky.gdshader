@@ -1,14 +1,12 @@
 shader_type sky;
+#include "res://game/bay_light.gdshaderinc"
 uniform bool night = false;
+uniform sampler2D sunset : source_color, repeat_enable, filter_linear_mipmap;
 // Baked scattering on a spherical shell. R = cloud coverage, G = direct
 // sunlight, B = high-altitude bounce. All three are premultiplied.
 uniform sampler2D atmosphere : repeat_enable, filter_linear_mipmap;
 
-float ridge(vec2 p) {
-	return .036*sin(p.x*8.+p.y*6.) + .014*sin(p.y*18.-p.x*11.)
-		+ .006*sin(47.*p.x+22.*p.y) + .002*sin(p.y*103.-79.*p.x)
-		+ .0014*sin(219.*p.x+281.*p.y);
-}
+uniform sampler2D headlands : repeat_enable, filter_linear;
 
 void sky() {
 	vec3 ray = EYEDIR;
@@ -16,22 +14,14 @@ void sky() {
 	float azimuth = atan(ray.x,-ray.z)/TAU+.5;
 	vec2 uv = vec2(azimuth,asin(clamp(h,0.,1.))/1.14);
 	vec3 clouds = textureLod(atmosphere,uv,0.).rgb*(1.-smoothstep(.65,1.,uv.y));
-	vec3 sun = normalize(vec3(-.36,.207,-.91));
+	vec3 sun = night ? normalize(vec3(-.36,.207,-.91)) : BAY_SUN;
 	float dist = distance(ray, sun);
 	float aureole = exp(-4.2*dist);
 	float rim = exp(-15.*dist);
 	float disk = 1.-smoothstep(.043,.046,dist);
-	vec3 colour = mix(vec3(1.,.40,.21),vec3(1.,.77,.48),smoothstep(.03,.22,h));
-	colour = mix(colour,vec3(.066,.47,.64),smoothstep(.15,.57,h));
-	colour = mix(colour,vec3(.025,.12,.34),smoothstep(.42,.99,h));
-	colour += vec3(.58,.34,.15)*aureole+vec3(.91,.65,.40)*rim;
-	// Cool cloud bases, copper edges and a hot lining closest to the sun.
-	vec3 base = mix(vec3(.25,.24,.39),vec3(.85,.40,.26),aureole);
-	vec3 scatter = base*clouds.r+vec3(.23,.22,.24)*clouds.b
-		+ (vec3(.61,.46,.28)+aureole*vec3(.87,.72,.38))*clouds.g;
-	colour = colour*(1.-clouds.r)+scatter+vec3(.36,.20,.07)*aureole;
-	colour += vec3(.68,.58,.45)*rim;
-	colour = mix(colour,vec3(1.4,1.28,.97),disk*(1.-clouds.r*.76));
+	// Qwantani's solar centre is at (2456,952) in the 4096 × 2048
+	// capture. Align its azimuth with the fixed water reflection path.
+	vec3 colour;
 	if (night) {
 		vec2 chart = ray.xz/(1.+max(h,0.))*94.;
 		vec2 cell = floor(chart);
@@ -47,20 +37,35 @@ void sky() {
 		// Let the moon light the thinner parts of the cloud layer.
 		colour=mix(colour,vec3(1.,.97,.84),disk*(1.-.48*clouds.r));
 		colour+=vec3(.12,.21,.22)*exp(-32.*dist)*clouds.r;
+	} else {
+		float elevation=asin(clamp(h,0.,1.))/PI*2.;
+		vec2 coord=vec2(azimuth+.1596,clamp(1.-elevation*(.75+.25*elevation),.003,.998));
+		vec3 plate=textureLod(sunset,coord,0.).rgb;
+		// Keep the real, high cirrus. The lower cloud deck casts a shadow
+		// away from the disc, but has a translucent sunward edge.
+		vec3 underside=mix(vec3(.31,.35,.415),vec3(.79,.55,.375),aureole);
+		vec3 billow=clouds.r*underside+vec3(.265,.27,.29)*clouds.b+
+			(vec3(.38,.33,.28)+aureole*vec3(.49,.40,.34))*clouds.g;
+		colour=plate+(billow-plate*clouds.r)*(.76-.30*rim);
+		colour+=vec3(.20,.13,.066)*rim+vec3(.055,.034,.01)*aureole;
+		colour=mix(colour,vec3(1.13,1.08,.995),.91*exp(-28.*dist));
+		colour=mix(colour,vec3(1.2,1.15,1.06),1.-smoothstep(.009,.015,dist));
 	}
-	// Island ridges catch progressively less scattered light towards shore.
-	vec2 p = ray.xz;
-	float cove = 1.-smoothstep(.08,.59,dist);
-	float far_peak = .087+ridge(p)-cove*.046;
-	float mid_peak = .046+ridge(p.yx+vec2(.4,1.1))-cove*.032;
-	float near_peak = -.007+ridge(-p.yx)-cove*.04;
-	vec3 haze = night ? vec3(.38,.22,.40) : vec3(1.,.56,.37)+vec3(.10,.20,.12)*cove;
-	colour = mix(colour,haze,(1.-smoothstep(.035,.19,h))*.72);
-	vec3 rock = night ? vec3(.034,.11,.19) : vec3(.15,.24,.34);
-	float hill = 1.-smoothstep(far_peak,far_peak+.006,h);
-	colour = mix(colour,mix(rock,haze,.55+.25*cove),hill*.78);
-	colour = mix(colour,mix(rock,haze,.30+.30*cove),1.-smoothstep(mid_peak,mid_peak+.005,h));
-	vec3 inlet = night ? vec3(.044,.109,.215) : vec3(.11,.255,.345)+vec3(.34,.12,.056)*cove;
-	colour = mix(colour,inlet,1.-smoothstep(near_peak,near_peak+.004,h));
-	COLOR = mix(colour,haze,.26*exp(-abs(h+.018)*20.));
+	// Project the relief of the outlying islands. The precomputed
+	// silhouette and slope lighting wrap at precisely the same azimuth.
+	vec4 terrain=textureLod(headlands,vec2(azimuth,clamp((.23-h)*2.604167,.004,.996)),0.);
+	float depth=terrain.r;
+	float cove=forward_light(ray);
+	vec3 shore=inlet(ray);
+	vec3 hill=vec3(.113,.177,.234)+vec3(.204,.167,.095)*terrain.g;
+	vec3 mist=mix(vec3(.69,.732,.787),vec3(1.,.82,.63),cove);
+	hill=mix(hill,mist,.12+.63*depth);
+	hill+=vec3(.175,.085,.018)*cove;
+	if (night) {
+		shore=NIGHT_INLET;
+		hill=mix(vec3(.027,.078,.144),vec3(.273,.175,.302),depth);
+		hill+=vec3(.042,.088,.122)*terrain.g+vec3(.758,.386,.122)*terrain.b;
+	}
+	hill=mix(hill,shore,1.-smoothstep(-.138,-.046,h));
+	COLOR=mix(colour,hill,terrain.a);
 }

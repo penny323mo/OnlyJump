@@ -27,7 +27,9 @@ void vertex() {
 void fragment() {
 	float trim=1.-smoothstep(.024,.046,abs(UV.x-.86));
 	vec3 dye=mix(vec3(1.,.093,.045),vec3(1.,.77,.32),trim);
-	ALBEDO=dye*fold;
-	EMISSION=dye*.32*fold;
+	float hem=smoothstep(.40,.48,abs(UV.y-.5));
+	float silk=pow(1.-abs(dot(NORMAL,VIEW)),3.);
+	ALBEDO=dye*fold*(1.-.24*hem);
+	EMISSION=dye*.22*fold+vec3(.34,.107,.065)*silk;
 	ROUGHNESS=.74;
 }

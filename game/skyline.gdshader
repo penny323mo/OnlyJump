@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled;
+#include "res://game/bay_light.gdshaderinc"
 uniform bool night=false;
 uniform bool economy=false;
 varying vec3 location;
@@ -39,11 +40,11 @@ void fragment() {
 	float bank=.045+.085*sin(reflected.x*11.+reflected.z*4.)+.04*sin(reflected.z*17.);
 	vec3 bay=mix(vec3(.055,.20,.32),vec3(1.,.59,.34),smoothstep(bank-.055,bank+.05,reflected.y));
 	bay=mix(bay,vec3(.25,.66,.79),smoothstep(.05,.48,reflected.y));
-	float glint=pow(max(dot(reflected,normalize(vec3(-.36,.207,-.91))),0.),28.);
+	float glint=pow(max(dot(reflected,BAY_SUN),0.),28.);
 	glass=mix(glass,bay,curtain?.73:.42)+vec3(.79,.44,.14)*glint;
 	glass=mix(glass,vec3(1.,.76,.43),smoothstep(.78,.91,light)*.86);
 	vec3 facade=mix(wall,glass,coverage.x*coverage.y*detail*(1.-abs(facing.y)));
-	ALBEDO=mix(facade,vec3(.55,.44,.55),.36*(1.-reflection));
+	ALBEDO=mix(facade,vec3(.416,.434,.45),.29*(1.-reflection));
 	if(night){
 		vec3 neon=mix(vec3(.29,.73,.92),vec3(1.,.65,.32),step(.36,block));
 		float office=smoothstep(.36,.78,light);
@@ -65,12 +66,21 @@ void fragment() {
 	ALBEDO+=light_strip*feature*((night?.56:.20)*lip+(night?.15:.085)*top_light);
 	ALBEDO+=light_strip*fin*feature*(curtain?.12:.025)*detail;
 	float deep = smoothstep(45.,143.,distance(location,CAMERA_POSITION_WORLD));
-	float glare = max(0.,dot(normalize(location-CAMERA_POSITION_WORLD),normalize(vec3(-.36,.207,-.91))));
-	vec3 haze = night ? vec3(.085,.155,.28) : mix(vec3(.23,.34,.44),vec3(1.,.56,.31),pow(glare,10.));
+	float glare = max(0.,dot(normalize(location-CAMERA_POSITION_WORLD),BAY_SUN));
+	vec3 haze = night ? vec3(.085,.155,.28) : mix(vec3(.60,.648,.67),vec3(1.,.77,.54),pow(glare,8.));
 	float coast = step(location.z,-113.);
 	float esplanade = (1.-smoothstep(.0,1.7,abs(location.y+10.3)))*coast;
 	float low=1.-smoothstep(-11.,8.,location.y);
-	ALBEDO = mix(ALBEDO,haze,(night ? .20 : .44)*deep);
+	if (!night) {
+		// Floors facing away from the harbour keep a narrow slice of
+		// reflected sky between alternating strips of shade.
+		float side=abs(facing.x);
+		float panel=1.-smoothstep(.22,.46,abs(fract(facade_x*.36+block)-.5));
+		ALBEDO*=.92-.17*side+.13*panel*detail;
+		ALBEDO=mix(ALBEDO,haze,.095+.47*deep);
+	} else {
+		ALBEDO=mix(ALBEDO,haze,.20*deep);
+	}
 	ALBEDO += low*(night ? vec3(.065,.052,.082) : vec3(.115,.074,.052))*deep;
 	ALBEDO += vec3(1.,.57,.22)*esplanade*(night?.79:.25);
 	if(economy) {

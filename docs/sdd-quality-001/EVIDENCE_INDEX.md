@@ -138,3 +138,33 @@
 - 改動只在 tests/scenery-motion.cjs，以 pickupLayer 連同文字、引線一起隔離，另斷言連線確實不可見。遊戲和取樣範圍、18 個畫格、色差 24、靜止必須零、平移比率低於 0.0022 全部不變。scenery-final.log 和再次留圖的 scenery-proof.log 均為靜止 0、平移 251/347280、413/875008、257/347280、409/875008，四組與原版完全一致。道具啟用時的觸控、連線、收取及重疊檢查另見 pickup.log，遊戲沒有隱藏此線。不能引申為所有視角都無閃爍。
 - reportFinal15.log 逐一核對 8 場操作、25 組功能、4 組相片與自救、2 組票面、9 組負載及畫面共 48 份記錄。只替換上述一份測試結果，要求兩次原始失敗和修正後四組實際數值都符合。report15 是首次生成核對腳本時的字串語法失敗，未得結果。r15/validation15.log、review/album15.log 另列整局量度和離線頁。手記測試兩個瀏覽器各七種視窗、19 組畫面、9 個章節、7 段影片來源和 4 枚印章的遊戲重播，另有相片及紙盒逐步對照。
 - 可用本機手記 index.html、試玩目錄 play/、操作 RUN.md、還原 REPRODUCE.md、空白 TEST_SESSION.md。final/tree.txt 為完整交接樹，final/after-freeze.txt 只列凍結後的文件和測試，final/files.txt 和 diffstat.txt 列相對基準的差異。checkpoints/final-source.tar.gz 與 final.patch 供還原。scripts/ 收錄命令與量度程式，reproduce.zsh 可在新測試目錄選擇執行。manifest.sha256 校驗整份本機交接內容，不包含它自己。
+
+## R16 · 雨後金灣
+
+證據包 Harbour-WwVjM6jV，before/revision.txt 記錄原始版本。before/real 為第一次標準匯出錄影，before/poses 為 WebKit 隔離機位，兩者不可混作幀時間。第三方遊戲的參考畫面和檔案不隨包提供。
+
+| 項目 | 可覆核資料 |
+| --- | --- |
+| Q69 同機位 | index.html 包含 39 組站位和一組標題。WebKit 27.2，951 × 585 CSS。before、after 內的 poses 和 golden 為同一組參數，after/qa5.log 和 review/views0b.log 記下實際站號。review/views0.log 的舊鞋底站位未穩定，已用較高起點重拍兩邊。P5 與 P6 唯一執行差別為 Web 預熱，見 after/web-warmup.diff 及兩邊的 game-files.tsv。 |
+| Q69 移動 | review/shimmer3.log 黃昏 594 × 368 超標 1,221 / 347,280。review/p4.log 的診斷計數仍為 860。保留原測試，加入枝葉邊緣抗鋸齒和九點取樣後 after/shimmer5.log 四組靜止為 0。黃昏小、大和夜間小、大移動突變 413、743、287、472，全部少於 0.22%，但比 before/shimmer0.log 的 251、413、257、409 多。 |
+| Q70 樹蔭及角色 | review/nativeTry.log 曾在第一棵樹位置失敗。共用真實變換後，review/bake5.log 在 headless 及原生 Metal 後端通過日夜、反射及碰撞核對。after/native5.log 及 native-by-suite 為調整 Web 暖機前的原生回歸，72 組 94 個完成標記。只有 recovery 兩個故意毀損檔案的預期解析錯誤。另見 after/trees6.log，66 段主支路共 14,256 條線，14 次包圍盒候選，無樹面相交。範圍限於腳本的站位、視角及該時刻的移動物。 |
+| Q71 轉鏡 | review/step5 及 review/identify.log 記錄第 12 站首圈第 74 幀的新連結。review/programmes.json 為未受電視燈照射的樹材質辨識結果。修正後 after/checkpoint-pacing.log 與 before/chk0.log 相同，四區中位 draw 為 247、214、428、306，額外連結全為零。after/mobile-pacing.log 和 mobile-render-cost.log 分報暖機、像素、夜間及姿勢。 |
+| Q71 整局 | measure/pairA、pairB、pairC 的記錄及各自退出碼，before 及 after 之 wk1–3、ch1–3 原始畫格、輸入及主機樣本。每局實際完成 24 跳，零跌落，無運行中連結。另一輪 12 次獨立啟動在 measure/boots。measure/final.log、measurements.json、segments.json 為整合結果。額外 before/wk0 是開發中的非配對樣本。 |
+| 核對與還原 | REVIEW.md 為獨立覆核界線與實作者補查，REPORT.md 列實測結果。play/web.sha256 逐檔核對交付版，after/tree.txt、paths.txt、files.txt、changed.sha256、OnlyJump-R16.patch 和 REPRODUCE.md 提供本機還原資料。 |
+
+試玩包只在 loopback 測試。after/film6.log 對應 24 跳 0 跌落、01:11.12 的實際遊玩。before/baseline.log 的錄影第 21 跳跌至第 4 站，結束碼 1。兩段無聲實錄均在各自的 run.mp4。review/video.log 驗證 40 對圖及 2 段影片可在離線頁開啟。after/shimmer6.log 與 P5 四組結果相同。after/visual6.log 記錄回流玩家 19 種視窗及夜景、油畫、續玩切換。
+
+追船診斷只在暫存試玩頁變更進度圖的合成方式。measure/chase.log 首輪沿用各平台中心計力度，四局都在第三跳失手。練習沒有寫新書籤，因此改用實際起跳區計算搖桿幅度，沒有替換遊戲位置及碰撞。measure/chaseB.log 四局都完成六跳，但兩次實驗圖示寬度與 18 px 的嚴格等式不符，保留失敗。measure/chase-assessment.log 的最高寬差為 0.000008 CSS px 以內。超過 25 ms 的間隔兩組分別 7 → 8、34 → 11，未達兩組都下降三成的條件，未採用此改動。尚未確認 WebKit 末段慢幀的單一原因。
+
+## R17 · 海風洗衣街
+
+交付夾 GoldenHour-WW70jNiI。before/fresh、before/poses、measure/red、measure/probe 分別保存正式全程、測試機位、尾段重現及隔離實驗。診斷使用替代提交的片段不可當成出貨畫面或效能。
+
+| 項目 | 驗證 | 驗收包內的證據 |
+|---|---|---|
+| 兩條還原路徑 | R15 累計補丁對 R16 加本輪補丁，SHA-256 校驗後作逐檔比較 | scripts/restore.zsh、after/restore.log、after/changed.sha256 |
+| Q72 軟墊、木器、布篷 | 舊版失敗測試、23 鏡位的 WebKit 實際輸出、外框與碰撞 | before/material-red.log、review/qa3.log、after/captures.log、index.html |
+| Q73 洗衣街 | 織紋、玻璃深度、暫停和重播，核對獨立意見 | before/weave-red.log、before/rim-red.log、review/qa3.log、REVIEW.md |
+| Q74 正式匯出 | 實際遊戲與攝影副本分開。所有嘗試列入紀錄，未完成路程不混入中位數 | after/verified-source.log、measure/attempts.json、measure/measurements.json、measure/per-zone.json、REPORT.md |
+| 驗收入口 | 只綁定本機，核對 31 個傳輸內容與 WASM、PCK 類型 | play/Play OnlyJump.command、after/launcher.log、play/web.sha256 |
+| Q74 介面重繪定位 | 三輪共 33 次第 19 站短測，分開標示凍結診斷和保留完整功能的候選 | measure/cycle.log、measure/isolate.log、measure/paint.log、measure/conclusion.md |

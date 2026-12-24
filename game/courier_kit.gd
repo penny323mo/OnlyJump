@@ -7,6 +7,11 @@ const CREAM:="ffecc0"
 const GOLD:="ff941b"
 const AQUA:="42ffeb"
 var visor:=ShaderMaterial.new()
+var lacquer:=ShaderMaterial.new()
+
+func reflect_harbour(probe: Texture2D) -> void:
+	visor.set_shader_parameter("reflection",probe)
+	lacquer.set_shader_parameter("reflection",probe)
 
 # Build a single fitted set against the courier's rest pose. Attachments
 # follow the existing bones, so feet, grabs and the replay use one rig.
@@ -41,7 +46,6 @@ func helmet(head: Node3D, trim: Trim) -> void:
 	var shell:=MeshInstance3D.new()
 	shell.name="FlightHelmet"
 	shell.mesh=body.commit()
-	var lacquer:=ShaderMaterial.new()
 	lacquer.shader=preload("res://game/courier_helmet.gdshader")
 	lacquer.set_shader_parameter("fitted",true)
 	shell.material_override=lacquer
@@ -86,7 +90,11 @@ func satchel(back: Node3D, trim: Trim) -> void:
 	for s: float in [-1.,1.]:
 		trim.block(Vector3(.153*s,-.037,-.005),Vector3(.06,.348,.32),SLATE,.024,s*.13)
 		trim.block(Vector3(.151*s,.036,-.165),Vector3(.057,.046,.047),CREAM)
-		trim.block(Vector3(.145*s,-.114,.361),Vector3(.042,.084,.014),GOLD)
+		# Webbing loops sit over the lid seam and under the brass clasps.
+		trim.block(Vector3(.145*s,-.068,.355),Vector3(.058,.187,.015),INK,.006)
+		trim.block(Vector3(.145*s,-.107,.367),Vector3(.055,.072,.019),GOLD,.008)
+		trim.block(Vector3(.145*s,-.114,.378),Vector3(.03,.025,.007),SLATE,.003)
+		trim.rod(Vector3(.16*s,.042,.348),Vector3(.16*s,.042,.361),.011,CREAM)
 		trim.block(Vector3(.062*s,.005,.358),Vector3(.143,.034,.014),CREAM,.006,s*.45,.66)
 		trim.block(Vector3(.225*s,-.104,.20),Vector3(.054,.139,.123),GOLD,.019)
 	trim.block(Vector3(0,-.14,.356),Vector3(.126,.015,.01),AQUA,.004,0.,.78)

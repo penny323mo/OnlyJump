@@ -1,8 +1,9 @@
 extends RefCounted
 
 # These are visual clocks only. The same recorded motion drives the picture,
-# reels and two bounded pools of light in live play and in the film viewer.
+# wash drum, reels and two bounded pools of light in live play and in the film viewer.
 var screen:=ShaderMaterial.new()
+var wash_glass:=ShaderMaterial.new()
 var reels: Array[Node3D]=[]
 var spill: OmniLight3D
 var rim: OmniLight3D
@@ -41,6 +42,7 @@ func set_night(enabled: bool) -> void:
 func pose(value: Vector3) -> void:
 	motion=value
 	screen.set_shader_parameter("motion",motion)
+	wash_glass.set_shader_parameter("seconds",motion.x)
 	for hub in reels: hub.rotation.y=-motion.x*1.65
 	if not economy: illuminate()
 

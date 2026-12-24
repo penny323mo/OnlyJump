@@ -30,6 +30,7 @@ func run() -> void:
 	if not check(flock.birds[0].transform.is_equal_approx(perch) and not game.art.street_life.cable.cars[0].transform.is_equal_approx(cabin),"scenery rewinds before takeoff"):return
 	if not check(game.camera.fov<50. and game.camera.is_position_in_frustum(game.player.model.global_position+Vector3.UP*.62),"cinema frames the runner on an open roof"):return
 	if not check(media.screen.get_shader_parameter("motion")==game.player.costumes.scarf_motion and not reel.is_equal_approx(media.reels[0].transform),"television and reels rewind with clip"):return
+	if not check(is_equal_approx(media.wash_glass.get_shader_parameter("seconds"),game.player.costumes.scarf_motion.x),"laundry follows the rewound clip clock"):return
 	if not check(game.player.costumes.scarf_motion.x<motion.x-7.,"scarf rewinds to the clip clock"):return
 	if not check(game.camera.global_transform!=camera and game.player.model.global_position.distance_to(model.origin)>1.,"film rewinds the visible courier and camera"):return
 	if not check(game.player.position==foot and game.elapsed==time and game.art.branches.lift.global_transform==platform,"playback leaves physics, timer and carriers untouched"):return
@@ -38,6 +39,7 @@ func run() -> void:
 	game.web_command(["film_close"])
 	if not check(flock.birds[0].transform.is_equal_approx(soaring) and game.art.street_life.cable.cars[0].transform.is_equal_approx(cabin),"return restores the exact paused scenery"):return
 	if not check(media.motion==motion and reel.is_equal_approx(media.reels[0].transform),"close restores the paused broadcast and tape"):return
+	if not check(is_equal_approx(media.wash_glass.get_shader_parameter("seconds"),motion.x),"closing the clip restores the paused laundry"):return
 	if not check(game.player.costumes.scarf_motion==motion,"return to live scarf pose"):return
 	if not check(game.phase=="paused" and game.player.model.global_transform.is_equal_approx(model) and game.camera.global_transform.is_equal_approx(camera),"close restores original view and stays paused"):return
 	if not check(FileAccess.get_file_as_bytes(course_test_save)==source,"replay never changes save"):return

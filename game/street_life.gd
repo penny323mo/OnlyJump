@@ -12,6 +12,7 @@ const Lanterns=preload("res://game/harbour_lanterns.gd")
 var lanterns: Lanterns
 var detail:=0
 var buses: MultiMesh
+var groves:=preload("res://game/harbour_groves.gd").new()
 var flock:=preload("res://game/depot_flock.gd").new()
 var cable:=preload("res://game/harbour_cable.gd").new()
 var optional_detail: Array[MultiMesh]=[]
@@ -102,30 +103,6 @@ func build_shops() -> void:
 			else: red.append(sit)
 	storefront(jade,Color("208d85"))
 	storefront(red,Color("c5523d"))
-
-func build_trees() -> void:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	add_box(surface,Vector3(0,.62,0),Vector3(.22,1.30,.22),Color("765a43"))
-	add_box(surface,Vector3(0,.10,0),Vector3(1.12,.20,1.12),Color("a39e86"))
-	var crown := SphereMesh.new()
-	crown.radial_segments = 7
-	crown.rings = 3
-	var mesh := crown.surface_get_arrays(0)
-	var vertices: PackedVector3Array = mesh[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = mesh[Mesh.ARRAY_NORMAL]
-	for centre: Vector3 in [Vector3(-.28,1.67,0),Vector3(.33,1.94,.10),Vector3(0,2.48,0)]:
-		var leaf := Color("509578") if centre.y > 2. else Color("397863")
-		for i in mesh[Mesh.ARRAY_INDEX]:
-			surface.set_color(leaf)
-			surface.set_normal(normals[i])
-			surface.add_vertex(centre+vertices[i]*Vector3(1.35,1.06,1.25))
-	var planters: Array[Transform3D] = []
-	for x in range(-4,5,3):
-		for z in range(-6,5,3):
-			var p := Vector3(x*7.-2.95,-11.56,z*7.+2.84)
-			planters.append(Transform3D(Basis(Vector3.UP,float(x-z)),p))
-	instances(surface,planters)
 
 func build_buses() -> void:
 	var surface := SurfaceTool.new()
@@ -279,6 +256,7 @@ func detail_level(level: int) -> void:
 
 func set_night(enabled: bool) -> void:
 	cable.finish.set_shader_parameter("night",enabled)
+	groves.foliage.set_shader_parameter("night",enabled)
 	# Keep distant striped canopies below the brightness of playable objects.
 	paint.albedo_color=Color("8b97b3") if enabled else Color.WHITE
 	crossing.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED if enabled else BaseMaterial3D.SHADING_MODE_PER_PIXEL
@@ -295,16 +273,30 @@ func set_night(enabled: bool) -> void:
 func harbour_bridge() -> void:
 	var span := SurfaceTool.new()
 	span.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var pier := Color("874954")
-	var lacquer := Color("f46541")
+	var pier := Color("5c4546")
+	var lacquer := Color("db5832")
 	var cable := Color("ffe6bb")
 	add_box(span,Vector3(0,4.,0),Vector3(136.,1.25,3.2),pier)
 	add_box(span,Vector3(0,4.7,0),Vector3(136.,.36,3.3),lacquer)
+	# Steel coping, expansion bays, kerb posts and bridge lamps. All
+	# use the one crossing draw, also in the reflection bake.
+	var metal:=Color("37454b")
+	add_box(span,Vector3(0,3.46,1.62),Vector3(136.,.22,.21),metal)
+	add_box(span,Vector3(0,5.20,1.49),Vector3(136.,.10,.16),cable)
+	for i in range(-33,34):
+		add_box(span,Vector3(i*2.,5.01,1.49),Vector3(.115,.58,.15),metal)
+		if i%3==0:
+			add_box(span,Vector3(i*2.,5.99,-1.37),Vector3(.104,2.38,.12),metal)
+			add_box(span,Vector3(i*2.+.22,7.18,-1.37),Vector3(.66,.18,.27),cable)
 	for x in [-56,-32,0,32,56]:
+		add_box(span,Vector3(x,-11.62,0),Vector3(2.73,1.46,3.76),metal)
+		add_box(span,Vector3(x,3.05,0),Vector3(2.82,.85,2.76),pier)
 		add_box(span,Vector3(x,-4.2,0),Vector3(1.55,16.,2.45),pier)
 	for x in [-32,32]:
 		for side in [-1,1]:
 			add_box(span,Vector3(x,14.,side*1.32),Vector3(1.35,23.,.88),lacquer)
+			add_box(span,Vector3(x,14.,side*1.775),Vector3(.69,22.66,.09),pier)
+			add_box(span,Vector3(x,25.48,side*1.32),Vector3(1.50,.55,1.02),metal)
 		for y in [11,22,25]:
 			add_box(span,Vector3(x,y,0),Vector3(1.45,.8,3.62),pier)
 		add_box(span,Vector3(x,25.7,0),Vector3(.85,.65,1.),cable)
@@ -335,5 +327,5 @@ func _ready() -> void:
 	add_child(flock)
 	flock.build(get_parent())
 	build_shops()
-	build_trees()
+	add_child(groves)
 	build_buses()

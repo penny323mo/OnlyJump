@@ -118,13 +118,15 @@ func _ready() -> void:
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = SKY_SHADER
 	sky_mat.set_shader_parameter("atmosphere",preload("res://assets/city/clouds.webp"))
+	sky_mat.set_shader_parameter("sunset",preload("res://assets/city/sunset.webp"))
+	sky_mat.set_shader_parameter("headlands",preload("res://assets/city/headlands.webp"))
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_sky_contribution = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = .97
+	env.tonemap_exposure = .93
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.0
@@ -284,6 +286,15 @@ func warm_movement() -> void:
 	beam.position=Vector3(2.3,-.18,-1.)
 	beam.scale=Vector3.ONE*.01
 	samples.add_child(beam)
+	# The tree batch intersects the television light at the depot.
+	# Facing out to sea from the car drops that light from the frustum.
+	# Warm the unlit instanced variant once, in the same hidden spot.
+	var leaves:=MultiMeshInstance3D.new()
+	leaves.multimesh=group
+	leaves.material_override=art.street_life.groves.foliage
+	leaves.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	leaves.transform=beam.transform
+	samples.add_child(leaves)
 	RenderingServer.frame_post_draw.connect(samples.queue_free,CONNECT_ONE_SHOT)
 
 func apply_save(data: ConfigFile) -> void:
@@ -1310,13 +1321,13 @@ func frame_climber(back: Vector3, delta: float, snap: bool) -> void:
 func set_night(enabled: bool) -> void:
 	night=enabled
 	env.sky.sky_material.set_shader_parameter("night",night)
-	env.ambient_light_color=Color("8ab9ff") if night else Color("a7d9f2")
-	env.ambient_light_energy=.59 if night else .56
-	env.fog_light_color=Color("274067") if night else Color("da9482")
-	env.fog_density=.0018 if night else .0022
+	env.ambient_light_color=Color("8ab9ff") if night else Color("c4daec")
+	env.ambient_light_energy=.59 if night else .505
+	env.fog_light_color=Color("274067") if night else Color("f6c599")
+	env.fog_density=.0018 if night else .0023
 	art.set_night(night)
 	if distance_focus: distance_focus.material_override.set_shader_parameter("night",night)
-	player.costumes.kit.visor.set_shader_parameter("reflection",art.concrete.get_shader_parameter("reflection"))
+	player.costumes.kit.reflect_harbour(art.concrete.get_shader_parameter("reflection"))
 	if web: web.nightScene(night)
 
 func update_focus() -> void:
@@ -1394,8 +1405,8 @@ func update_hud() -> void:
 	# catch more of the amber light above the cool street canyon.
 	var warmth:=smoothstep(5.,20.,player.position.y)
 	art.street_life.wind.set_shader_parameter("breeze",smoothstep(3.,13.,player.position.y))
-	light.light_color=Color("e7dddb").lerp(Color("c7d9ff"),warmth) if night else Color("ffcb91").lerp(Color("ffb578"),warmth)
-	light.light_energy=.66+.055*warmth if night else .87+.05*warmth
+	light.light_color=Color("e7dddb").lerp(Color("c7d9ff"),warmth) if night else Color("ffdaa6").lerp(Color("ffc68f"),warmth)
+	light.light_energy=.66+.055*warmth if night else .725+.045*warmth
 	var next:=art.destination(ledge,alternate)
 	if aiming_at_aerial(): next=3
 	var step:=climb_step(next) if phase=="playing" else Vector3.INF

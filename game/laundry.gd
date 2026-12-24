@@ -92,10 +92,12 @@ func clothes_peg(body: StaticBody3D) -> void:
 
 func washer(body: StaticBody3D) -> void:
 	var casing:=art.deck(body,Vector3(2.72,2.63,2.34),"e4dbbe",.12)
+	casing.name="SeaBirdEnamel"
 	art.surface_scan(casing,preload("res://assets/surfaces/render.webp"),2.7,.56,.04)
+	art.print_face(casing,preload("res://assets/surfaces/seabird.svg"))
 	# Folded enamel panels and inset side vents are visible on the approach.
 	for side: float in [-1.,1.]:
-		var panel:=art.trim_box(body,Vector3(side*1.355,-1.35,0),Vector3(.025,2.08,1.86),"b2c6bf")
+		var panel:=art.trim_box(body,Vector3(side*1.355,-1.35,0),Vector3(.025,2.08,1.86),"579997")
 		art.surface_scan(panel,preload("res://assets/surfaces/render.webp"),2.7,.58,.035)
 		panel.material_override.set_shader_parameter("pressed",true)
 		for row in 5:
@@ -105,15 +107,42 @@ func washer(body: StaticBody3D) -> void:
 		art.trim_box(body,Vector3(0,-.53-i*.13,-1.197),Vector3(1.45,.052,.04),"4e605d")
 	var front := 1.19
 	var door := Vector3(0,-1.45,front)
-	art.cone(body,door,.14,.90,.90,"4e605d",48).rotation.x=PI/2
-	art.cone(body,door+Vector3.BACK*.10,.12,.76,.74,"46666b",48).rotation.x=PI/2
-	art.rim(body,door+Vector3.BACK*.17,.82,.10,"aab7af").rotation.x=PI/2
-	art.box(body,door+Vector3(.71,0,.19),Vector3(.13,.39,.12),"d3d6c6")
-	art.box(body,Vector3(-.70,-.31,front),Vector3(.95,.30,.07),"b7c2b5")
-	art.box(body,Vector3(-.70,-.24,front+.041),Vector3(.74,.07,.025),"62716c")
-	art.box(body,Vector3(.39,-.31,front),Vector3(.58,.21,.07),"425758")
-	art.label(body,Vector3(.39,-.31,front+.046),"0:24",.115,"b6e5cf")
-	art.cone(body,Vector3(.99,-.32,front+.05),.15,.19,.17,"929f97",24).rotation.x=PI/2
+	art.cone(body,door,.14,.915,.90,"1b3b43",48).rotation.x=PI/2
+	art.rim(body,door+Vector3.BACK*.10,.885,.164,"b8c6c0").rotation.x=PI/2
+	art.rim(body,door+Vector3.BACK*.14,.785,.097,"24464e").rotation.x=PI/2
+	var lens:=SphereMesh.new()
+	lens.radius=.735
+	lens.height=1.47
+	lens.radial_segments=32
+	lens.rings=16
+	var glass:=art.piece(body,lens,door+Vector3.BACK*.086,"24464e")
+	glass.name="WashGlass"
+	# The shallow lens sits just inside the seal even at its crown.
+	glass.scale.z=.11
+	art.media.wash_glass.shader=preload("res://game/harbour_glass.gdshader")
+	art.media.wash_glass.set_shader_parameter("curved",true)
+	art.media.wash_glass.set_shader_parameter("cotton",preload("res://assets/surfaces/wash.svg"))
+	glass.material_override=art.media.wash_glass
+	var trim:=Props.Trim.new(art)
+	trim.block(door+Vector3(.795,0,.19),Vector3(.13,.39,.12),"e9dcc4",.05)
+	trim.block(Vector3(0,-.32,1.166),Vector3(2.53,.43,.083),"19626b",.04)
+	trim.block(Vector3(-.70,-.31,front+.05),Vector3(.94,.29,.068),"e3ddc5")
+	trim.block(Vector3(-.70,-.26,front+.091),Vector3(.74,.06,.024),"2e4b50")
+	trim.block(Vector3(.29,-.31,front+.054),Vector3(.57,.25,.064),"102c39")
+	art.label(body,Vector3(.29,-.31,front+.098),"0:24",.14,"afffe6")
+	var knob:=Vector3(.95,-.32,front+.034)
+	trim.rod(knob,knob+Vector3.BACK*.063,.188,"143c46")
+	trim.rod(knob,knob+Vector3.BACK*.12,.145,"ecd9b2")
+	trim.block(knob+Vector3(.041,.066,.122),Vector3(.031,.12,.019),"c84b27",.006,-.55)
+	for row in 3:
+		var point:=Vector3(-.115,-.24-row*.077,1.22)
+		trim.rod(point,point+Vector3.BACK*.025,.027,"ffab45" if row==0 else "90c4b7",.32)
+	# A continuous return under the lid separates the enamel from the cabinet.
+	for side: float in [-1.,1.]:
+		trim.block(Vector3(side*1.357,-.173,0),Vector3(.026,.077,2.16),"14606a")
+		trim.block(Vector3(side*1.357,-.23,0),Vector3(.026,.027,2.16),"df6737")
+	trim.block(Vector3(0,-2.47,1.166),Vector3(2.44,.089,.044),"245561")
+	trim.attach(body,"WashControls")
 	for side: float in [-1,1]:
 		art.box(body,Vector3(side*.96,-2.68,.86),Vector3(.39,.14,.38),"626c63")
 
@@ -127,6 +156,7 @@ func drying_rack(body: StaticBody3D) -> void:
 		art.tube(body,Vector3(1.30,-.14,side*.58),Vector3(-1.32,-1.82,side*.58),.053,"b1c4bd")
 	var towel:=art.deck(body,Vector3(1.05,.075,.87),"ce765c")
 	art.surface_scan(towel,preload("res://assets/surfaces/linen.webp"),.71,.98,.49)
+	towel.material_override.set_shader_parameter("gingham",true)
 	for side: float in [-1,1]:
 		var drop := .68 if side>0 else .43
 		var fold:=art.solid(body,Vector3(0,-drop*.5,side*.42),Vector3(1.05,drop,.045),"bd6855",.018)

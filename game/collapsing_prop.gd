@@ -30,7 +30,8 @@ func build(art: Props, is_drawer: bool) -> void:
 			art.box(fitting,Vector3(side*.70,-.15,-.76),Vector3(.13,.06,.22),"d95132",.018)
 			art.box(self,Vector3(side*.70,-.15,.10),Vector3(.085,.07,1.30),"becac5")
 	else:
-		art.deck(self,BOARD_SIZE,"b47e4e")
+		var plank:=art.deck(self,BOARD_SIZE,"b47e4e")
+		art.surface_scan(plank,preload("res://assets/surfaces/walnut.webp"),1.62,.74,.46)
 		for side: float in [-1.,1.]:
 			var pin:=art.cone(fitting,HINGE+Vector3.RIGHT*side*.63,.13,.105,.105,"586b68",16)
 			pin.rotation.z=PI/2

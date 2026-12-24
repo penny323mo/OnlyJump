@@ -50,7 +50,7 @@ func delivery_bag() -> void:
 	parts["Head"].hide()
 	for side in ["L","R"]: parts["Hand_"+side].hide()
 	kit.fit(self)
-	kit.visor.set_shader_parameter("reflection",art.concrete.get_shader_parameter("reflection"))
+	kit.reflect_harbour(art.concrete.get_shader_parameter("reflection"))
 	var back := joint("Torso_2")
 	var ribbon:=PlaneMesh.new()
 	ribbon.orientation=PlaneMesh.FACE_Z

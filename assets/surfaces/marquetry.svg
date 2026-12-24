@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="704" viewBox="0 0 768 704">
+  <!-- Two veneers separated by a light boxwood key. Transparent centre keeps the walnut scan. -->
+  <g fill="none">
+    <rect x="28" y="28" width="712" height="648" rx="9" stroke="#3a1d1a" stroke-width="24" opacity=".74"/>
+    <rect x="29" y="29" width="710" height="646" rx="8" stroke="#cf9147" stroke-width="11"/>
+    <rect x="29" y="29" width="710" height="646" rx="8" stroke="#fff0b2" stroke-width="4"/>
+    <path stroke="#371f1b" stroke-width="9" opacity=".66" d="M54 125L125 54H643L714 125V579L643 650H125L54 579Z"/>
+    <path stroke="#e4b476" stroke-width="4" d="M54 125L125 54H643L714 125V579L643 650H125L54 579Z"/>
+    <path stroke="#38241f" stroke-width="4" opacity=".55" d="M0 0L83 83M768 0L685 83M0 704L83 621M768 704L685 621"/>
+  </g>
+  <path fill="#542824" d="M45 45H116L45 116ZM723 45V116L652 45ZM45 659V588L116 659ZM723 659H652L723 588Z"/>
+  <path fill="#e8b866" d="M50 50L94 55L67 66L55 94ZM718 50L713 94L701 66L674 55ZM50 654L55 610L67 638L94 649ZM718 654L674 649L701 638L713 610Z"/>
+  <!-- A slipped mug leaves a partial double stain. -->
+  <g fill="none" stroke="#421b13" opacity=".43">
+    <path stroke-width="7" d="M638 447A60 60 0 1 1 562 416M577 412A60 60 0 0 1 619 424"/>
+    <path stroke-width="3" d="M644 448A64 64 0 0 1 545 522M544 521A61 61 0 0 1 531 448"/>
+  </g>
+  <path fill="#491e12" opacity=".52" d="M619 522q43-22 29-65 17 52-29 65M540 535q-1-12 7-6t-7 6M529 529q3-12 6-5t-6 5"/>
+</svg>
