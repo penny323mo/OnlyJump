@@ -167,8 +167,13 @@ func batch_mobile_props() -> void:
 	for body in get_children():
 		if not body is StaticBody3D or not body.has_meta("ledge"): continue
 		var id: int=body.get_meta("ledge")
-		if id in [1,2,4,6,7,8,9,11,13,14,15,16,17,18,19,20,21,22,23,24,
-			Branches.AWNING,Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.FAN,Branches.CARGO_NET,
+		if id==0:
+			# Keep the shop windows and awning out of the roof's draw bounds.
+			batch_rigid_colours(body,null,true)
+		elif id==3:
+			batch_rigid_colours(body,aerial)
+		elif id in [1,2,4,6,7,8,9,11,13,14,15,16,17,18,19,20,21,22,23,24,
+			Branches.POLE,Branches.AWNING,Branches.DRAWER,Branches.BOARD,Branches.LIFT,Branches.FAN,Branches.CARGO_NET,
 			Branches.CARGO_PALLET,Branches.TRACK,Branches.CONSOLE,Branches.SHEET,Branches.BED]:
 			batch_rigid_colours(body)
 	batch_rigid_colours(platter)

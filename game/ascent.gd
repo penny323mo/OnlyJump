@@ -25,6 +25,7 @@ const NATIVE_SAVE = preload("res://game/native_save.gd")
 var art := Islands.new()
 var player := Climber.new()
 var camera := Camera3D.new()
+var summit_view := Vector2.ZERO
 var light:=DirectionalLight3D.new()
 var oil_paint := ColorRect.new()
 var distance_focus: MeshInstance3D
@@ -372,7 +373,15 @@ func web_command(args: Array) -> void:
 	match str(args[0]):
 		"film":
 			if phase in ["paused","won"] and args.size()==4:
-				film.begin(str(args[1]),float(args[2]),bool(args[3]),[landing_guide,landing_ring,player.heading,segment_ghost])
+				var print_summit:=str(args[1])=="summit"
+				if print_summit and not at_summit():return
+				var stamp:=summit_times.clock(roundi(elapsed*100.)) if print_summit else ""
+				film.begin(str(args[1]),float(args[2]),bool(args[3]),[landing_guide,landing_ring,player.heading,segment_ghost],stamp)
+				if print_summit and film.active:
+					var height:=.62*minf(1.,get_viewport().get_visible_rect().size.aspect())
+					var axis:=Vector3(-.95,.4,.54) if args[3] else Vector3(.42,.23,1.)
+					compose_summit(Vector3(.5,.5,height),axis.normalized())
+					player.model.rotation=Vector3(0.,atan2(-.18,-1.),0.)
 				if film.active:silence_run()
 				if native_label and film.active: native_label.text="重播 · "+film.title+"    V 返回"
 			return
@@ -488,6 +497,7 @@ func can_branch() -> bool:
 
 func show_intro() -> void:
 	film.reset()
+	summit_view=Vector2.ZERO
 	airmail.reset()
 	dispatch.reset(false)
 	player.animations.active=true
@@ -594,10 +604,14 @@ func start_run(from_checkpoint := 0, restore := false, mode:=Challenge.NONE) -> 
 	jump_review.clear()
 	if web: web.practiceMiss("")
 	film.reset()
+	summit_view=Vector2.ZERO
 	airmail.reset()
 	player.animations.active=true
 	art.street_life.flock.launch=INF
 	challenge=mode
+	# Race, catch-up and section practice share a runner. Scored challenges
+	# always use the courier's reference controls, regardless of appearance.
+	player.run_trait=player.costumes.TRAITS[player.costumes.key] if mode==Challenge.NONE else player.Wardrobe.Trait.BALANCED
 	summit_review={}
 	dispatch.reset(mode==Challenge.NONE and from_checkpoint in [0,18],from_checkpoint==18)
 	dispatch.muted=muted
@@ -1008,6 +1022,13 @@ func _physics_process(delta: float) -> void:
 	var leaving:=practice_start!=0 and player.is_on_floor()
 	var before:=player.position
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
+	if player.costumes.extension>0. or player.grab.active or player.hook.time_left>0.:
+		# The palms arrive with the body, then relax over the last few frames
+		# of recovery. The hook line already terminates at the outstretched hand.
+		var reach:=move_toward(player.costumes.extension,0.,delta/.12)
+		if player.hook.time_left>0.:reach=1.
+		elif player.grab.active:reach=smoothstep(0.,player.grab.SETTLE_TIME,player.grab.elapsed)
+		player.costumes.set_reach(reach)
 	if player.hook.time_left>0.: dispatch.cancel_attempt()
 	dispatch.advance(elapsed,player.position)
 	if player.hook.time_left>0. or player.grab.active: airmail.cancel()
@@ -1348,6 +1369,36 @@ func draw_film_frame() -> void:
 	if film.active and web:
 		web.filmFrame(film.cursor,film.duration(),film.caption(),film.photograph)
 
+func at_summit() -> bool:
+	return phase=="won" and challenge==Challenge.NONE and ledge==Islands.ROUTE.size()-1
+
+# The results camera only owns the live scene after capture of the real landing.
+# Keep the feet on their actual contact point, even for a landing on the rim.
+func frame_summit() -> void:
+	var size:=get_viewport().get_visible_rect().size
+	if size==summit_view or size.y<=0.: return
+	if summit_view==Vector2.ZERO:
+		player.celebrate(dispatch.arrival)
+	summit_view=size
+	var frame:=Vector3(.28,.5,.58)
+	if web:
+		var space: JavaScriptObject=web.summitFrame()
+		frame=Vector3(space.x,space.y,space.height)
+	compose_summit(frame,Vector3(.42,.23,1.).normalized())
+	var face:=camera.global_position-player.global_position
+	player.model.rotation=Vector3(0.,atan2(-face.x,-face.z),0.)
+
+func compose_summit(frame:Vector3,axis:Vector3)->void:
+	var size:=get_viewport().get_visible_rect().size
+	camera.fov=36.
+	camera.global_basis=Basis.looking_at(-axis)
+	var half:=tan(deg_to_rad(camera.fov*.5))
+	var distance:=1.35/(2.*half*frame.z)
+	var centre:=player.global_position+Vector3.UP*.62
+	# Project the centre of the body into the part of the viewport left by the ticket.
+	var offset:=Vector3((1.-2.*frame.x)*half*size.aspect(),(2.*frame.y-1.)*half,1.)
+	camera.global_position=centre+camera.global_basis*offset*distance
+
 func _process(delta: float) -> void:
 	if film.active:
 		film.advance(delta)
@@ -1360,6 +1411,8 @@ func _process(delta: float) -> void:
 		menu_time += delta
 		pose_motion(Vector3(menu_time,0,0))
 		intro_camera()
+	elif at_summit():
+		frame_summit()
 	art.branches.tape.clear_foreground(camera.position,player.position)
 
 func marker_bounds(marker: Node3D, span: float, viewport_size: Vector2) -> Rect2:
@@ -1529,7 +1582,7 @@ func update_hud() -> void:
 			flight_cue(stepping),dispatch.result,phase=="playing" and dispatch.finish_at>elapsed and dispatch.finish_at-elapsed<=3.,
 			coins.position.x,coins.position.y,coins.end.x,coins.end.y,dispatch.rival(elapsed),
 			JSON.stringify(summit_review) if not summit_review.is_empty() else "",
-			dispatch.earned if dispatch.enabled and not dispatch.upper_only else -1,dispatch.duration(),dispatch.arrival)
+			dispatch.earned if dispatch.enabled and not dispatch.upper_only else -1,dispatch.duration(),dispatch.arrival,at_summit())
 		if hint:
 			var viewport_size:=get_viewport().get_visible_rect().size
 			var centre:=camera.unproject_position(hint.global_position)/viewport_size

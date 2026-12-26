@@ -33,7 +33,31 @@ func run() -> void:
 	var before:=inventory()
 	var count:=art.find_children("*","MeshInstance3D",true,false).size()
 	var collisions:=art.find_children("*","CollisionShape3D",true,false)
+	var supports: Dictionary[Node,int]={}
+	for node in art.get_children():
+		if node is StaticBody3D and node.get_meta("ledge",-1) in [0,3,Land.Branches.POLE]:
+			supports[node]=node.find_children("*","MeshInstance3D",false,false).size()
+	if not check(supports.size()==3,"depot, TV and clothes pole in the mobile scene"): return
+	var anchor:=art.aerial
+	var spot:=anchor.global_transform
 	art.batch_mobile_props()
+	# The tall facade is out of view at spawn. Its windows should never be
+	# submitted with the roof markings just because both share a finish.
+	for support in supports:
+		if support.get_meta("ledge")!=0: continue
+		for child in support.find_children("*","MeshInstance3D",false,false):
+			var part:=child as MeshInstance3D
+			if not part.material_override is StandardMaterial3D or art.palette_finishes.find_key(part.material_override)==null: continue
+			var bounds:=part.transform*part.get_aabb()
+			if not check(bounds.position.y>=-.1 or bounds.end.y<-.1,"facade culled separately from takeoff deck"): return
+	var reduction:=0
+	for support in supports:
+		var removed:=supports[support]-support.find_children("*","MeshInstance3D",false,false).size()
+		print("Mobile support ",support.get_meta("ledge")," removed ",removed)
+		if not check(removed>0,"batch fixed trim on support "+str(support.get_meta("ledge"))): return
+		reduction+=removed
+	if not check(reduction>=10,"at least ten fewer independent trim meshes"): return
+	if not check(is_instance_valid(anchor) and art.aerial==anchor and anchor.global_transform==spot,"TV hook anchor unchanged"): return
 	var after:=inventory()
 	var saved:=count-art.find_children("*","MeshInstance3D",true,false).size()
 	print("Rigid meshes saved ",saved,"  unique triangles ",before.size()," -> ",after.size())

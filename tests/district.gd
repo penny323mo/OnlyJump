@@ -29,8 +29,11 @@ func run() -> void:
 	for id in ["bun","dino","fish","cone","courier"]:
 		wardrobe.select(id)
 		var shells:=wardrobe.rig.find_children("FlightHelmet","MeshInstance3D",true,false)
-		if not check(shells.size()==int(id=="courier") and wardrobe.parts["Head"].visible==(id=="cone"),"one correct head after swapping costumes"):return
-		if not check(wardrobe.parts["Hand_L"].visible==(id!="courier") and wardrobe.parts["Hand_R"].visible==(id!="courier"),"only courier wears fitted gloves"):return
+		if not check(shells.size()==int(id=="courier") and not wardrobe.parts.Head.visible,"no inherited robot head after swapping"):return
+		for side in ["L","R"]:
+			if not check(not wardrobe.parts["Hand_"+side].visible,"no old pincers after swapping"):return
+			var hand:=wardrobe.mounts.filter(func(part):return part.bone_name=="Palm2."+side)
+			if not check(hand.size()==1 and hand[0].find_children("*","MeshInstance3D",true,false).size()==1,"one fitted hand per palm"):return
 	if not check(wardrobe.mounts.size()==mount_count,"no accumulated costume mounts"):return
 	var cable:=game.art.street_life.cable
 	for tick in 97:

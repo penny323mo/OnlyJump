@@ -32,6 +32,7 @@ var moment:=""
 const FINISH_RUN_IN:=5.
 const FINISH_HOLD:=.8
 var finish_result:=""
+var print_clock:=""
 var decider:=false
 var featured:=false
 var until:=-1.
@@ -158,7 +159,7 @@ func snapshot(time: float) -> Dictionary:
 	return {"time":time,"body":cast.model.global_transform,"turn":cast.stunt_pivot.transform,
 		"bones":bones,"camera":lens.global_transform,"fov":lens.fov,"surfaces":surfaces,
 		"visible":visible,"jet":cast.exhaust.visible,"flame":cast.flames.visible,
-		"scarf":cast.costumes.scarf_motion,"planes":airmail.launch,"delivery":dispatch.event}
+		"scarf":cast.costumes.scarf_motion,"reach":cast.costumes.extension,"planes":airmail.launch,"delivery":dispatch.event}
 
 func capture(time: float, outcome: String="") -> void:
 	if outcome.is_empty():
@@ -185,18 +186,27 @@ func duration() -> float:
 	return clip.back().time-clip.front().time+(FINISH_HOLD if decider else 0.)
 
 func caption() -> String:
-	if photograph: return "%02d:%02d"%[floori(postcard.time/60.),int(postcard.time)%60]
+	if photograph:return print_clock
 	if not decider: return title
 	if cursor>=duration()-FINISH_HOLD: return finish_result
 	var left: float=dispatch.finish_at-clip[0].time-cursor
 	return "追尾班飛船 · %.1f 秒"%(ceilf(left*10.)*.1) if left>0. else "飛船已開 · 登頂衝刺"
 
-func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
+func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array, summit_clock:="") -> bool:
 	close()
-	if pick=="postcard":
+	if pick=="summit":
+		if summit_clock.is_empty():return false
+		# Hold the selected runner's live pose. Never replace the last
+		# touchdown in the rolling film or the stop-ten exposure.
+		var portrait:=snapshot(airmail.clock)
+		clip.assign([portrait,portrait])
+		title="登頂留影"
+		print_clock=summit_clock
+	elif pick=="postcard":
 		if postcard.is_empty(): return false
 		clip.assign([postcard,postcard])
 		title="古董相機留影"
+		print_clock="%02d:%02d"%[floori(postcard.time/60.),int(postcard.time)%60]
 	elif pick=="finish":
 		if finish_result.is_empty() or recent.size()<2: return false
 		var start:=recent.size()-2
@@ -216,7 +226,7 @@ func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 	decider=pick=="finish"
 	featured=decider or pick.begins_with("stamp-")
 	speed=.5 if rate==.5 else 1.
-	photograph=pick=="postcard"
+	photograph=pick in ["postcard","summit"]
 	cinema=orbit and not photograph
 	cursor=0.
 	sample_index=0
@@ -227,6 +237,8 @@ func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 	live.scales=scales
 	live.stance=cast.stance.active
 	live.animation=cast.animations.active
+	live.portrait=cast.costumes.portrait
+	cast.costumes.set_portrait(photograph)
 	cast.animations.active=false
 	cast.stance.active=false
 	for part: Node3D in hide_nodes:
@@ -243,7 +255,7 @@ func begin(pick: String, rate: float, orbit: bool, hide_nodes: Array) -> bool:
 	if cinema: plan_shot()
 	active=true
 	show_frame(clip[0],clip[1],0.)
-	if photograph: frame_postcard(orbit)
+	if pick=="postcard":frame_postcard(orbit)
 	return true
 
 func frame_postcard(left: bool) -> void:
@@ -346,6 +358,7 @@ func show_frame(a: Dictionary, b: Dictionary, blend: float) -> void:
 	cast.stunt_pivot.transform=a.turn.interpolate_with(b.turn,blend)
 	var motion: Vector3=a.scarf.lerp(b.scarf,blend)
 	pose_motion.call(motion)
+	cast.costumes.set_reach(lerpf(a.reach,b.reach,blend))
 	airmail.pose(lerpf(a.time,b.time,blend),a.planes if blend<1. else b.planes)
 	dispatch.pose(lerpf(a.time,b.time,blend),a.delivery if blend<1. else b.delivery)
 	cast.exhaust.visible=a.jet
@@ -369,6 +382,7 @@ func close() -> void:
 	if not active: return
 	active=false
 	photograph=false
+	print_clock=""
 	decider=false
 	featured=false
 	show_frame(live,live,0.)
@@ -377,6 +391,7 @@ func close() -> void:
 	for part: Node3D in paused_nodes: part.visible=paused_nodes[part]
 	cast.stance.active=live.stance
 	cast.animations.active=live.animation
+	cast.costumes.set_portrait(live.portrait)
 	saved_parts.clear()
 	paused_nodes.clear()
 	live.clear()

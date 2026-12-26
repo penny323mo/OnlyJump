@@ -19,6 +19,7 @@ const AIR_BRAKE := 9.0
 const FOOT_RADIUS := 0.285
 const BODY_HEIGHT := 1.18
 const COYOTE_TIME := 0.12
+const EDGE_BONUS := 0.05
 const BUFFER_TIME := 0.13
 const REBOUND_TICKS := 4
 const ABILITY_SECONDS := {"double":15,"jet":3,"glide":6}
@@ -43,12 +44,15 @@ var extra_jump := true
 var exhaust := Node3D.new()
 var grab := LedgeGrab.new()
 var hook := preload("res://game/grappling_hook.gd").new()
-var costumes := preload("res://game/costumes.gd").new()
+const Wardrobe=preload("res://game/costumes.gd")
+var costumes := Wardrobe.new()
+var run_trait:=Wardrobe.Trait.BALANCED
 var rig: Skeleton3D
 var arms: Array[PackedInt32Array] = []
 var jump_count := 0
 var jump_buffer := 0.0
 var grace := 0.0
+var extended_step := false
 var tap_direction := Vector2.ZERO
 var trim_contact:=KinematicCollision3D.new()
 var rebound_query := PhysicsTestMotionParameters3D.new()
@@ -92,7 +96,8 @@ func build(art) -> void:
 	courier.scale = Vector3.ONE*.285
 	courier.rotation.y = PI
 	rig = courier.find_children("*","Skeleton3D",true,false)[0]
-	costumes.setup(art,rig,model)
+	animations = courier.find_children("*","AnimationPlayer",true,false)[0]
+	costumes.setup(art,rig,model,animations)
 	stance.build(rig,costumes.parts)
 	flight.spine=rig.find_bone("Abdomen")
 	model.add_child(exhaust)
@@ -105,7 +110,6 @@ func build(art) -> void:
 	exhaust.hide()
 	for side in ["L","R"]:
 		arms.append(PackedInt32Array([rig.find_bone("UpperArm."+side),rig.find_bone("LowerArm."+side),rig.find_bone("Palm2."+side)]))
-	animations = courier.find_children("*","AnimationPlayer",true,false)[0]
 	for clip in ["Idle","Walking","Running"]:
 		animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	set_pose("Idle")
@@ -114,6 +118,13 @@ func build(art) -> void:
 		art.tube(heading,Vector3(0,0,-0.85),Vector3(side*.16,0,-0.60),.034,"f5ab43")
 
 func reset_at(p: Vector3) -> void:
+	costumes.set_reach(0.)
+	costumes.set_portrait(false)
+	if pose in ["ThumbsUp","Dance","Wave","Yes"]:
+		animations.clear_queue()
+		animations.play("Idle",0.)
+		pose="Idle"
+		model.rotation=Vector3.ZERO
 	flight.release(rig)
 	flight.reset()
 	flight.bank=0.
@@ -128,6 +139,7 @@ func reset_at(p: Vector3) -> void:
 	aim = Vector2(0.45,-0.89).normalized()
 	jump_buffer = 0
 	grace = 0
+	extended_step = false
 	jump_count = 0
 	runup_time = 0.
 	model.rotation.x = 0.
@@ -143,6 +155,11 @@ func reset_at(p: Vector3) -> void:
 
 func equip(id: String) -> void:
 	hook.release()
+	# Picking up a power after walking off a lip must not turn its first
+	# use into a free ground jump. Keep any ordinary grace still left.
+	if extended_step and not id.is_empty():
+		grace=maxf(0.,grace-EDGE_BONUS)
+		extended_step=false
 	ability=id
 	double_charges=MAX_DOUBLE_CHARGES if id=="double" else 0
 	ability_time=float(ABILITY_SECONDS.get(id,0))
@@ -274,6 +291,12 @@ func takeoff_carry() -> Vector3:
 func coasting() -> bool:
 	return track and is_on_floor() and track_velocity.length_squared()>.64
 
+func ordinary_footing() -> bool:
+	# Moving a stick deliberately releases the stored carrier latch, but the
+	# runner can still be on that same moving surface.
+	return not (spring_pad or track or standing_platform or (stance.support and
+		(stance.support.has_meta("mobile_surface") or stance.support is SpringPad)))
+
 func fall_speed(vertical: float, gliding: bool, delta: float) -> float:
 	var next:=vertical-GRAVITY*delta
 	return maxf(next,-GLIDE_FALL_SPEED) if gliding else next
@@ -289,9 +312,14 @@ func steer_in_air(horizontal: Vector2, move: Vector2, speed: float, delta: float
 		# Deliberate counter-steering takes speed away. Only ordinary air
 		# steering can add speed in a new direction after coming to a stop.
 		var brake := air_brake_amount(horizontal,move)
-		horizontal=horizontal.move_toward(Vector2.ZERO,AIR_BRAKE*brake*delta)
+		var braking:=13.5 if run_trait==Wardrobe.Trait.BRAKE and ability.is_empty() else AIR_BRAKE
+		var steering:=AIR_STEER
+		if run_trait==Wardrobe.Trait.TURN and ability.is_empty() and brake==0.:
+			# Add authority across the arc, not an extra forward boost.
+			steering+=absf(horizontal.normalized().cross(move.normalized()))
+		horizontal=horizontal.move_toward(Vector2.ZERO,braking*brake*delta)
 		var target := move.normalized()*maxf(speed,1.05)
-		horizontal=horizontal.move_toward(target,AIR_STEER*move.length()*delta)
+		horizontal=horizontal.move_toward(target,steering*move.length()*delta)
 	return horizontal.limit_length(WALK_SPEED) if gliding_down else horizontal
 
 func landing_before_air_action(horizontal: Vector2, move: Vector2, delta: float) -> bool:
@@ -354,7 +382,8 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 	if spring_pad and (not on_floor_before or grounded_ledge!=spring_pad.get_meta("ledge")):
 		spring_pad=null
 	if on_floor_before:
-		grace = COYOTE_TIME
+		extended_step=run_trait==Wardrobe.Trait.EDGE and ability.is_empty() and ordinary_footing()
+		grace=COYOTE_TIME+(EDGE_BONUS if extended_step else 0.)
 		extra_jump = true
 	else: grace = maxf(0,grace-delta)
 	var horizontal := Vector2(velocity.x,velocity.z)
@@ -443,7 +472,10 @@ func step(delta: float, move: Vector2, running: bool, camera: Camera3D) -> void:
 			var support := ground_at(position+direction*(FOOT_RADIUS+.16),.34)
 			if support.is_empty() or support.normal.y<.65:
 				target *= .88 if running else .46
-			horizontal = horizontal.move_toward(target,GROUND_ACCEL*delta)
+			var acceleration:=GROUND_ACCEL
+			if run_trait==Wardrobe.Trait.START and running and ability.is_empty() and ordinary_footing() and horizontal.dot(target)>=0. and horizontal.length_squared()<target.length_squared():
+				acceleration=31.
+			horizontal = horizontal.move_toward(target,acceleration*delta)
 		air_speed = horizontal.length()
 	else:
 		var gliding:=ability=="glide"
@@ -641,7 +673,7 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 			sample_time=lerpf(.50,sample_time,smoothstep(.10,.55,clearance))
 		animations.seek(sample_time,true)
 		if stunt_time<=0. and hook.time_left<=0. and (ability!="jet" or jet_armed):
-			flight.apply(rig,model,stance.legs,arms,velocity.y,clearance,delta)
+			flight.apply(rig,model,stance.legs,arms,velocity.y,clearance,delta,costumes.key)
 	elif move.length_squared()>.016: set_pose("Running" if running else "Walking")
 	else: set_pose("Idle")
 	heading.visible = not spring_pad and is_on_floor() and move.length_squared()>.016
@@ -662,6 +694,15 @@ func animate(delta: float, move: Vector2, running: bool, floor_contact: Kinemati
 		if pose in ["Walking","Running"]:
 			animations.speed_scale=clampf(pace*(.375 if running else .50),.61,2.45)
 	foot_shadow.project(global_position,hit)
+
+func celebrate(arrival: String) -> void:
+	costumes.set_portrait(true)
+	flight.release(rig)
+	stance.release()
+	stop_stunt()
+	heading.hide()
+	set_pose({"aboard":"ThumbsUp","gold":"Dance","late":"Wave"}.get(arrival,"Yes"))
+	animations.queue("Idle")
 
 func set_pose(next: String) -> void:
 	if next != pose:

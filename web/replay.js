@@ -10,6 +10,8 @@ window.OnlyJumpReel=(()=>{
   let wide=false,featured=false,ordinaryCinema=cinema.checked,finishReady=false;
   let primary='recent',photo=false,photoSide=false,serial=0;
   const photoOption=new Option('古董相機留影','postcard');
+  const summitOption=new Option('登頂留影','summit');
+  let summitLabel='';
   const finishOption=new Option('尾班飛船衝線','finish');
   const stampButtons=flightStops.map(({entry})=>{
     const button=document.createElement('button');
@@ -42,20 +44,23 @@ window.OnlyJumpReel=(()=>{
     }
     wide=featured && innerWidth>innerHeight;
     panel.toggleAttribute('data-wide',wide);
-    photo=pick.value==='postcard';
+    const summit=pick.value==='summit';
+    photo=summit || pick.value==='postcard';
     panel.toggleAttribute('data-photo',photo);
     slow.parentElement.hidden=cinema.parentElement.hidden=progress.hidden=make.hidden=photo;
-    el('filmTitle').textContent=photo?'天台明信片':'精彩重播';
+    el('filmTitle').textContent=summit?'登頂留影':photo?'天台明信片':'精彩重播';
     play.textContent=photo?'換個角度':'再播';
     download.textContent=photo?'儲存相片 ↓':'儲存影片 ↓';
     preview.width=photo?640:wide?960:540;
     preview.height=photo?800:wide?540:960;
-    preview.setAttribute('aria-label',photo?'古董相機留影':wide?'橫屏重播':'直屏重播');
+    preview.setAttribute('aria-label',summit?summitLabel+'留影':photo?'古董相機留影':wide?'橫屏重播':'直屏重播');
     make.textContent=wide?'製作橫屏片':'製作直屏片';
     ctx=preview.getContext('2d',{alpha:false});
   }
   function printFrame(clock){
-    const ink='#102e39',red='#ca4231',teal='#187369',cream='#fff6e5';
+    const summit=pick.value==='summit',stop=summit?24:10;
+    const ink='#102e39',red=summit?'#ac431f':'#ca4231',teal='#187369',cream='#fff6e5';
+    const label=summit?summitLabel:'古董相機留影';
     function block(fill,x,y,w,h){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
     function type(text,font,colour,x,y){
       ctx.fillStyle=colour;
@@ -68,11 +73,11 @@ window.OnlyJumpReel=(()=>{
     // The footer is ink on paper. Keep lettering and perforations off the jump.
     for(let i=0;i<28;i++){
       ctx.save();ctx.translate(31+i*21,632);ctx.transform(1,0,-.72,1,0,0);
-      block(i%2?teal:red,0,0,12,7);
+      block(i%2?teal:summit?'#ffb331':red,0,0,12,7);
       ctx.restore();
     }
     type('ONLYJUMP','italic 800 64px BarlowPoster, sans-serif',ink,24,710);
-    type('失物天台   /   古董相機留影','bold 22px system-ui',ink,29,758);
+    type('失物天台   /   '+label,'bold 22px system-ui',ink,29,758);
     ctx.save();
     ctx.translate(524,713);ctx.rotate(-.125);
     ctx.strokeStyle=red;
@@ -81,10 +86,11 @@ window.OnlyJumpReel=(()=>{
       ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
     }
     ctx.textAlign='center';
-    type('AIR MAIL','800 14px system-ui',red,0,-30);
+    type(summit?'SUMMIT':'AIR MAIL','800 14px system-ui',red,0,-30);
     block(red,-50,-22,100,2);block(red,-50,21,100,2);
-    type(clock,'bold 30px monospace',red,0,11);
-    type('STOP  10','800 14px system-ui',red,0,40);
+    ctx.font=summit?'bold 22px monospace':'bold 30px monospace';
+    ctx.fillText(clock,0,summit?8:11,107);
+    type('STOP  '+stop,'800 14px system-ui',red,0,40);
     ctx.restore();
     const id=serial;
     function ready(blob){
@@ -92,9 +98,9 @@ window.OnlyJumpReel=(()=>{
       if(!blob){status.textContent='未能製作相片，可以換個角度再試。';return}
       url=URL.createObjectURL(blob);
       download.href=url;
-      download.download='OnlyJump-10-'+Date.now()+'.png';
+      download.download='OnlyJump-'+stop+'-'+Date.now()+'.png';
       download.hidden=false;
-      status.textContent='第 10 站 · '+clock+'　今局限定，重開前記得儲存。';
+      status.textContent=(summit?label:'第 10 站')+' · '+clock+'　今局限定，重開前記得儲存。';
     }
     try{preview.toBlob(ready,'image/png')}catch{ready(null)}
   }
@@ -103,8 +109,8 @@ window.OnlyJumpReel=(()=>{
     previous=-1;
     progress.value=0;
     if(photo){
-      status.textContent='正在沖印今次起跳…';
-      send('film','postcard',1,photoSide);
+      status.textContent='正在沖印相片…';
+      send('film',pick.value,1,photoSide);
       return;
     }
     const help=mime?(wide?'橫屏':'直屏')+'短片 · 無聲 · 只喺本機製作':'此瀏覽器支援重播，未能輸出影片';
@@ -145,6 +151,7 @@ window.OnlyJumpReel=(()=>{
     restart();
   }
   el('openFilm').onclick=()=>open(el('openFilm'),primary);
+  el('summitPhoto').onclick=()=>open(el('summitPhoto'),'summit');
   el('filmClose').onclick=leave;
   panel.oncancel=e=>{e.preventDefault();leave()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
@@ -194,6 +201,12 @@ window.OnlyJumpReel=(()=>{
   };
   return {
     leave,
+    summit(label){
+      summitLabel=label;
+      el('summitPhoto').hidden=!label;
+      if(label && !summitOption.parentElement)pick.add(summitOption);
+      if(!label)summitOption.remove();
+    },
     ready(ready,moment,available,finish=false,shot=0){
       if(panel.open)return;
       if(finish!==finishReady){

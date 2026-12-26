@@ -94,7 +94,7 @@ func batch_static_trim(parent: Node3D) -> void:
 
 # Combine only rigid, opaque palette pieces on the same support. Run after
 # mobile shadow selection so even a tiny piece keeps its original cast mode.
-func batch_rigid_colours(parent: Node3D, moving: MeshInstance3D=null) -> void:
+func batch_rigid_colours(parent: Node3D, moving: MeshInstance3D=null, by_height:=false) -> void:
 	var groups:={}
 	for child in parent.get_children():
 		var part:=child as MeshInstance3D
@@ -103,7 +103,8 @@ func batch_rigid_colours(parent: Node3D, moving: MeshInstance3D=null) -> void:
 		if part.visibility_range_end or part.material_overlay: continue
 		var finish:=part.material_override as StandardMaterial3D
 		if not finish or materials.find_key(finish)==null: continue
-		var key:=Vector3(finish.metallic,finish.roughness,part.cast_shadow)
+		var level:=floorf((part.transform*part.get_aabb().get_center()).y) if by_height else 0.
+		var key:=Vector4(finish.metallic,finish.roughness,part.cast_shadow,level)
 		if not groups.has(key): groups[key]=[]
 		groups[key].append(part)
 	for pieces: Array in groups.values():

@@ -51,6 +51,16 @@ run_suite last_flight fixed 2500 last_flight \
   'PASS postmarks, rhythm, race cars, last flight, retries, loss, practice and replay'
 run_suite summit_review fixed 220 summit_review \
   'PASS current summit splits, skips, ties, direction, practice handoff and mode isolation'
+run_suite summit_portrait fixed 2350 summit_portrait \
+  'PASS summit portraits, five outfits, finish replay, records and retry'
+run_suite runner_models fixed 360 runner_models \
+  'PASS complete bodies, fitted hands and boots, five identities and swap cleanup'
+run_suite runner_traits fixed 1500 runner_traits \
+  'PASS five runner traits, launch, shared caps, double jump and challenge parity'
+run_suite runner_gaits fixed 360 runner_gaits \
+  'PASS five distinct upper-body cycles with unchanged feet, cadence and courier'
+run_suite runner_contact fixed 2400 runner_contact \
+  'PASS visible tread on roofs and slopes, grasp, pull-up and replay release'
 run_suite reel_exit fixed 9500 reel_exit \
   'PASS reel run-up windows, early and late takeoff, original crown and flange bookmarks'
 run_suite parcel_takeoff fixed 2070 parcel_takeoff \

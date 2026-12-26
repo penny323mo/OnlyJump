@@ -14,7 +14,22 @@ async function exercise(page, url) {
         const update = bridge.update;
         bridge.update = (...args) => {
           window.runSeconds = args[6];
-          return update.apply(bridge,args);
+          const result = update.apply(bridge,args);
+          // Sample synchronously on the first frame of real contact, before
+          // another update can hide a stale or deferred destination.
+          if (args[0] === 'playing' && args[3] === 1 && !window.firstLanding) {
+            const byId = id => document.getElementById(id);
+            const branch = byId('branch'), preview = byId(branch.getAttribute('aria-describedby'));
+            window.firstLanding = {
+              target: byId('nextProp').textContent,
+              step: byId('ledge').textContent,
+              label: byId(branch.getAttribute('aria-labelledby')).textContent,
+              hint: preview.textContent,
+              hidden: branch.hidden || preview.hidden,
+              order: [...byId('hud').querySelectorAll('#nextProp,#branch,#ledge')].map(node => node.id),
+            };
+          }
+          return result;
         };
       },
     });
@@ -29,6 +44,19 @@ async function exercise(page, url) {
   await tap('pickCast');
   await page.getByRole('button', { name: '短手暴龍', exact: true }).tap();
   await tap('start');
+  await page.locator('body[data-mode=playing]').waitFor();
+  // Leave the thumb in one place while selecting a detour and returning.
+  const fork = button('branch');
+  const bounds = await fork.boundingBox();
+  const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
+  for (const destination of ['分支 · 迷你彈床', '下一站 · 絲絨腳凳']) {
+    await page.touchscreen.tap(x, y);
+    await button('nextProp').filter({ hasText: destination }).waitFor();
+    const box = await fork.boundingBox();
+    assert(Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) <= .5,
+      'fork moved under the thumb');
+  }
+  console.log('PASS main and alternate routes share the same tap position');
   await tap('align');
   await page.waitForFunction(() => document.body.dataset.mode === 'playing');
 
@@ -83,6 +111,11 @@ async function exercise(page, url) {
   await page.waitForFunction(() => Number(document.querySelector('#height').textContent) > .4);
   await gesture('end');
   await page.waitForFunction(() => document.querySelector('#ledge').textContent === '1 / 24');
+  assert.deepEqual(await page.evaluate(() => window.firstLanding), {
+    target: '下一站 · 木茶几', step: '1 / 24', label: '揀路', hint: '搭碟',
+    hidden: false, order: ['nextProp','branch','ledge'],
+  });
+  console.log('PASS first landing gives destination, fork and progress together');
   await tap('pause');
   const guide=button('controlGuide');
   await guide.locator('summary').tap();

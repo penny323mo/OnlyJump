@@ -24,6 +24,10 @@ and camera tripod were removed. All five prop models are bundled locally.
 RobotExpressive by Tomás Laulhé (Quaternius), glTF adaptation by Don McCurdy • CC0
 https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/RobotExpressive
 
+OnlyJump uses the RobotExpressive skeleton and motion clips for the courier
+and the four runners. OnlyJump's skater, freerunner, builder and dinosaur
+have original full-body meshes and adapted idle, walk and run cycles.
+
 City models and palette by Kenney • CC0
 https://github.com/KenneyNL/Starter-Kit-City-Builder
 Creative Commons Zero — https://creativecommons.org/publicdomain/zero/1.0/

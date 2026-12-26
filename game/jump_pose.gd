@@ -65,7 +65,7 @@ func turn(pose: Transform3D, bone: Vector3, goal: Vector3, weight: float) -> Tra
 	pose.basis=Basis(Quaternion.IDENTITY.slerp(swing,weight))*pose.basis
 	return pose
 
-func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: float, clearance: float, delta: float) -> void:
+func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: float, clearance: float, delta: float, runner: String) -> void:
 	clock+=delta
 	# The leading leg stretches out for contact while the other heel trails.
 	# Use the measured gap, so a long fall doesn't become a frozen crouch.
@@ -83,7 +83,16 @@ func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: f
 	# Counter-rotate above the hips. The shoulders unwind as the runner
 	# reaches for the next landing, without turning the camera or collider.
 	var twist:=(1. if lead==0 else -1.)*stride*(drive-.68*extend)
-	bend(rig,frame,Basis(Vector3.UP,.34*twist)*Basis(Vector3.BACK,.16*twist)*Basis(Vector3.RIGHT,-.26*gather-.12*land))
+	# Keep the shared push-off and reach for the floor. A fall without a
+	# takeoff should never trigger a trick or a victory animation.
+	var style:=smoothstep(.105,.235,clock)*(1.-maxf(extend,land)) if launched else 0.
+	# Drive off the platform first, then pull the knees into the aerial pose.
+	var tuck_style:=style*smoothstep(.22,.32,clock)
+	var fold:=-.26*gather-.12*land
+	if runner=="bun":twist+=.77*style*(1. if lead==0 else -1.)
+	elif runner=="dino":fold-=.23*style
+	elif runner=="fish":fold+=.17*style
+	bend(rig,frame,Basis(Vector3.UP,.34*twist)*Basis(Vector3.BACK,.16*twist)*Basis(Vector3.RIGHT,fold))
 	for i in 2:
 		var side: float=-1. if i==0 else 1.
 		var ahead:=i==lead
@@ -102,6 +111,19 @@ func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: f
 		var guard:=Vector3(side*.41,-.39+.28*gather,-.63-.46*swing*extend)
 		var arm_goal:=balance.lerp(sweep,drive)
 		var fore_goal:=guard.lerp(lift,drive)
+		match runner:
+			"bun": # Ollie. Shoulders turn across the deck and arms spread.
+				arm_goal=arm_goal.lerp(Vector3(side,.26*swing,.1),style)
+				fore_goal=fore_goal.lerp(Vector3(side,-.36,.49*swing),style)
+			"fish": # Lead with one hand, trail the other to balance the turn.
+				arm_goal=arm_goal.lerp(Vector3(side*.68,-.52,.52) if ahead else Vector3(side*.81,.68,-.31),style)
+				fore_goal=fore_goal.lerp(Vector3(side*.68,-.26,.59) if ahead else Vector3(side*.41,.91,-.08),style)
+			"cone": # Weightlifter's guard, fists high and elbows out.
+				arm_goal=arm_goal.lerp(Vector3(side*.86,-.41,-.14),style)
+				fore_goal=fore_goal.lerp(Vector3(-.21*side,.84,-.63),style)
+			"dino": # Fold the forelimbs under the muzzle.
+				arm_goal=arm_goal.lerp(Vector3(side*.43,-.78,-.34),style)
+				fore_goal=fore_goal.lerp(Vector3(.09*side,.15,-1.),style)
 		var posed:=turn(upper,arm_axis,arm_goal,reach)
 		lower.origin=upper.origin+posed.basis*(upper.basis.inverse()*arm_axis)
 		pose_joint(rig,arm[0],back*posed)
@@ -117,6 +139,13 @@ func apply(rig: Skeleton3D, model: Node3D, legs: Array, arms: Array, vertical: f
 		var split:=stride*(1. if ahead else -1.)
 		var knee:=Vector3(side*.14,-.58+.86*split+.53*gather,-.82-.92*split-.42*gather)
 		var heel:=Vector3(side*.06,-.82-.12*split,.59-.49*split)
+		if runner=="bun":
+			knee.y+=tuck_style*.65
+			heel.z+=tuck_style*.48
+		elif runner=="fish" and not ahead:
+			heel.y+=tuck_style*.89
+		elif runner=="cone" or runner=="dino":
+			knee.x+=side*tuck_style*.56
 		var front:=.5+.5*split
 		var placement:=Vector3(side*.09,-1.,-.75*front+.22*(1.-front))
 		var step_out:=Vector3(side*.05,-1.,.91*(1.-front)-.37*front)

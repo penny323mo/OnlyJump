@@ -168,3 +168,103 @@
 | Q74 正式匯出 | 實際遊戲與攝影副本分開。所有嘗試列入紀錄，未完成路程不混入中位數 | after/verified-source.log、measure/attempts.json、measure/measurements.json、measure/per-zone.json、REPORT.md |
 | 驗收入口 | 只綁定本機，核對 31 個傳輸內容與 WASM、PCK 類型 | play/Play OnlyJump.command、after/launcher.log、play/web.sha256 |
 | Q74 介面重繪定位 | 三輪共 33 次第 19 站短測，分開標示凍結診斷和保留完整功能的候選 | measure/cycle.log、measure/isolate.log、measure/paint.log、measure/conclusion.md |
+
+## R18 · Pacing-hhL0vtly
+
+* 基準、舊版預算失敗、時序干預與分項追查分別見 before/commit、before/repro.log、measure/phase.log、measure/layers.log。原始時間序列保留於各自子目錄。封存 R17 版本的 31 個檔案核對見 before/package.log。
+
+| 範圍 | 驗證方式 | 驗收包內的路徑 |
+|---|---|---|
+| 顯示及觸控 | 第 19 站實玩及五種尺寸的邊界檢查 | before/hud-red.log、after/chase-hud.log、after/chrome-clock.log、index.html |
+| Q75 | 三對、每側九次，均有真實飛船位移及遊戲時間變化 | measure/station.log、measure/stations.json、scripts/station.cjs |
+| Q76 | 各次配對與主機負載分列。沒有完成的試次不算入中位數 | measure/attempts.json、measure/per-zone.json、measure/load.log、measure/budgets.json |
+| 恢復及重測 | 還原至空白目錄、核對清單、分開取樣 | REPRODUCE.md、after/restore.log、after/validated.log |
+| 冷啟動及畫質核對 | 每瀏覽器每版本三次，逐項比對遊戲包及實際繪圖尺寸 | measure/boots/data.json、measure/segments.json、after/parity.log、after/scenes.log、after/launcher.log |
+
+## R19 · Glide-l5vtU9ee
+
+* 基線身份、改動及復原見 before/commit、before/tree.txt、before/source.log、before/package.log、before/restore.log。WebKit 實跑見 before/wk1、before/game。
+* 轉鏡起跳、尾段練習、輸入對照與字寬診斷見 measure/probe.log、measure/six-check.log、measure/contacts、measure/widths.log。停住讀數只用於定位，正式畫面使用原有遊戲時間和高度。
+
+| 問題 | 核對方式 | 驗收包檔案 |
+|---|---|---|
+| 0.1 米造成移位 | 舊版失敗與調整後的尺寸檢查 | before/gauge-red.log、after/clock.log、after/chrome-clock.log |
+| 三組實跳 | 每組預先跳上 19 站，再三次連跳。0、1、2 各有原始檔 | scripts/stability.cjs、measure/steady-base、measure/steady-new、before/steady.log、after/steady.log |
+| 同角度對照 | 起點及第 19 站站立、騰空與獨立錄影 | before/game、after/game、index.html |
+| 短橫屏和轉屏 | 跳到第 19 站後轉六個尺寸，確認中斷後由玩家繼續 | after/layouts.json、after/layouts.log、before/screens、after/screens、first-attempt/rotation |
+| 欄位與單位 | 檢查剩餘距離的 m、目的地四邊、兩個小數點及追逐軌道 | before/gauge-final.log、after/chase-hud.log、after/chrome-final.log |
+| 六對完整路線 | 列出所有試次、起跳、接觸及畫面間隔 | measure/attempts.json、measure/matched.json、measure/summary.log、measure/budgets.json |
+| 啟動與落地 | 12 次另啟程序，另加兩場逐站回呼計時 | measure/boots/data.json、measure/where.json、first-attempt/wide/measure/landing.json、measure/landing.json |
+| 搖桿上沿 | 594 × 368 連跳三組，逐幀對照儀表底部與搖桿頂部 | first-attempt/compact-red.log、after/compact-motion.log、measure/compact-motion |
+| 兩次匯出 | 30 個相同資源及只適用於短橫屏的樣式差異 | first-attempt/wide/web.sha256、play/web.sha256、after/compact-scope.log |
+| 綜合回歸與復原 | 啟動、原生、Web、影片、兩個基準分別復原 | measure/regression.log、after/web.json、after/native.log、after/restore.log、after/validated.log |
+
+## R20 · Q79–80 落地幀時間
+
+本機交付目錄 Contact-8xQugXqz。基準及還原見 before/commit、before/tree.txt、before/package.log、before/source.log、before/restore.log。原始失敗結果見 before/historic.log、before/firstcheck.log 及 measure/live-1.log。隔離診斷見 scripts/isolate.cjs 及 measure/isolate1.log，不能用作正式全程數據。
+
+R20 第二輪採用獨立資料夾 iteration1 保存撤回的離屏畫布候選。before/fork-webkit 和 after/fork-webkit 下有主線及分支真實截圖、按鈕中心和卡闊。配對量度保存每次失敗。
+
+### R20 · Contact-8xQugXqz
+
+* 本機交付目錄內的 `play/Play OnlyJump.command` 只服務回環地址。配對基線為 Glide-l5vtU9ee 的本機 R19，並非 Git HEAD。兩個版本試玩網址使用不同端口。
+* `before/fork-webkit`、`after/fork-webkit` 及相應的 `fork-chromium` 各存六個尺寸的開局遊戲畫面和按鈕座標。`measure/geometry.json` 核對兩次切換。`after/labels-*.json` 額外測試 13 組路線文字。這些版面測試不代表走過每條分支。
+* `before/flight` 和 `after/flight` 是由第 18 站實跳至第 22 站的逐站截圖。對照 `after/flight.json`、`after/crossing.json` 和兩邊的 `game/chase.mp4`。影片為另外錄製的 950 × 584 無聲畫面。攝錄試次不計入幀時間。
+* `iteration3` 獨立保留 68 px 按鈕候選的六對全程與失敗檢查。`iteration4` 保留字型變更後最長名稱造成 1.828125 px 位移的證據。`interrupted` 保留中斷資料。最終結果分開記錄。
+* `after/turn-size.json` 在 WebKit 舊版 233 個、新版 234 個動畫回調中觀察九次改變視窗，其中分別有 195、198 次提示與加速掣同時可見，未見相交。這個結果只適用於取樣的頁面佈局，未涵蓋實機顯示與發熱。
+
+### R20 最終全程及復原
+
+* `measure/attempts.json`、`measure/matched.json`、`measure/input-delta.json` 分列完整場次、對照及起跳點差異。`interrupted/wk2-stop23` 內舊版在第 23 站中斷，`interrupted/ch2-start` 內舊版剛啟動即中斷。兩邊保留並重新配對，未混入正式中位數。
+* `measure/math.log` 由逐幀資料核對全程，`measure/contacts.json` 和 `measure/where.json` 分列落地及時段，`measure/budgets.json` 保留未過項目。`after/check-release.log` 對照功能測試結束碼及輸出。功能合格與效能合格分開。
+* 用 `index.html` 查看前後畫面、逐站間隔和兩段實際錄影。`REPORT.md`、`REVIEW.md` 及 `REPRODUCE.md` 列明範圍和重測方法。R17 累計及 R19 增量補丁、檔案清單及校驗記錄保留在交付包，未提交本機 Git 索引。
+
+## R21 · 連跳落地回應
+
+外置驗收包 Landing-vwLHwokM。probe/base/data.json 和 measure/landing.json 保留首輪實際存檔提交通知、跳躍及 24 站繪圖間隔。probe/ 下的短測以識別原因為限，只量度接觸觀測點，臨時模式和正規存檔分開。正式結果以 before、after 及 measure 內可配對全程為準。
+
+* 第 21 到 22 站。先用 `tests/chase-hud.cjs` 跑舊版，`before/red.log` 記錄 13 px 偏移與結束碼 1。再看 `after/flag-chrome.log`、`after/chase-hud.log`、`after/compact.log` 和 `after/turn-size.log`。前兩項注入介面狀態，後兩項包含實際練習和尺寸變更。
+* 實跳。開啟驗收包 `index.html`。兩版的 `flight/` 是沒錄影時的截圖，`last/sprint.mp4` 是另一次追逐，`game/chase.mp4` 重跑上一輪的動作。測試輸入隨落腳點調整，鏡頭及取樣時刻可有小差異。定位數值見 `after/flight.json`、`after/last.json` 及各版第 23 站的 JSON。
+* `after/check.log` 檢查結束碼、預期文字及錯誤。核對兩版遊戲內容用 `after/parity.log` 和 `after/scenes.log`。所有全程嘗試見 `measure/attempts.json`，另查 `measure/inputs.log`、`measure/math.log`、`measure/where.json`、`measure/contacts.json` 和 `measure/budgets.json`。R21 的 Q82、Q83 沿用量度工具內的 Q79、Q80 名稱。覆核範圍見 `REVIEW.md`，重測及兩條還原路徑見 `REPRODUCE.md`。
+* `measure/ARRIVALS.md` 保留逐站首幀、下一幀及五幀對照。另以 `measure/overlap.json` 保留原窗口邊界外才結束的停頓。可在 `index.html` 揀 Chrome 第一對，第 22 站，切換到「下一幀」。`measure/series.exit` 為 1，不能把全程通關當成效能達標。
+* `probe/finish.log`、`probe/finish-summary.json` 為 WebKit 練習至結算。另在 Chrome 以同一 R21 頁面測試兩種格紋，輸入、渲染及到站紀錄在 `probe/flag-*.json`。額外診斷不併入正式場次。
+
+## R22 · 看見登頂
+
+外置驗收目錄 Summit-FJnp4DXp。上一輪來源 `before/tree.txt` 和 `before/commit`，本機狀態 `before/status`，環境 `measure/environment.log`。執行 `node "$S/finish.cjs" before "$n"` 各三次後，`python3 -B "$S/first.py" before 3` 原版退出 1，見 `before/red.log`。測試不修改正式存檔。另見 `probe/sweep1.log`、`probe/sweep2.log`、`probe/stills-23.png`、`probe/stills-24.png`。額外量測與正式配對分開。
+
+R22 初版候選。probe/portrait-v1-24.png 為正常匯出第 18 到 24 站六跳實跑。probe/panel-v1 是隔離測試匯出，設置站位後真實着地，用於檢查尺寸。兩者不可混用。
+
+### R22 · 五個角色，五種跑法
+
+before/crew 是 R21 實際遊戲場景在受控鏡頭的比較圖，角色跑跳由原有引擎物理推進，非手機截圖。before/crew/look.log 記錄造型掛點及表面數。保留最初發現遮擋的 before/lookbook。
+
+### Q92 · 助跑前都要認得出
+
+首輪檔案包括 before/chooser/selector.png、probe/choose1、probe/crew-ui-1.log、probe/rig-idle.txt 及 probe/team-v2。這輪仍然是製作中版本。
+
+### R22 · 四組輸入對照
+
+`before/poses` 及 `after/crew` 各含五人 15 種視角和姿勢原圖。`before/opener.mp4` 和 `after/opener.mp4` 實際起步，攝影機受控。`after/signature` 包括 0.72 秒的五人勝利姿勢。`after/traits` 有 4 組同輸入及同鏡頭操作對照、原始步進記錄、首度落腳和 ½ 速影片，詳見 `after/distance.log`。`probe/traits-a` 首試兩人有不足 1 mm 高度差、離邊時刻差一步，當次不採用。改為每段都先由平地站穩的狀態起步，保留逐格核對條件。`measure/terminal.json` 包括首幀、首五幀及半秒內新慢幀，`measure/overlap.json` 包括跨窗口的延遲。`measure/series.exit` 及 `measure/terminal.exit` 皆為 1。
+
+### R22 · 四個角色完成全程
+
+R22 的角色實跑在 `measure/roster-attempts.json`。另見 `measure/roster.json` 每欄首個合格樣本、`measure/coverage.log` 及實拍 `after/role-{bun,fish,cone,dino-b}/summit.png`。失敗和中斷的檔案均保留。逐站分項時間見 `measure/work.csv`（192 次）。登頂前 23 站新版繪製呼叫中位 207，登頂時 130。這是插入記錄的場次，與正式配對分開。
+
+### R22 · 登頂的實測取捨
+
+`probe/columns/` 是八個 QA 場次、排版、時間和第一對截圖。門檻保留失敗狀態 `probe/columns.exit` 為 1。`measure/timeline.json` 及 `probe/trace-{after1,before1}/events.json` 保存第 22 站摘要和有關事件。這批資料分開收錄，沒有混入 `measure/summary.log` 的正式預算。
+
+### R22 · 重製來源與選角存檔
+
+`after/rebuild.log` 及 `scripts/verify-cast.gd` 記錄在獨立副本移走四個角色資源和選角圖後的重建。所有網格頂點、關鍵幀、動作時間及選角圖核對通過。`measure/upgrades.json` 由 `measure/transfer.log` 對照 WebKit 和 Chrome 在舊版正式匯出寫入、再以 R22 同來源重開的五份獨立存檔。舊包 1ec89fb9e8c2，新包 6931dd1688ce。兩版使用相同存檔 ID，翻面和退出選單未改動目前及備份內容。
+
+### R22 · 本機驗收節點
+
+本機驗收包 `Summit-FJnp4DXp` 保存於 OnlyJump 的外置項目目錄。從 `index.html` 看新舊版、動作及登頂對照，`play/Play OnlyJump.command` 是只在本機開啟的 Web 試玩包。新舊影像見 `before/tour-*` 及 `after/climb-*`。實際五人選角、跳躍與兩引擎回讀在 `after/cast-*` 和 `after/upgrade-*`。極小螢幕及留影在 `after/arrival-*`，原生逐項結果在 `after/native-by-suite/`。核對 `PERFORMANCE.md`、`REVIEW.md`、`TEST_NOTES.md` 及 `REPORT.md`，勿將 QA 佈置的極端結算局混入正式成績。
+
+## R23 · 連跳與登頂幀時間
+
+本機驗收包 Pacing-GXDAQXmk。起點核對在 before/match.log、before/export.log、before/restore.log。初次實跑在 probe/full-base，門檻重現見 before/full-contact.log。縮短停留及 QA 對照是 probe/fast 和 probe/mini-stock。只按無額外探針的成對全程決定效能結果。
+
+R23 完成記錄同屬 Pacing-GXDAQXmk。compare.html 可查看 27 張原始遊戲截圖，pacing.html 可切換兩個瀏覽器逐站看首幀、首五幀及半秒峰值。after/culling-green.log 及 measure/anchor-report.log 對應幾何及定點。measure/attempts.json、measure/math.log、measure/contacts.json、measure/terminal.csv、measure/terminal.json、measure/overlap.json、measure/budgets.log 保留全程配對、未完成場次、練習及失敗判定。PERFORMANCE.md 和 REVIEW.md 分開計時與覆核範圍。測試套件狀態及還原資料見同批 REPORT.md。
