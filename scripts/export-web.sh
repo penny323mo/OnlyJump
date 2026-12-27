@@ -38,11 +38,15 @@ for before, after in [
         raise SystemExit('Recheck Godot download error handling for this template')
     js = js.replace(before, after)
 loader.write_text(js)
-for name in ('index.pck', 'index.js', 'controls.js', 'save.js', 'five.js', 'replay.js', 'characters.webp'):
+for name in ('index.pck', 'index.js', 'controls.js', 'save.js', 'five.js', 'replay.js', 'characters.webp', 'apple-touch-icon.png'):
     source = out / name
     digest = sha256(source.read_bytes()).hexdigest()[:12]
     versioned = source.with_name(f'{source.stem}-{digest}{source.suffix}')
-    source.replace(versioned)
+    if name == 'apple-touch-icon.png':
+        # Also keep the conventional filename for automatic icon discovery.
+        versioned.write_bytes(source.read_bytes())
+    else:
+        source.replace(versioned)
     html = html.replace(name, versioned.name)
 page.write_text(html)
 PYTHON
