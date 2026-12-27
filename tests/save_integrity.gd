@@ -3,6 +3,13 @@ extends "res://tests/route.gd"
 var slot: String
 var batch: String
 
+class LandingStorage extends "res://game/native_save.gd":
+	var offers := 0
+
+	func offer(text: String) -> void:
+		offers+=1
+		super.offer(text)
+
 class FaultStorage extends "res://game/native_save.gd":
 	var fault := ""
 
@@ -359,6 +366,74 @@ func support() -> bool:
 		if not required(game.resume_point.is_empty()==(kind not in ["valid","incline"]) and game.summit_times.best.jumps==25 and game.muted,"restored support and power validation "+kind): return false
 	return true
 
+func landing_save() -> bool:
+	await reopen()
+	var storage:=LandingStorage.new(slot)
+	storage.load_snapshot()
+	game.native_save=storage
+	game.start_run()
+	game.player.reset_at(Land.ROUTE[6]+Vector3.UP*.15)
+	for tick in 45:
+		await frames(1)
+		if game.ledge==6: break
+	print("Checkpoint offers on first contact: ",storage.offers)
+	if not required(game.ledge==6 and storage.offers==1 and storage.status=="saved","one save on checkpoint contact"): return false
+	var data:=read_save()
+	if not required(data.get_value("run","practice_unlocks",0)&(1<<6)!=0 and
+			data.get_value("resume","foothold",{}).get("ledge")==6 and
+			data.get_value("run","best_height",0.)==snappedf(game.player.position.y,.1),"checkpoint snapshot includes unlock, foothold and height"): return false
+	await frames(12)
+	if not required(storage.offers==1,"no trailing write after checkpoint"): return false
+	await reopen()
+	game.start_run(0,true)
+	await frames(10)
+	return required(game.ledge==6 and game.resumed_ascent and game.highest_checkpoint==6,"checkpoint reopens for resume")
+
+func running_save() -> bool:
+	await reopen()
+	game.start_run()
+	await frames(12)
+	if not await leap(1): return false
+	if not required(game.resume_point.is_empty(),"running contact is not a safe stop"): return false
+	await frames(15)
+	if not required(game.resume_point.get("ledge")==1 and game.native_save.status=="saved","save at first stop before periodic autosave"): return false
+	var safe:=game.resume_point.duplicate(true)
+	game.web_command(["jump"])
+	await frames(10)
+	if not required(not game.player.is_on_floor() and game.resume_point==safe,"takeoff preserves previous stop"): return false
+	game.player.reset_at(Land.ROUTE[8]+Vector3.UP*.15)
+	await frames(45)
+	if not required(game.ledge==8 and game.resume_point==safe,"turntable does not replace a safe stop"): return false
+	await reopen()
+	if not required(game.resume_point==safe,"reopen keeps last safe stop"): return false
+	game.start_run(0,true)
+	await frames(10)
+	return required(game.ledge==1 and game.resumed_ascent,"cold resume at first stop")
+
+func platter_save() -> bool:
+	await reopen()
+	game.start_run()
+	var hub:=game.art.platter.global_position
+	game.player.reset_at(hub+Vector3.UP*.3)
+	await frames(16)
+	if not required(game.player.standing_platform==game.art.platter and game.resume_point.is_empty(),"vinyl is not a foothold"): return false
+	game.web_command(["stick",.72,0])
+	for tick in 65:
+		await frames(1)
+		if not required(game.player.is_on_floor() and game.ledge==8,"same ledge across bevel"): return false
+		if game.player.position.x-hub.x>1.68: break
+	game.web_command(["stick",0,0])
+	await frames(12)
+	if not required(game.player.position.x-hub.x>1.68 and game.player.is_on_floor() and
+			game.player.standing_platform==null and game.ledge==8 and game.elapsed<2.,"stopped on stationary wood before periodic save"): return false
+	if not required(game.resume_point.get("ledge")==8 and game.native_save.status=="saved","first safe stop after leaving vinyl"): return false
+	await reopen()
+	if not required(game.resume_point.get("ledge")==8,"reopen the cabinet foothold"): return false
+	game.start_run(0,true)
+	await frames(10)
+	return required(game.resumed_ascent and game.ledge==8 and game.player.standing_platform==null and
+			game.player.position.x-hub.x>1.68,"resume on wood, never on vinyl")
+
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	if not required(args.size()==2 and args[1].is_absolute_path(),"pass scenario and an absolute isolated folder"): return
@@ -367,6 +442,9 @@ func run() -> void:
 	slot=batch.path_join("summit.cfg")
 	var ok:=false
 	match args[0]:
+		"landing": ok=await landing_save()
+		"running": ok=await running_save()
+		"platter": ok=await platter_save()
 		"support": ok=await support()
 		"sealed": ok=await sealed_saves()
 		"headers": ok=await headers()

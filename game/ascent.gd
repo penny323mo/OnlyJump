@@ -62,6 +62,8 @@ var practice_times := preload("res://game/practice_times.gd").new()
 var practice_ghost := preload("res://game/practice_ghost.gd").new()
 var resume_point := {}
 var bookmark_clock := 0.
+enum LandingSave { DIRECT, COLLECTING, DIRTY }
+var landing_save := LandingSave.DIRECT
 var resumed_ascent := false
 var resumed_best_cs := 0
 var resumed_summary := ""
@@ -337,6 +339,14 @@ func retry_save() -> void:
 	if web: web.retrySave()
 	elif native_save: native_save.retry()
 
+func save_progress() -> void:
+	# The landing signal runs inside player.step, before height and pickups.
+	# Pause, interruption and direct calls outside this step still save immediately.
+	if landing_save==LandingSave.DIRECT:
+		save_record()
+	else:
+		landing_save=LandingSave.DIRTY
+
 func save_record() -> void:
 	var data := ConfigFile.new()
 	data.set_value("run","best_height",best)
@@ -550,7 +560,7 @@ func remember_foothold() -> void:
 	var id := player.grounded_ledge
 	if id!=ledge or id<0 or id==Islands.ROUTE.size()-1 or (id==0 and player.jump_count==0 and falls==0): return
 	var support := player.stance.support as StaticBody3D
-	if not support or support is AnimatableBody3D: return
+	if not support or support is AnimatableBody3D or id in art.branches.arcade.homes: return
 	var hit := player.ground_at(player.position,.12)
 	if hit.get("collider")!=support or absf(hit.position.y-player.position.y)>.075: return
 	var snapshot := {
@@ -559,9 +569,13 @@ func remember_foothold() -> void:
 		"elapsed":elapsed,"falls":falls,"jumps":player.jump_count,"checkpoint":highest_checkpoint,
 		"picked":art.pickups.taken(),"ability":player.ability,"seconds":player.ability_time,"charges":player.double_charges,
 	}
-	if valid_bookmark(snapshot) and snapshot!=resume_point:
+	if not valid_bookmark(snapshot): return
+	# Walking off a turntable onto its cabinet never changes the ledge ID.
+	# Only a safe stop consumes the landing request.
+	bookmark_clock=0.
+	if snapshot!=resume_point:
 		resume_point=snapshot
-		save_record()
+		save_progress()
 
 func restore_foothold() -> void:
 	var point := resume_point
@@ -892,7 +906,7 @@ func on_landing(index: int, strength: float) -> void:
 		summit_times.land(index,elapsed,player.jump_count,falls)
 		if index in PRACTICE_STOPS and (practice_unlocks & (1<<index))==0:
 			practice_unlocks |= 1<<index
-			save_record()
+			save_progress()
 	# With no section replay, retain the original cassette preview for
 	# fastest only. Never label an official route as a zero-fall practice.
 	var fallback:=practice_start==segment_ghost.START and practice_ghost.mode=="fastest" and practice_ghost.selected.is_empty()
@@ -1021,6 +1035,7 @@ func _physics_process(delta: float) -> void:
 	var move := world_move()
 	var leaving:=practice_start!=0 and player.is_on_floor()
 	var before:=player.position
+	landing_save=LandingSave.COLLECTING
 	player.step(delta,move,sprint or Input.is_physical_key_pressed(KEY_SHIFT),camera)
 	if player.costumes.extension>0. or player.grab.active or player.hook.time_left>0.:
 		# The palms arrive with the body, then relax over the last few frames
@@ -1057,7 +1072,7 @@ func _physics_process(delta: float) -> void:
 			practice_best=maxf(practice_best,foot_height)
 		elif phase=="playing" and foot_height>best:
 			best=maxf(best,foot_height)
-			save_record()
+			save_progress()
 	if phase=="playing":
 		var found:=art.pickups.collect(player.position,delta)
 		if found!="":
@@ -1069,11 +1084,14 @@ func _physics_process(delta: float) -> void:
 			if not item.is_empty():
 				notice="尋回失物 · "+item
 				play_sound(JUMP_SOUND,1.68)
-				save_record()
-		bookmark_clock+=delta
-		if bookmark_clock>=2.:
-			bookmark_clock=0.
-			remember_foothold()
+				save_progress()
+		if not practice_start:
+			bookmark_clock+=delta
+			if bookmark_clock>=2. and player.is_on_floor():
+				remember_foothold()
+	var changed:=landing_save==LandingSave.DIRTY
+	landing_save=LandingSave.DIRECT
+	if changed: save_record()
 	if player.position.y < -9:
 		film.takeoff=Vector3.INF
 		airmail.cancel()

@@ -268,3 +268,9 @@ R22 的角色實跑在 `measure/roster-attempts.json`。另見 `measure/roster.j
 本機驗收包 Pacing-GXDAQXmk。起點核對在 before/match.log、before/export.log、before/restore.log。初次實跑在 probe/full-base，門檻重現見 before/full-contact.log。縮短停留及 QA 對照是 probe/fast 和 probe/mini-stock。只按無額外探針的成對全程決定效能結果。
 
 R23 完成記錄同屬 Pacing-GXDAQXmk。compare.html 可查看 27 張原始遊戲截圖，pacing.html 可切換兩個瀏覽器逐站看首幀、首五幀及半秒峰值。after/culling-green.log 及 measure/anchor-report.log 對應幾何及定點。measure/attempts.json、measure/math.log、measure/contacts.json、measure/terminal.csv、measure/terminal.json、measure/overlap.json、measure/budgets.log 保留全程配對、未完成場次、練習及失敗判定。PERFORMANCE.md 和 REVIEW.md 分開計時與覆核範圍。測試套件狀態及還原資料見同批 REPORT.md。
+
+## R24 · 落地存檔與續玩
+
+本機 Jump-lwOq4G0g。before/wk1/data.json 的 offers、writes、results 分別記錄送出、交易完成、鬆手後落點。原始記錄留在外置碟，所有測試使用隔離目錄及本機頁面。
+
+[R24 本機交接] Jump-lwOq4G0g/REPORT.md，resume.html 可直接比較同一跳及重開畫面。before 是 0b55bfb，after 是覆核前初稿，final 是修正轉盤後的本機交付版。原生在 final/native.log、final/native-by-suite，完整路線在各版的 wk1、ch1，額外 WebKit 單跑在 final/wk2。第一跳重開測試在各瀏覽器的 cold.json。根目錄 REVIEW.md 記錄獨立程式碼覆核範圍。

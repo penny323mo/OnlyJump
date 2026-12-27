@@ -177,6 +177,6 @@ run_suite camera fixed 3500 camera \
 run_suite grapple fixed 3200 grapple \
   'PASS awning grapple, one charge, physical landing, blocked shots and pause'
 
-for scenario in legacy cross completion invalid identity retry recovery conflict policy fault sealed headers support; do
+for scenario in legacy cross completion invalid identity retry recovery conflict policy fault sealed headers support landing running platter; do
   run_suite "$scenario" fixed 1600 save_integrity "PASS save integrity $scenario"
 done
